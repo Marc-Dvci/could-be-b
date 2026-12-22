@@ -92,20 +92,25 @@ def cases(rounds: list[Defence], split: str = SPLIT) -> list[Case]:
 
 
 def carriers(rounds: list[Defence], split: str = SPLIT) -> list[tuple[str, float]]:
-    """For each match with three Operator rounds or more: the share in which the team's usual carrier had it."""
+    """For each match since ``split``: how often the team's usual carrier had the Operator, over the rounds with one that they played.
+
+    A case needs ten earlier rounds with an Operator, and three such rounds of the usual carrier in the match.
+    """
     matches: dict[str, dict[tuple[str, str], list[Defence]]] = defaultdict(lambda: defaultdict(list))
     for r in rounds:
-        matches[r.team][r.day, r.match].append(r)
+        if r.operator:
+            matches[r.team][r.day, r.match].append(r)
     out = []
     for team, played in sorted(matches.items()):
         for (day, _), now in sorted(played.items()):
-            before = Counter(p for (earlier, _), part in played.items() if earlier < day for r in part for p in r.operator)
-            with_one = [r for r in now if r.operator]
-            if day < split or before.total() < EARLIER or len(with_one) < 3:
+            earlier = [r for (d, _), part in played.items() if d < day for r in part]
+            if day < split or len(earlier) < EARLIER:
                 continue
+            before = Counter(p for r in earlier for p in r.operator)
             usual = min(before, key=lambda p: (-before[p], p))
-            if any(usual in r.players for r in with_one):
-                out.append((team, sum(usual in r.operator for r in with_one) / len(with_one)))
+            on = [r for r in now if usual in r.players]
+            if len(on) >= 3:
+                out.append((team, sum(usual in r.operator for r in on) / len(on)))
     return out
 
 
