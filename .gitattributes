@@ -1,0 +1,4 @@
+* text=auto eol=lf
+public/data/** linguist-generated
+tests/fixtures/** linguist-generated
+pipeline/data/** linguist-generated

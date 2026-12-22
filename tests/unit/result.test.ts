@@ -1,0 +1,60 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { decode, encode, median, missed, rep, summarise, type Rep, type Result } from '../../src/core/result.ts'
+import { addResult, teamView } from '../../src/core/team.ts'
+import { exampleResults } from '../../src/example.ts'
+import { clue, flat, model, round } from './helpers.ts'
+
+const one = (changes: Partial<Rep> = {}): Rep => ({ id: 'a', by: 'smoke', verdict: 'in time', sure: true, bought: 8, behind: 1, pulled: false, ...changes })
+const result = (player: string, reps: Rep[], day = '2026-12-22'): Result => ({ player, team: 'SEN Otters, Split', day, reps })
+
+describe('one finished round', () => {
+  it('records what gave it away and how far behind the clues the call was', () => {
+    const r = round({}, { clues: [clue(29, 'smoke', [0.1, 0.8])] })
+    expect(rep(model, flat, r, [{ t: 32, site: 'B', sure: false }]).rep).toEqual({ id: 'r1', by: 'smoke', verdict: 'in time', sure: false, bought: 8, behind: 2, pulled: false })
+  })
+  it.each([[one({ behind: 3 }), false], [one({ behind: 3.1 }), true], [one({ behind: null, verdict: 'wrong' }), true]])('counts as missed after three seconds or a wrong call', (r, m) => expect(missed(r)).toBe(m))
+})
+
+describe('the summary', () => {
+  const reps = [one(), one({ sure: false, verdict: 'late', bought: 4, behind: 5 }), one({ by: 'steps', verdict: 'wrong', bought: 0, behind: null }), one({ by: 'steps', verdict: 'no call', sure: null, bought: 0, behind: null })]
+  it('separates right from in time, and could be from it’s', () => {
+    expect(summarise(reps)).toMatchObject({ reps: 4, right: 2, inTime: 1, bought: 6, couldBe: { said: 1, right: 1 }, its: { said: 2, right: 1 } })
+  })
+  it('lists the most missed clue first', () => expect(summarise(reps).missed).toEqual([{ kind: 'steps', missed: 2, of: 2 }, { kind: 'smoke', missed: 1, of: 2 }]))
+  it('copes with an empty set', () => expect(summarise([])).toMatchObject({ reps: 0, bought: null, missed: [] }))
+  it.each([[[], null], [[3], 3], [[1, 9, 2], 2], [[1, 2, 3, 10], 2.5]])('median of %j', (v, m) => expect(median(v)).toBe(m))
+})
+
+describe('a result link', () => {
+  const rep: fc.Arbitrary<Rep> = fc.record({
+    id: fc.stringMatching(/^[0-9a-f]{8}$/), by: fc.constantFrom('smoke', 'steps', 'silence'), verdict: fc.constantFrom('in time', 'late', 'wrong', 'no call'),
+    sure: fc.constantFrom(true, false, null), bought: fc.integer({ min: 0, max: 400 }).map((v) => v / 10), behind: fc.option(fc.integer({ min: 0, max: 400 }).map((v) => v / 10)), pulled: fc.boolean(),
+  })
+  it('brings back exactly what was sent, whatever the name', () => {
+    fc.assert(fc.property(fc.string({ maxLength: 40, unit: 'grapheme' }).filter((s) => s.length <= 40 && s.isWellFormed()), fc.array(rep, { minLength: 1, maxLength: 10 }), (player, reps) => {
+      const r = result(player, reps)
+      expect(decode(`https://example.test/#r=${encode(r)}`)).toEqual(r)
+    }))
+  })
+  it.each(['', 'hello', 'https://example.test/', '#r=AAAAAAAAAAAAAAAAAAAAAAAAAA', `#r=${btoa('{"a":1,"b":"xxxxxxxxxxxxxxxx"}')}`, `#r=${btoa('[1,"P","T","2026-01-01",[["id","smoke",9,1,1,1,0]]]').replace(/=+$/, '')}`])(
+    'that holds something else is refused: %s', (text) => expect(decode(text)).toBeNull())
+})
+
+describe('the team page', () => {
+  const results = [result('Bo', [one(), one({ behind: null, verdict: 'wrong' })]), result('Al', [one({ behind: 9 }), one({ by: 'steps', behind: null, verdict: 'wrong' })])]
+  it('shows players by name with their misses per clue', () => {
+    const v = teamView(results)
+    expect(v.players.map((p) => p.player)).toEqual(['Al', 'Bo'])
+    expect(v.players[1]!.cells).toEqual({ smoke: { missed: 1, of: 2 }, steps: { missed: 0, of: 0 } })
+  })
+  it('suggests the most missed clue once it was seen three times', () => {
+    expect(teamView(results).next).toEqual({ kind: 'smoke', missed: 2, of: 3 })
+    expect(teamView(results.slice(0, 1)).next).toBeNull()
+  })
+  it('replaces the same set sent twice and keeps a new one', () => {
+    expect(addResult(results, result('Bo', results[0]!.reps))).toHaveLength(2)
+    expect(addResult(results, result('Bo', results[0]!.reps, '2026-12-23'))).toHaveLength(3)
+  })
+  it('has an example with five players', () => expect(teamView(exampleResults()).players).toHaveLength(5))
+})

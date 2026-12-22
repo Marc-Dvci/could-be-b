@@ -1,0 +1,32 @@
+# Tool settings only: the pipeline runs from source.
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "I", "UP"]
+
+[tool.mypy]
+files = ["pipeline"]
+python_version = "3.12"
+ignore_missing_imports = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+timeout = 30
+xfail_strict = true
+
+[tool.coverage.run]
+source = ["pipeline"]
+branch = true
+
+[tool.coverage.report]
+# The rules that decide what counts as a clue, a hit and a read. The one-off runners that need the full data are left out.
+include = ["*/abilities.py", "*/clues.py", "*/geometry.py", "*/grid.py", "*/ground.py", "*/read.py", "*/value.py"]
+fail_under = 80
+show_missing = true
+exclude_also = ["def main", "if __name__"]

@@ -1,0 +1,88 @@
+# Method
+
+## What counts as a clue
+
+A clue is something a living defender could notice. The practice screen, the read and every figure use the same list.
+
+| Clue | When it counts | Where it is placed |
+|---|---|---|
+| Ability | A living defender is within 30 m of the caster | Where it was cast from |
+| Running steps | An attacker covered ground at 4.4 to 7.6 m/s and ended within 30 m of a living defender | Where the attacker was heard last |
+| Fight | An attacker and a defender damaged each other | Where the defender stood |
+| Kill | Always, the kill feed shows it | Where the defender stood |
+
+The speed limits come from the data. In 120,148 ability casts, walking peaks near 3.6 m/s and running stops at 6.75 m/s. The same ability or
+fight counts once every two seconds, because the feed logs every bullet. Code: [`pipeline/clues.py`](../pipeline/clues.py).
+
+The feed records where an ability was cast from. It does not record where it landed, so a smoke that lands in front of a defender from far
+away is left out.
+
+## What counts as a hit
+
+The first moment, after the first ten seconds, when three living attackers stand within 18 m of the same site centre. Site centres are the
+median plant position on each map.
+
+## The read
+
+Each clue adds points to each site. The points depend on the kind of clue, on the walking distance to the site and on the time since. A site
+that a defender can hear also loses points for every quiet second. A softmax turns the totals into chances. Because the score is a sum, the
+app can remove one clue and show what it was worth.
+
+The weights were fitted on 20,803 hits from January 2025 to April 2026 and tested on 4,553 hits from May to September 2026. The practice
+rounds all come from the test period.
+
+| Seconds before the hit | 15 | 10 | 7 | 5 | 3 |
+|---|---:|---:|---:|---:|---:|
+| Right site from the clues | 57.1% | 65.5% | **73.1%** | 78.4% | 83.3% |
+| The map's usual site | 47.4% | 47.0% | **47.0%** | 47.0% | 47.0% |
+| Living defenders at that site | 38.1% | 38.7% | **39.7%** | 41.6% | 43.8% |
+
+At seven seconds the 95% interval is 71.5% to 74.6%, resampling whole series.
+
+| Seven seconds before the hit | Right site |
+|---|---:|
+| Defenders hear 15 m | 62.2% |
+| Defenders hear 20 m | 65.0% |
+| **Defenders hear 30 m** | **73.1%** |
+| Defenders hear 40 m | 77.8% |
+| 30 m, running steps left out | 71.6% |
+| 30 m, gradient boosting on the same features | 74.7% |
+
+The app uses the additive read. It gives up 1.6 points against gradient boosting and can explain every call. It is also cautious: when it gave
+a site 70% to 80%, that site was right 91% of the time (461 hits).
+
+## When a round is clear
+
+A round is clear from the moment the right site reaches 60% and stays there until the hit. Of the 4,553 hits, 1,933 were clear at least seven
+seconds ahead.
+
+- **Being there.** In 852 of 1,922 clear hits, more than half of the living defenders were at the site three seconds before the hit. Eleven
+  clear hits had no living defender to count.
+- **Holding.** With all ten players alive, defences held 24 of 85 rounds with at most one defender there and 159 of 306 with three or more.
+  This is an association: teams that arrive early may also be better at other things.
+
+## The verdict on a call
+
+A call is in time when it leaves enough seconds for three defenders to reach the site at 6.75 m/s, from where they stood when the round became
+clear. When a third could not have made it, two are enough. The seconds count from the first right call that was never taken back.
+
+## The ground
+
+Two seasons of positions, counted on a one-metre grid, give the walkable ground, the walking distances and the outlines in the app. Players
+are only located when something happens, so routes between two sightings follow that ground. Code: [`pipeline/ground.py`](../pipeline/ground.py).
+
+## Rebuild it
+
+You need the hackathon's dataset. Point `STL_DATA_DIR` at your clone.
+
+```sh
+pip install -r requirements.txt
+python -m pipeline.grid                       # every feed to compact rounds, about 4 minutes on 7 cores
+python -m pipeline.ground                     # ground and site centres
+python -m pipeline.study --save               # fit, test and save the read
+python -m pipeline.study --earshot 20         # the same test with shorter hearing
+python -m pipeline.study --black-box          # gradient boosting on the same features
+python -m pipeline.pack                       # the full practice pack, kept in .cache/
+python -m pipeline.pack --demo "SEN Otters" 12 "Cloud9 GC" 8 && python -m pipeline.parity
+npm run dev:full                              # the app on the full pack
+```

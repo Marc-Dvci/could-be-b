@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { everyone, ladder, lines, share } from '../../src/core/gap.ts'
+import { clueLine, day, percent, plural, seconds } from '../../src/core/words.ts'
+import { spreadOut, stack } from '../../src/board/Strip.tsx'
+import { link, parse } from '../../src/route.ts'
+import { clue, gaps, model, round, shipped, teams } from './helpers.ts'
+
+describe('the figures on the first page', () => {
+  const c9 = gaps.teams['Cloud9 GC']!
+  it('Cloud9 GC had most of its team there in 23 of 58 clear attacks', () => expect([c9.there, c9.clear, c9.hits.length]).toEqual([23, 58, 58]))
+  it('all teams together were there in 44% of clear attacks', () => {
+    const all = everyone(gaps)
+    expect(Math.round((100 * all.there) / all.clear)).toBe(44)
+  })
+  it('defences held 28% with at most one player there and 52% with three or more', () => {
+    const h = gaps.all.held
+    expect(percent(h['0']![0] + h['1']![0], h['0']![1] + h['1']![1])).toBe('28%')
+    expect(percent(...h['3']!)).toBe('52%')
+  })
+  it('ranks only teams with enough attacks, best first', () => {
+    const l = ladder(gaps)
+    expect(l.every((t) => t.clear >= 25)).toBe(true)
+    expect(l.map((t) => t.share)).toEqual(l.map((t) => t.share).sort((a, b) => b - a))
+    expect(l.find((t) => t.team === 'Cloud9 GC')!.share).toBe(share(c9))
+  })
+  it('puts the longest wait first and counts never arriving as the whole lead', () => {
+    const l = lines({ clear: 3, there: 1, held: [0, 0], hits: [['a', 'split', 'X', 10, 8, true, true], ['b', 'split', 'X', 9, null, false, true], ['c', 'split', 'X', 7, 12, true, false]] })
+    expect(l.map((x) => [x.row[0], x.late])).toEqual([['b', 9], ['a', 2], ['c', 0]])
+  })
+  it('every line marked playable has its round in the pack', () => {
+    const ids = new Set(shipped.map((r) => r.id))
+    for (const h of c9.hits.filter((x) => x[6])) expect(ids.has(h[0])).toBe(true)
+  })
+  it('the opponent list matches the rounds that ship', () => {
+    for (const t of teams) expect(Object.values(t.maps).reduce((a, b) => a + b, 0)).toBe(shipped.filter((r) => r.attack === t.name).length)
+  })
+})
+
+describe('words', () => {
+  const { agents } = round().play
+  it.each([
+    [clue(1, 'smoke', [0, 1], { ability: 'Dark Cover', attacker: 0 }), 'Omen Dark Cover, B Main'],
+    [clue(1, 'steps', [0, 1], { attacker: 2 }), 'Running steps, B Main'],
+    [clue(1, 'fight', [0, 1], { defender: 5 }), 'Viper is in a fight, B Main'],
+    [clue(1, 'lost', [0, 1], { defender: 5 }), 'Viper is down, B Main'],
+    [clue(1, 'won', [0, 1], { defender: 8 }), 'Jett gets a kill, B Main'],
+  ])('a clue reads like comms: %#', (c, text) => expect(clueLine(model, c, agents)).toBe(text))
+  it('formats', () => expect([seconds(3), percent(1, 3), percent(0, 0), plural(1, 'round'), plural(2, 'round'), day('2026-05-04')]).toEqual(['3.0 s', '33%', 'none', '1 round', '2 rounds', '4 May 2026']))
+})
+
+describe('labels on the strip', () => {
+  it('two calls close together get rows of their own', () => {
+    const rows = stack([{ at: 100, text: 'Could be B', className: '' }, { at: 104, text: 'It’s B', className: '' }, { at: 400, text: 'late', className: '' }], 560).map((f) => f.row)
+    expect(rows).toEqual([0, 1, 0])
+  })
+  it('a label near the right edge turns round', () => expect(stack([{ at: 550, text: 'the clues were enough', className: '' }], 560)[0]!.end).toBe(true))
+  it('site letters keep their distance', () => expect(spreadOut([184, 183, 80], 19)).toEqual([184, 165, 80]))
+})
+
+describe('links', () => {
+  it.each([['', 'gap'], ['#/', 'gap'], ['#/practice?team=x', 'practice'], ['#r=abc', 'team']])('%s opens %s', (hash, page) => expect(parse(hash).page).toBe(page))
+  it('a link reads back', () => expect(parse(link('practice', { team: 'sen-otters', map: '', seed: 'a+b' })).query.toString()).toBe('team=sen-otters&seed=a%2Bb'))
+})

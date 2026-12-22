@@ -1,0 +1,98 @@
+import { useEffect, useMemo, useState } from 'react'
+import { buildSet } from '../core/set.ts'
+import type { Rep } from '../core/result.ts'
+import { KIND_NAMES, plural } from '../core/words.ts'
+import type { Round, TeamLine } from '../core/types.ts'
+import { loadRounds, type Pack } from '../data.ts'
+import { go, link } from '../route.ts'
+import { Drill } from './Drill.tsx'
+import { Finish } from './Finish.tsx'
+
+const total = (t: TeamLine) => Object.values(t.maps).reduce((a, b) => a + b, 0)
+
+/** Picks the rounds, plays them, then shows what was missed. */
+export function Practice({ pack, query }: { pack: Pack; query: URLSearchParams }) {
+  const team = pack.teams.find((t) => t.file === query.get('team'))
+  if (!team) return <Choose pack={pack} />
+  return <SetOf key={query.toString()} pack={pack} team={team} query={query} />
+}
+
+function Choose({ pack }: { pack: Pack }) {
+  const teams = useMemo(() => [...pack.teams].sort((a, b) => total(b) - total(a)), [pack])
+  const [file, setFile] = useState(teams[0]?.file ?? '')
+  const [map, setMap] = useState('')
+  const team = teams.find((t) => t.file === file)
+  if (!team) return <p className="note">No practice rounds in this pack.</p>
+  const maps = Object.entries(team.maps).sort((a, b) => b[1] - a[1])
+  return (
+    <section className="choose">
+      <h1>Who do you play next?</h1>
+      <p className="lead">Ten of their real attacks. You sit in a defender’s chair and get what that defence could notice: abilities, running steps, fights.</p>
+      <label className="field">
+        <span>Opponent</span>
+        <select value={file} onChange={(e) => { setFile(e.target.value); setMap('') }}>
+          {teams.map((t) => (
+            <option key={t.file} value={t.file}>{`${t.name} (${plural(total(t), 'round')})`}</option>
+          ))}
+        </select>
+      </label>
+      <fieldset className="maps">
+        <legend>Map</legend>
+        {[['', total(team)] as const, ...maps].map(([key, n]) => (
+          <label key={key || 'all'} className={map === key ? 'map on' : 'map'}>
+            <input type="radio" name="map" checked={map === key} onChange={() => setMap(key)} />
+            {key ? (
+              <svg viewBox={pack.maps[key]!.box.join(' ')} aria-hidden="true"><path d={pack.maps[key]!.outline} fillRule="evenodd" /></svg>
+            ) : (
+              <span className="any" aria-hidden="true">all</span>
+            )}
+            <span className="map-name">{key ? pack.maps[key]!.name : 'Every map'}</span>
+            <span className="map-count">{plural(n, 'round')}</span>
+          </label>
+        ))}
+      </fieldset>
+      <button className="primary" onClick={() => go(link('practice', { team: file, map, seed: 'first' }))}>Start the set</button>
+    </section>
+  )
+}
+
+function SetOf({ pack, team, query }: { pack: Pack; team: TeamLine; query: URLSearchParams }) {
+  const [rounds, setRounds] = useState<Round[] | null>(null)
+  const [error, setError] = useState('')
+  const [reps, setReps] = useState<Rep[]>([])
+  const [at, setAt] = useState(0)
+  const map = query.get('map') ?? ''
+  const focus = query.get('focus') ?? ''
+  const seed = query.get('seed') ?? 'first'
+  const only = query.get('round')
+  const size = Number(query.get('size')) || undefined
+
+  useEffect(() => {
+    let stale = false
+    loadRounds(team).then(
+      (all) => {
+        if (stale) return
+        const one = all.filter((r) => r.id === only)
+        setRounds(one.length ? one : buildSet(all, pack.model, pack.maps, { map: map || undefined, focus: focus || undefined, seed, size }))
+      },
+      (e: unknown) => !stale && setError(String(e)),
+    )
+    return () => { stale = true }
+  }, [team, pack, map, focus, seed, only, size])
+
+  if (error) return <p className="note" role="alert">The rounds did not load: {error}</p>
+  if (!rounds) return <p className="note">Loading {team.name}’s rounds…</p>
+  if (!rounds.length) return <p className="note">No rounds for this choice. <a href={link('practice')}>Choose again</a></p>
+  const round = rounds[at]
+  if (!round) return <Finish pack={pack} team={team} rounds={rounds} reps={reps} map={map} seed={seed} />
+  return (
+    <Drill
+      key={round.id}
+      pack={pack}
+      round={round}
+      place={{ at, of: rounds.length }}
+      note={focus ? `Working on: ${(KIND_NAMES[focus] ?? focus).toLowerCase()}` : ''}
+      onDone={(rep) => { setReps([...reps, rep]); setAt(at + 1) }}
+    />
+  )
+}

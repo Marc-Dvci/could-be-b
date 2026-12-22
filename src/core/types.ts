@@ -1,0 +1,91 @@
+/** What the pipeline writes. Times are seconds after the barriers drop; positions are 0 to 1000 on the minimap. */
+
+export type Site = string
+
+export interface Model {
+  kinds: string[]
+  fades: number[]
+  quiet: number
+  reach: number
+  sure: number
+  weights: number[]
+  usual: Record<string, Record<Site, number>>
+}
+
+export interface MapInfo {
+  name: string
+  outline: string
+  /** left, top, width, height of the drawn ground */
+  box: [number, number, number, number]
+  /** minimap units in one metre */
+  metre: number
+  sites: Record<Site, [number, number]>
+  /** metres on foot between two sites, keyed "AB" */
+  walk: Record<string, number>
+  callouts: [string, number, number][]
+}
+
+/** time, kind, ability, attacker, defender who noticed, x, y, callout, closeness to each site */
+export type ClueRow = [number, number, string, number, number, number, number, string, number[]]
+export type Step = [number, number, number]
+
+export interface Play {
+  kind: 'clear' | 'bait'
+  /** The player's seat: a defender, 5 to 9. */
+  you: number
+  stay: boolean
+  /** how many defenders could be at the site in time: three, or two when a third could not make it */
+  crowd: number
+  /** seconds until that many can be there, from where they stood when the site became clear */
+  need: number
+  /** the last of them to arrive */
+  last: number
+  from: number
+  agents: string[]
+  operator: number[]
+  paths: Step[][]
+  deaths: [number, number][]
+  clues: ClueRow[]
+  watch: [number, number][][]
+}
+
+export interface Round {
+  id: string
+  map: string
+  date: string
+  attack: string
+  defence: string
+  round: number
+  /** defence, attack */
+  score: [number, number]
+  site: Site
+  hit: number
+  tell: number | null
+  bait: number | null
+  came: number | null
+  held: boolean
+  play: Play
+}
+
+export interface TeamLine {
+  name: string
+  file: string
+  maps: Record<string, number>
+  last: string
+}
+
+/** id, map, attack, seconds the clues led by, seconds the team led by, held, can be played */
+export type GapRow = [string, string, string, number, number | null, boolean, boolean]
+
+export interface TeamGap {
+  clear: number
+  there: number
+  /** rounds held with most of the team there, and without */
+  held: [number, number]
+  hits: GapRow[]
+}
+
+export interface Gaps {
+  all: { hits: number; clear: number; since: string; until: string; held: Record<string, [number, number]> }
+  teams: Record<string, TeamGap>
+}

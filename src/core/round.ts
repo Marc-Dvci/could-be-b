@@ -1,0 +1,67 @@
+/** Where everybody is and which clues are on the board at any time of a round. */
+import type { ClueRow, Model, Play, Step } from './types.ts'
+
+export const isAttacker = (slot: number): boolean => slot < 5
+
+/** Position along a path, or null before the first sighting. */
+export function where(path: Step[], at: number): [number, number] | null {
+  if (!path.length || at < path[0]![0]) return path.length ? [path[0]![1], path[0]![2]] : null
+  let i = path.length - 1
+  while (path[i]![0] > at) i--
+  const a = path[i]!
+  const b = path[i + 1]
+  if (!b || b[0] <= a[0]) return [a[1], a[2]]
+  const k = (at - a[0]) / (b[0] - a[0])
+  return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+}
+
+/** The part of a path walked between two times, for the marker lines of the reveal. */
+export function walked(path: Step[], from: number, to: number): [number, number][] {
+  const start = where(path, from)
+  const end = where(path, to)
+  if (!start || !end) return []
+  return [start, ...path.filter((p) => p[0] > from && p[0] < to).map((p): [number, number] => [p[1], p[2]]), end]
+}
+
+export const diedAt = (play: Play, slot: number): number | null => play.deaths.find(([, p]) => p === slot)?.[0] ?? null
+
+export const alive = (play: Play, slot: number, at: number): boolean => {
+  const t = diedAt(play, slot)
+  return t === null || at < t
+}
+
+export const living = (play: Play, at: number): { us: number; them: number } => ({
+  them: [0, 1, 2, 3, 4].filter((p) => alive(play, p, at)).length,
+  us: [5, 6, 7, 8, 9].filter((p) => alive(play, p, at)).length,
+})
+
+export interface Shown {
+  index: number
+  clue: ClueRow
+  kind: string
+  /** 1 when fresh, fading like ink half wiped off, never quite gone */
+  ink: number
+}
+
+const FADE = 9
+const TRACE = 0.16
+
+/** Clues the defence has at this time. A fight that ended in a kill shows as the kill. */
+export function shown(model: Model, play: Play, at: number): Shown[] {
+  return play.clues.flatMap((clue, index) => {
+    if (clue[0] > at || hiddenByKill(model, play.clues, index)) return []
+    return [{ index, clue, kind: model.kinds[clue[1]]!, ink: Math.max(TRACE, Math.exp(-(at - clue[0]) / FADE)) }]
+  })
+}
+
+export function hiddenByKill(model: Model, clues: ClueRow[], index: number): boolean {
+  const c = clues[index]!
+  if (model.kinds[c[1]] !== 'fight') return false
+  return clues.some((k) => ['lost', 'won'].includes(model.kinds[k[1]]!) && k[4] === c[4] && Math.abs(k[0] - c[0]) < 1.5)
+}
+
+/** The game clock: a round lasts 1:40. */
+export function clock(at: number): string {
+  const left = Math.max(0, Math.ceil(100 - at))
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+}

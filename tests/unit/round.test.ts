@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { alive, clock, hiddenByKill, living, shown, walked, where } from '../../src/core/round.ts'
+import { clue, model, round, shipped } from './helpers.ts'
+
+const path: [number, number, number][] = [[0, 0, 0], [10, 100, 0], [20, 100, 50]]
+
+describe('where a player is', () => {
+  it.each([[0, [0, 0]], [5, [50, 0]], [10, [100, 0]], [15, [100, 25]], [99, [100, 50]]])('at %d s', (t, at) => expect(where(path, t)).toEqual(at))
+  it('is unknown without a sighting', () => expect(where([], 5)).toBeNull())
+  it('is the first sighting before it was made', () => expect(where([[4, 7, 8]], 1)).toEqual([7, 8]))
+})
+
+it('a walked route keeps its corners and ends where the player is', () => {
+  expect(walked(path, 5, 15)).toEqual([[50, 0], [100, 0], [100, 25]])
+})
+
+describe('who is alive', () => {
+  const { play } = round({}, { deaths: [[12, 6], [20, 1]] })
+  it('a player is gone from the moment of death', () => expect([alive(play, 6, 11.9), alive(play, 6, 12)]).toEqual([true, false]))
+  it('counts both sides', () => expect(living(play, 25)).toEqual({ us: 4, them: 4 }))
+})
+
+describe('clues on the board', () => {
+  const { play } = round({}, { clues: [clue(10, 'smoke', [0, 1]), clue(12, 'fight', [0, 1], { defender: 7 }), clue(12.4, 'lost', [0, 1], { defender: 7 }), clue(13, 'fight', [0, 1], { defender: 8 })] })
+  it('appear when they happen and fade without disappearing', () => {
+    expect(shown(model, play, 9.9)).toHaveLength(0)
+    expect(shown(model, play, 10)[0]!.ink).toBe(1)
+    expect(shown(model, play, 90)[0]!.ink).toBeGreaterThan(0.1)
+  })
+  it('show a fight that ended in a kill once, as the kill', () => {
+    expect(shown(model, play, 14).map((s) => s.kind)).toEqual(['smoke', 'lost', 'fight'])
+    expect(hiddenByKill(model, play.clues, 3)).toBe(false)
+  })
+})
+
+it.each([[0, '1:40'], [0.5, '1:40'], [40, '1:00'], [40.2, '1:00'], [95, '0:05'], [130, '0:00']])('the clock at %d s reads %s', (t, text) => expect(clock(t)).toBe(text))
+
+it('no shipped clue happens after the hit, and every one names a defender who noticed', () => {
+  for (const r of shipped) for (const c of r.play.clues) {
+    expect(c[0]).toBeLessThanOrEqual(r.hit)
+    expect(c[4]).toBeGreaterThanOrEqual(5)
+  }
+})

@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.cache/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+*.tsbuildinfo
+.env*
+.idea/workspace.xml
+.idea/shelf/
+
+# Licensed match data never belongs here, whatever its folder
+stl-grid-starter/
+*.zst
+*.jsonl
+*.pkl.gz

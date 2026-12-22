@@ -1,0 +1,53 @@
+/** What the player said, and what it was worth. */
+import type { Round, Site } from './types.ts'
+
+/** One word on comms: "Could be B" (sure: false) or "It's B" (sure: true). */
+export interface Call {
+  t: number
+  site: Site
+  sure: boolean
+}
+
+/** "In time" means the call left enough seconds for a crowd to be at the site: three defenders, or two when a third could not make it. */
+export type Verdict = 'in time' | 'late' | 'wrong' | 'no call'
+
+export interface Outcome {
+  verdict: Verdict
+  /** the call standing when the attack arrived */
+  last: Call | null
+  /** seconds before the hit from which the standing call was right, never taken back */
+  bought: number
+  /** "It's" said about a site that was not hit */
+  pulled: boolean
+}
+
+/** Pressing a site once says "could be", pressing it again says "it's". Another site starts over. */
+export function press(calls: Call[], site: Site, t: number): Call[] {
+  const last = calls.at(-1)
+  if (last?.site === site) return last.sure ? calls : [...calls, { t, site, sure: true }]
+  return [...calls, { t, site, sure: false }]
+}
+
+export const spoken = (call: Pick<Call, 'site' | 'sure'>): string => `${call.sure ? 'It’s' : 'Could be'} ${call.site}`
+
+export function judge(round: Round, calls: Call[]): Outcome {
+  const heard = calls.filter((c) => c.t <= round.hit)
+  const last = heard.at(-1) ?? null
+  const pulled = heard.some((c) => c.sure && c.site !== round.site)
+  if (!last) return { verdict: 'no call', last, bought: 0, pulled }
+  if (last.site !== round.site) return { verdict: 'wrong', last, bought: 0, pulled }
+  let i = heard.length - 1
+  while (i > 0 && heard[i - 1]!.site === round.site) i--
+  const bought = round.hit - heard[i]!.t
+  return { verdict: bought >= round.play.need ? 'in time' : 'late', last, bought, pulled }
+}
+
+/** A right call made more than a second before the clues were enough. */
+export const ahead = (round: Round, outcome: Outcome): boolean =>
+  round.tell !== null && (outcome.verdict === 'in time' || outcome.verdict === 'late') && round.hit - outcome.bought < round.tell - 1
+
+/** Seconds between the clues being enough and the player saying it. Zero when the player was ahead of them. */
+export function behindClues(round: Round, outcome: Outcome): number | null {
+  if (round.tell === null || outcome.verdict === 'wrong' || outcome.verdict === 'no call') return null
+  return Math.max(0, round.hit - outcome.bought - round.tell)
+}

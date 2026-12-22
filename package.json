@@ -1,0 +1,43 @@
+{
+  "name": "could-be-b",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VALORANT practice on the next opponent's real rounds: hear what the defence could hear, call the site, see the clue you missed.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:full": "vite --host 127.0.0.1 --mode full",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "lint": "eslint .",
+    "test": "vitest run --sequence.shuffle",
+    "coverage": "vitest run --coverage --sequence.shuffle",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource-variable/shantell-sans": "5.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.13.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "fast-check": "4.11.0",
+    "playwright-core": "1.65.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}
