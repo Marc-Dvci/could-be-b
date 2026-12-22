@@ -40,3 +40,8 @@ Review found seven issues; added `tests/python/test_scout_review.py` with two in
 
 #### Notes
 - The storage race was reproduced with a simulated storage event, not forced in two real tabs; screen-reader wiring was inspected without an actual screen reader.
+
+# What I changed
+
+I acted on the seven findings in [561c4f8](https://github.com/Marc-Dvci/could-be-b/commit/561c4f8), with tests in `tests/unit/result.test.ts`, `tests/unit/scout.test.ts` and
+`tests/browser/app.spec.ts`. Every line of the Scout page now says where an ability was cast from.

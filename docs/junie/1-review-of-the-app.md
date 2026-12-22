@@ -35,3 +35,9 @@ Review complete; no repository files were changed. Every finding below was confi
 #### Verification
 - All 94 existing unit tests passed. Unicode link round trips, identical-link replacement, distinct-opponent aggregation, and hiding attacker markers and routes before reveal were checked and found sound.
 - Temporary scripts were deleted; `git status --short` shows only `?? JUNIE_TASK.md`.
+
+# What I changed
+
+I acted on the findings in [8dea8f0](https://github.com/Marc-Dvci/could-be-b/commit/8dea8f0) and [f347753](https://github.com/Marc-Dvci/could-be-b/commit/f347753), with new tests in `tests/browser/app.spec.ts`,
+`tests/unit/call.test.ts`, `tests/unit/result.test.ts` and `tests/unit/round.test.ts`. The result lost between two tabs came back in session 6 and
+was closed in [d3d57e3](https://github.com/Marc-Dvci/could-be-b/commit/d3d57e3).

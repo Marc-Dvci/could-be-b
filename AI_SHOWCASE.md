@@ -21,6 +21,8 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
 | [Every push](qodana.yaml) | Qodana for Python 2026.3 | | | 25 findings on the first run, 0 now |
 | **Nine Junie sessions** | | **69.4 min** | **USD 5.13** | |
 
+Costs are rounded to the cent. Their exact sum is USD 5.13.
+
 ## The setup
 
 - [`.junie/AGENTS.md`](.junie/AGENTS.md) holds the rules Junie reads first: attackers stay hidden until the round is over, one file decides

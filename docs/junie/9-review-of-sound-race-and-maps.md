@@ -43,3 +43,17 @@ Review complete; no files were changed.
 
 ### Notes
 - Earlier-match histories exclude the tested day, but map callout construction can use later plant data; its effect on shipped repeat figures is unquantified. The league baseline is round-weighted across teams and events; intervals resample teams while holding selected spots fixed. Live-board and audio inspection found no additional clue leak.
+
+# What I changed
+
+- A call sends players who are alive at the moment of the call ([5d428ab](https://github.com/Marc-Dvci/could-be-b/commit/5d428ab)), and enough of them to be most of the living defence, the
+  count that also decides when the real defence was there ([bc14a1d](https://github.com/Marc-Dvci/could-be-b/commit/bc14a1d)). Both sides are timed up to the hit, so the real defence's
+  arrival is known in every round: before the hit, or never.
+- The Scout page says where each ability was cast from, "fewest set-ups near A" and "won when attacked there".
+- The first page and the README say what "at that site" means: closer to it on foot than to any other site.
+- The first page gives the repeat figures as averages over 475 cases, for a trap, turret or wall.
+- Sound stops when it is muted, after "It's" and on another page ([27cd427](https://github.com/Marc-Dvci/could-be-b/commit/27cd427), browser test `what is still sounding stops`).
+- A place shows on a map only where three different players ran ([8448354](https://github.com/Marc-Dvci/could-be-b/commit/8448354),
+  `test_a_place_needs_three_different_players_however_often_one_of_them_ran_there`). All 13 maps were drawn again.
+- Callouts and later plants: [the method](../METHOD.md#do-set-ups-repeat) runs the repeat test again with the game's own callouts only. The gain
+  is 18.6 points instead of 17.7.

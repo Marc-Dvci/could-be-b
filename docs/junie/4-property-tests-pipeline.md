@@ -48,3 +48,9 @@ Added deterministic property tests and reviewed the pipeline with hand-made roun
 - The published “being there” calculation counts located living defenders: two at B plus three unlocated gives 2/2, not 2/5.
 - Hit tests fail with three attackers at the centre at 10s, or exactly 18m away at 11s. The method says *after* ten seconds; the requested property says *from* ten seconds.
 - A 0.1s intermediate sighting at x=6 is skipped between sightings at x=0. Damage at 1s from an attacker killed at 0s also fails the requested dead-attacker property; observable lingering damage and the unconditional kill-feed rule make that requirement ambiguous.
+
+# What I changed
+
+The properties are committed in [d4316df](https://github.com/Marc-Dvci/could-be-b/commit/d4316df). The five that failed came from wording that differed between the brief and
+[the method](../METHOD.md), such as "from ten seconds" against "after ten seconds", and I aligned the tests with the method. A defender's position
+is unknown in 0.08% of the sampled moments, and in none of the test attacks at the moment of the hit.

@@ -37,3 +37,14 @@ Review found six reproducible defects; production code was not changed.
 
 #### Notes
 - The historical claim covering 24 teams could not be independently verified from the shipped excerpt.
+
+# What I changed
+
+- Two tabs: each tab now puts back what it filed if another tab writes over it ([d3d57e3](https://github.com/Marc-Dvci/could-be-b/commit/d3d57e3)). Eight result links opened together keep every
+  result in 12 runs of 12.
+- A kill hides only a fight that came before it, within 1.5 seconds ([880f76d](https://github.com/Marc-Dvci/could-be-b/commit/880f76d), `tests/unit/round.test.ts`).
+- The slider under the reveal reads the chances at its own time ([880f76d](https://github.com/Marc-Dvci/could-be-b/commit/880f76d)).
+- Every line of the first page's chart is reached with the arrow keys ([880f76d](https://github.com/Marc-Dvci/could-be-b/commit/880f76d), `tests/browser/app.spec.ts`).
+- `carries()` returns no correlation when one side has no spread ([880f76d](https://github.com/Marc-Dvci/could-be-b/commit/880f76d), `tests/python/test_habits.py`).
+- `apart()` takes up to 3,000 turns to settle instead of 200. On Junie's 50 marks the closest pair is now 39.99 apart, and the property test `end up a mark apart, even from the same spot` covers any set of up to nine ([880f76d](https://github.com/Marc-Dvci/could-be-b/commit/880f76d)).
+- The comparison of easy reads over time is stated on 22 teams in [the method](../METHOD.md), with the rule that selects them.

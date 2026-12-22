@@ -84,8 +84,8 @@ January to April 2026.
 | The opponent's favourite site on the map | 46.7% | 45.1% to 48.3% |
 | The map's usual site | 46.8% | 45.0% to 48.4% |
 
-The favourite site does no better than the map's usual site, with an interval from 1.2 points below to 1.2 above. So the app has no list of
-favourite sites, and practises reading the round instead.
+The favourite site does no better than the map's usual site, with an interval from 1.2 points below to 1.2 above. So the app makes no
+forecast from the favourite site, and practises reading the round instead.
 
 Being easy to read does not last either. For the 22 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
 September. The share of a team's attacks that were clear seven seconds ahead has a correlation of 0.12 between the two. By kind of clue, flashes
