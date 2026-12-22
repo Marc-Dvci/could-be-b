@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { everyone, ladder, lines, share } from '../core/gap.ts'
+import { everyone, ladder, lines } from '../core/gap.ts'
 import type { Scouting } from '../core/scout.ts'
 import type { GapRow, Gaps } from '../core/types.ts'
 import { day, percent, plural, seconds, whole } from '../core/words.ts'
@@ -56,7 +56,7 @@ function Repeats({ gaps: { all: { test } } }: { gaps: Gaps }) {
         <h2>Set-ups repeat</h2>
         {all && <>
           <Bars rows={[['A team’s own spot for a trap, turret or wall, used again in its next match', all.repeats.own.again, 'us'], ['The spot other teams use most, in that same match', all.repeats.own.league, '']]} />
-          <p>Average share of the match’s rounds, over {all.repeats.own.cases} cases from {all.repeats.own.teams} teams. The Operator comes back too: the usual player had it in {pc(all.repeats.operator.share)} of the next match’s rounds with one.</p>
+          <p>Average share of the match’s rounds, over {all.repeats.own.cases} cases from {all.repeats.own.teams} teams. The Operator comes back too: the usual player had it in {pc(all.repeats.operator.share)} of the next match’s rounds with one that they played.</p>
         </>}
       </div>
       <div>
@@ -185,7 +185,6 @@ function Cloud9({ pack }: { pack: Pack }) {
           <p>Counted three seconds before the hit, all ten players alive, from {day(gaps.all.since)} to {day(gaps.all.until)}.</p>
         </div>
       </div>
-      <p className="sr-only">Share for {team}: {share(data).toFixed(2)}</p>
     </section>
   )
 }

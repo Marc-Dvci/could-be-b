@@ -36,7 +36,7 @@ const drill = async () => {
   await page.screenshot({ path: 'docs/reveal.png' })
 }
 const scout = async () => {
-  const page = await open('scout?team=sen-otters&side=defence&map=haven', 1290)
+  const page = await open('scout?team=sen-otters&side=defence&map=haven', 1370)
   await page.screenshot({ path: 'docs/scout.png' })
 }
 const team = async () => {

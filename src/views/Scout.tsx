@@ -122,7 +122,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
       </div>
       <p className="note">{side === 'attack'
         ? 'These counts show the answers, so let your players practise first.'
-        : `Will it happen again? Where a team had a set-up spot of its own, it came back in ${share(all.repeats.own.again)} of the next match’s rounds on average, against ${share(all.repeats.own.league)} for the league’s usual spot. The usual Operator player had it again in ${share(all.repeats.operator.share)} of the rounds with one.`}</p>
+        : `Will it happen again? Where a team had a set-up spot of its own, it came back in ${share(all.repeats.own.again)} of the next match’s rounds on average, against ${share(all.repeats.own.league)} for the league’s usual spot. The usual Operator player had it again in ${share(all.repeats.operator.share)} of the rounds with one that they played.`}</p>
      </div>
     </section>
   )
@@ -160,7 +160,10 @@ function operatorLine(name: string, { defence: { ahead: [[early, of], [later, of
 
 function carried([rounds, who]: [number, Carrier[]], of: number, one: string, many: string): string {
   if (!rounds) return `Nobody carried one in ${plural(of, one, many)}.`
-  return `Carried in ${rounds} of ${plural(of, one, many)}: ${who.slice(0, 3).map(([player, n, agents]) => `${player} ${n} (${agents.join(', ')})`).join(', ')}.`
+  const named = who.length > 4 ? who.slice(0, 3) : who
+  const others = who.slice(named.length)
+  const rest = others.length ? `, ${others.length} others ${others.reduce((s, [, n]) => s + n, 0)}` : ''
+  return `Carried in ${rounds} of ${plural(of, one, many)}: ${named.map(([player, n, agents]) => `${player} ${n} (${agents.join(', ')})`).join(', ')}${rest}.`
 }
 
 function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Round[] }) {
@@ -169,7 +172,7 @@ function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Rou
     <>
       <h2>What gave the site away</h2>
       <ul>
-        {team.attack.ways.slice(0, 7).map(([kind, n, lead]) => (
+        {team.attack.ways.map(([kind, n, lead]) => (
           <li key={kind}>
             <MarkIcon kind={kind} />
             <span><strong>{nameOf(kind)}</strong>{seconds(lead)} before the hit{n > 1 ? ', at the median' : ''}</span>
@@ -235,7 +238,7 @@ function Stretches({ ahead, league }: { ahead: [Share, Share]; league: [Share, S
           )
         })}
       </dl>
-      <p className="note">In front: closer on foot to the attackers’ spawn than the site is. Fracture is left out, because attackers come from both sides. The black line is all teams: {percent(...league[0])}, then {percent(...league[1])}.</p>
+      <p className="note">In front: closer on foot to the attackers’ spawn than the site is. Each Operator counts, so a round with two counts twice. Fracture is left out, because attackers come from both sides. The black line is all teams: {percent(...league[0])}, then {percent(...league[1])}.</p>
     </>
   )
 }

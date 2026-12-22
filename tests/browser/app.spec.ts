@@ -210,6 +210,20 @@ test('the scout page counts what an opponent repeats on attack, and opens a roun
   await expect(page.getByText('Working on: running steps')).toBeVisible()
 })
 
+test('every way an attack gave itself away is listed, so the counts add up to the attacks', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters')
+  await expect(page.locator('.ways li')).toHaveCount(9)
+  const counts = await page.locator('.ways li > b').allTextContents()
+  expect(counts.map((c) => Number(c.split(' of ')[0])).reduce((a, b) => a + b, 0)).toBe(39)
+  expect(counts.every((c) => c.endsWith(' of 39'))).toBe(true)
+})
+
+test('every Operator carrier is named, and the page says how two in one round count', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters&side=defence&map=haven')
+  await expect(page.getByText('Carried in 33 of 171 rounds on defence: oasis 18 (Jett), battison 8 (Neon, Raze, Phoenix), invert 8 (Chamber), may2 1 (Omen).')).toBeVisible()
+  await expect(page.locator('.stretch + .note')).toContainText('Each Operator counts, so a round with two counts twice.')
+})
+
 test('the scout page shows where an opponent sets up and holds the Operator', async ({ page }) => {
   await page.goto('/#/scout?team=sen-otters')
   await page.getByRole('button', { name: 'When they defend' }).click()
