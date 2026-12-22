@@ -55,7 +55,8 @@ def strokes(r: Round) -> np.ndarray:
 
 def pixels(m: Map, points: np.ndarray, size: int) -> np.ndarray:
     xm, ym, xa, ya = m.transform
-    return np.stack([points[:, 1] * xm + xa, points[:, 0] * ym + ya], axis=1) * size
+    across, down = (points[:, 1] * xm + xa) * size, (points[:, 0] * ym + ya) * size
+    return np.stack([across, down], axis=1)
 
 
 def touched(m: Map, ways: np.ndarray, size: int) -> tuple[np.ndarray, np.ndarray]:

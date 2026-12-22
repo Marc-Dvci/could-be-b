@@ -13,6 +13,7 @@ import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -129,31 +130,29 @@ def read_series(series: str) -> list[Defence]:
         return [d for r in pickle.load(f) if (d := defence_of(r)) is not None]
 
 
-def figures(found: list[Case], carried: list[tuple[str, float]]) -> dict[str, dict[str, float | int | list[float]]]:
-    """Averages with a 95% interval, resampling whole teams."""
+def average(values: list[float], teams: list[str]) -> tuple[float, float, float]:
+    """The mean of the cases with its 95% interval, resampling whole teams."""
+    low, high = interval(np.array(values), np.array(teams))
+    return round(float(np.mean(values)), 4), round(low, 4), round(high, 4)
 
-    def mean(values: list[float], teams: list[str]) -> dict[str, float | int | list[float]]:
-        low, high = interval(np.array(values), np.array(teams))
-        return {"share": round(float(np.mean(values)), 4), "from": round(low, 4), "to": round(high, 4)}
 
-    def group(q: list[Case]) -> dict[str, float | int | list[float]]:
-        teams = [c.team for c in q]
-        gain = mean([c.again - c.league for c in q], teams)
-        return {
-            "cases": len(q), "teams": len(set(teams)), "before": round(float(np.mean([c.before for c in q])), 4),
-            "again": round(float(np.mean([c.again for c in q])), 4), "league": round(float(np.mean([c.league for c in q])), 4),
-            "gain": [gain["share"], gain["from"], gain["to"]],  # type: ignore[list-item]
-        }  # fmt: skip
-
+def group(found: list[Case]) -> dict[str, Any]:
+    teams = [c.team for c in found]
     return {
-        "all": group(found),
-        "own": group([c for c in found if c.own]),
-        "operator": {
-            "matches": len(carried),
-            "teams": len({t for t, _ in carried}),
-            **mean([s for _, s in carried], [t for t, _ in carried]),
-        },
+        "cases": len(found),
+        "teams": len(set(teams)),
+        "before": average([c.before for c in found], teams)[0],
+        "again": average([c.again for c in found], teams)[0],
+        "league": average([c.league for c in found], teams)[0],
+        "gain": list(average([c.again - c.league for c in found], teams)),
     }
+
+
+def figures(found: list[Case], carried: list[tuple[str, float]]) -> dict[str, dict[str, Any]]:
+    """What the pages quote: every case, the cases in which the team has a spot of its own, and the Operator's carrier."""
+    share_of, low, high = average([s for _, s in carried], [t for t, _ in carried])
+    operator = {"matches": len(carried), "teams": len({t for t, _ in carried}), "share": share_of, "from": low, "to": high}
+    return {"all": group(found), "own": group([c for c in found if c.own]), "operator": operator}
 
 
 def main() -> None:
