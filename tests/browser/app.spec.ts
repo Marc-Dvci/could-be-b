@@ -192,6 +192,26 @@ test('every mark on every scouting map can be clicked', async ({ page }) => {
   }
 })
 
+test('the arrow keys read every attack of the chart, playable or not', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.gap-chart > svg').focus()
+  const read = new Set<string | null>()
+  for (let i = 0; i < 58; i++) {
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('.wait').nth(i)).toHaveClass(/over/)
+    read.add(await page.locator('.gap-read').textContent())
+  }
+  expect(read.size).toBeGreaterThan(50)
+})
+
+test('the slider says the chances of the moment it stands on', async ({ page }) => {
+  await page.goto('/#/practice?team=sen-otters&round=06961a18')
+  await start(page)
+  await play(page, 40)
+  await page.getByLabel('Move through the round').fill('19')
+  await expect(page.getByLabel('Move through the round')).toHaveAttribute('aria-valuetext', '22.9 seconds before they arrive. A 32%, B 68%')
+})
+
 test('two team pages open at once keep each other’s results', async ({ page, context }) => {
   const code = (name: string) => Buffer.from(JSON.stringify([1, name, 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, 1, 8.5, 1, 0]]])).toString('base64url')
   const other = await context.newPage()
@@ -244,6 +264,16 @@ test('the reveal has no accessibility violations', async ({ page }) => {
   await expect(page.locator('.reveal')).toBeVisible()
   await page.clock.resume()
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
+})
+
+test('a laptop screen shows the whole reveal, the chart included, without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 648 })
+  await page.goto(ROUND)
+  await start(page)
+  await play(page, 40)
+  await expect(page.locator('.strip')).toBeInViewport({ ratio: 1 })
+  expect(await page.locator('.drill-side').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
 })
 
 test('a phone shows every page without sideways scrolling', async ({ page }) => {

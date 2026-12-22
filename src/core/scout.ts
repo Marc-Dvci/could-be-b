@@ -46,7 +46,7 @@ export const operators = (rounds: Round[]): { round: Round; on: string[] }[] =>
 /** Moves marks that overlap just far enough apart to be read and chosen. */
 export function apart(points: [number, number][], gap: number): [number, number][] {
   const out = points.map(([x, y]): [number, number] => [x, y])
-  for (let turn = 0; turn < 200; turn++) {
+  for (let turn = 0; turn < 3000; turn++) {
     let moved = false
     for (let i = 0; i < out.length; i++)
       for (let j = i + 1; j < out.length; j++) {

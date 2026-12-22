@@ -72,7 +72,8 @@ def carries(rows: list[dict[str, Any]], value: np.ndarray, least: int = 40) -> t
         (before if r["date"] < SPLIT else after)[short_name(r["attack"])].append(float(v))
     teams = [t for t in before if min(len(before[t]), len(after.get(t, []))) >= least]
     pairs = np.array([[np.mean(before[t]), np.mean(after[t])] for t in teams])
-    return (float(np.corrcoef(pairs.T)[0, 1]) if len(teams) > 2 else float("nan")), len(teams)
+    spread = pairs.std(axis=0).min() if len(teams) > 2 else 0.0
+    return (float(np.corrcoef(pairs.T)[0, 1]) if spread > 1e-9 else float("nan")), len(teams)
 
 
 def noticed(r: dict[str, Any], kind: int) -> bool:

@@ -59,3 +59,9 @@ def test_a_trait_that_lasts_carries_over_and_thin_teams_do_not_count():
     ]
     r, teams = carries([row for row, _ in played], np.array([v for _, v in played]), least=4)
     assert (round(r, 6), teams) == (1.0, 3)
+
+
+def test_teams_that_are_all_alike_have_no_correlation():
+    played = [x for team in "ABC" for x in season(team, [1] * 8 + [0] * 32, [0] * 32 + [1] * 8)]
+    r, teams = carries([row for row, _ in played], np.array([v for _, v in played]))
+    assert np.isnan(r) and teams == 3

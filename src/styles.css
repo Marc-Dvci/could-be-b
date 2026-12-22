@@ -71,6 +71,7 @@ h2 { font: 640 19px/1.25 var(--text); }
 .wait.can { cursor: pointer; }
 .wait.over line { stroke: var(--ink); }
 .wait.over rect { fill: var(--floor); }
+.gap-chart > svg:focus-visible { outline-offset: 8px; }
 .gap-chart svg a:focus-visible { outline: none; }
 .gap-chart svg a:focus-visible rect { fill: var(--floor); stroke: var(--us); stroke-width: 2; }
 .gap-read { font-size: 15px; color: var(--soft); min-height: 1.5em; padding-top: 6px; }
@@ -230,6 +231,19 @@ kbd { font: 700 17px var(--text); border: 2px solid var(--ink); border-bottom-wi
 .who thead th { font-size: 14px; font-weight: 600; color: var(--soft); vertical-align: bottom; }
 .who thead .mark-icon { display: block; margin-bottom: 4px; }
 .who tbody tr { border-top: 1.5px solid var(--faint); }
+
+/* a laptop with the browser's own bars: the whole reveal still fits without scrolling */
+@media (min-width: 901px) and (max-height: 760px) {
+  .top { padding-block: 10px; }
+  .drill { height: calc(100vh - 78px); min-height: 540px; gap: 4px 40px; }
+  main:has(.drill) { padding-bottom: 0; }
+  .drill-side { gap: 6px; }
+  .reveal { gap: 6px; font-size: 16px; line-height: 1.4; } .reveal h1 { font-size: 30px; } .reveal h2 { padding-top: 2px; font-size: 18px; }
+  .worth button { padding: 2px 4px; font-size: 17px; } .worth .mark-icon { width: 25px; height: 25px; }
+  .reveal .primary { padding: 8px 20px; }
+  .strip svg { max-height: 158px; }
+  .placed-board { max-height: calc(100vh - 190px); }
+}
 
 @media (max-width: 900px) {
   .gap, .gap-facts, .finish-cols { grid-template-columns: 1fr; }

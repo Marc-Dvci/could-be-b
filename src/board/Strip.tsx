@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Call } from '../core/call.ts'
 import { spoken } from '../core/call.ts'
-import { curve, sitesOf } from '../core/read.ts'
+import { chances, curve, sitesOf } from '../core/read.ts'
 import type { MapInfo, Model, Round } from '../core/types.ts'
 
 const W = 560
@@ -59,7 +59,7 @@ export function Strip({ model, map, round, calls, t, onSeek }: Props) {
   const ends = spreadOut(points.at(-1)!.p.map(y), 19)
   const said = calls.filter((c) => c.t <= to)
   const labelled = said.slice(-3)
-  const now = points.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
+  const now = chances(model, round.map, sites, round.play, Math.min(t, to))
   const flags = stack(
     [
       ...labelled.map((c) => ({ at: x(c.t), text: spoken(c), className: 'you' })),
@@ -98,7 +98,7 @@ export function Strip({ model, map, round, calls, t, onSeek }: Props) {
           </text>
         ))}
       </svg>
-      <input type="range" min={from} max={to} step={0.1} value={Math.min(t, to)} aria-label="Move through the round" aria-valuetext={`${(to - Math.min(t, to)).toFixed(1)} seconds before they arrive. ${sites.map((s, i) => `${s} ${Math.round(100 * now.p[i]!)}%`).join(', ')}`} onChange={(e) => onSeek(Number(e.target.value))} />
+      <input type="range" min={from} max={to} step={0.1} value={Math.min(t, to)} aria-label="Move through the round" aria-valuetext={`${(to - Math.min(t, to)).toFixed(1)} seconds before they arrive. ${sites.map((s, i) => `${s} ${Math.round(100 * now[i]!)}%`).join(', ')}`} onChange={(e) => onSeek(Number(e.target.value))} />
     </div>
   )
 }

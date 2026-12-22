@@ -31,6 +31,11 @@ describe('clues on the board', () => {
     expect(shown(model, play, 14).map((s) => s.kind)).toEqual(['smoke', 'lost', 'fight'])
     expect(hiddenByKill(model, play.clues, 3)).toBe(false)
   })
+  it('show a new fight that starts after a kill', () => {
+    const { play } = round({}, { clues: [clue(10, 'won', [0, 1], { defender: 7 }), clue(11, 'fight', [0, 1], { defender: 7 }), clue(12, 'lost', [0, 1], { defender: 7 })] })
+    expect(shown(model, play, 11.5).map((s) => s.kind)).toEqual(['won', 'fight'])
+    expect(shown(model, play, 12).map((s) => s.kind)).toEqual(['won', 'lost'])
+  })
   it('show the fight itself until the kill comes', () => {
     expect(shown(model, play, 12.2).map((s) => s.kind)).toEqual(['smoke', 'fight'])
   })

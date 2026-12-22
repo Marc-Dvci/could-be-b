@@ -21,6 +21,13 @@ export function Gap({ pack }: { pack: Pack }) {
   const span = 30
   const x = (before: number) => LEFT + (1 - Math.min(before, span) / span) * (W - LEFT * 2)
   const file = (name: string) => teams.find((t) => t.name === name)?.file
+  /** The arrow keys walk through the lines the mouse can point at. */
+  const step = (e: React.KeyboardEvent) => {
+    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (!by) return
+    e.preventDefault()
+    setOver((i) => (i === null ? (by > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, i + by))))
+  }
   const h = gaps.all.held
   const few: [number, number] = [(h['0']?.[0] ?? 0) + (h['1']?.[0] ?? 0), (h['0']?.[1] ?? 0) + (h['1']?.[1] ?? 0)]
   const many = h['3'] ?? [0, 0]
@@ -53,7 +60,8 @@ export function Gap({ pack }: { pack: Pack }) {
             <label>Team <select value={team} onChange={(e) => { setTeam(e.target.value); setOver(null) }}>{named.map((t) => <option key={t}>{t}</option>)}</select></label>
           )}
         </figcaption>
-        <svg viewBox={`0 0 ${W} ${rows.length * ROW + 40}`} role="group" aria-label={`${data.clear} attacks on ${team}. Most of the team was at the site in ${data.there} of them, three seconds before the hit.`} onMouseLeave={() => setOver(null)}>
+        <svg viewBox={`0 0 ${W} ${rows.length * ROW + 40}`} role="group" aria-label={`${data.clear} attacks on ${team}. Most of the team was at the site in ${data.there} of them, three seconds before the hit.`} onMouseLeave={() => setOver(null)}
+          tabIndex={0} aria-describedby="gap-keys" onKeyDown={step}>
           {[30, 20, 10, 0].map((s) => (
             <g key={s} className="grid">
               <line x1={x(s)} x2={x(s)} y1={0} y2={rows.length * ROW + 8} />
@@ -78,6 +86,7 @@ export function Gap({ pack }: { pack: Pack }) {
             ) : line
           })}
         </svg>
+        <p id="gap-keys" className="sr-only">Use the up and down arrows to read each attack.</p>
         <p className="gap-read" aria-live="polite">
           {hovered
             ? `${hovered.row[2]} on ${pack.maps[hovered.row[1]]?.name ?? hovered.row[1]}: clear ${seconds(hovered.row[3])} ahead, ${hovered.row[4] === null ? 'most of the team never there in time' : `team there ${seconds(hovered.row[4])} ahead`}. Round ${hovered.row[5] ? 'held' : 'lost'}.${hovered.row[6] ? ' Click to play it.' : ''}`

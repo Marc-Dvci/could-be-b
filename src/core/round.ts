@@ -57,7 +57,7 @@ export function shown(model: Model, play: Play, at: number): Shown[] {
 export function hiddenByKill(model: Model, clues: ClueRow[], index: number, at = Infinity): boolean {
   const c = clues[index]!
   if (model.kinds[c[1]] !== 'fight') return false
-  return clues.some((k) => k[0] <= at && ['lost', 'won'].includes(model.kinds[k[1]]!) && k[4] === c[4] && Math.abs(k[0] - c[0]) < 1.5)
+  return clues.some((k) => k[0] <= at && k[0] >= c[0] && k[0] - c[0] < 1.5 && ['lost', 'won'].includes(model.kinds[k[1]]!) && k[4] === c[4])
 }
 
 /** Where each living defender stands, in words: the nearest named place on the map. */
