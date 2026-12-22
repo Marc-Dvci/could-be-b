@@ -14,15 +14,15 @@ with the attackers hidden, and makes the call. The coach sees who misses what.
 | | |
 |---|---|
 | Track | Sky's The Limit 2026, Category 1: VALORANT |
-| Try it | [Run it](#run-it) in two commands, no account and no key |
+| Try it | [marc-dvci.github.io/could-be-b](https://marc-dvci.github.io/could-be-b/), or [run it](#run-it) in two commands. No account and no key |
 | Data | Official GRID match data, 857 series from January 2025 to September 2026 |
-| Built with | TypeScript, React, Vite, Python, NumPy, SciPy |
+| Built with | TypeScript, React, Vite, Python, NumPy, SciPy; checked with [JetBrains Junie and PyCharm](AI_SHOWCASE.md) |
 
 ## For judges
 
 | Criterion | Where to look |
 |---|---|
-| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts) |
+| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts). [What Junie and PyCharm did](AI_SHOWCASE.md), session by session |
 | Design | Play one round: one key says "Could be B", the same key again says "It's B" |
 | Potential impact | [The gap](docs/gap.png): Cloud9 GC had most of its team at the site in 23 of 58 attacks that the clues gave away |
 | Quality of the idea | [How it works](#how-it-works): the opponent's own rounds become the exercise |
@@ -50,8 +50,24 @@ Each line is one attack on Cloud9 GC. It starts when the clues were enough and e
 
 ![A round in play: the clues so far and the call](docs/practice.png)
 
+![The team page: who misses which clue, and the rounds to go over together](docs/team.png)
+
 A set mixes rounds where moving was right, rounds where staying was right and rounds that first pointed to the wrong site, so no single
 answer pays.
+
+## Scouting the opponent
+
+![The Scout page for SEN Otters: what gave the site away, and where the utility was cast](docs/scout.png)
+
+The Scout page is for the coach. For the opponent's rounds in the pack, it shows:
+
+- which clue gave the site away, how often and how early, with a set to practise each one;
+- where the abilities a defence could notice were cast, by map and by site;
+- which rounds had an Operator in the attack, and who carried it.
+
+It describes rounds and makes no forecast, because the data gave no support for one. Guessing the opponent's favourite site on the map was
+right 47.2% of the time, against 47.0% for the map's usual site. How easy a team was to read from January to April 2026 also told little
+about May to September. [The method](docs/METHOD.md#does-knowing-the-opponents-habits-help) has both tests.
 
 ## How good is the read?
 
@@ -62,6 +78,7 @@ The weights were fitted on 20,803 attacks up to April 2026 and tested on 4,553 l
 | **Clues within 30 m** | **73.1%** (95% interval 71.5 to 74.6) |
 | Clues within 20 m | 65.0% |
 | Clues within 15 m | 62.2% |
+| The opponent's favourite site on the map | 47.2% |
 | The map's usual site | 47.0% |
 | Gradient boosting on the same clues | 74.7% |
 
@@ -94,15 +111,15 @@ GRID feeds ─ grid.py ─ compact rounds ┬ ground.py ─ walkable ground, dis
                                       ├ read.py ─── chance of each site ── study.py, value.py (tests and figures)
                                       └ pack.py ─── practice rounds as JSON
                                                           │
-                   browser: src/core (read, call, set, result, team) ─ src/board (SVG) ─ src/views
+                   browser: src/core (read, call, set, result, team, agenda, scout) ─ src/board (SVG) ─ src/views
 ```
 
 There is no server. The app is static files, and results stay in the browser or in the link a player sends.
 
 ## Tests
 
-155 tests: 94 unit tests and 14 browser tests for the app, 47 tests for the pipeline. The app's decision core has 100% line and 93% branch
-coverage.
+243 tests: 147 unit tests and 29 browser tests for the app, 67 tests for the pipeline. The app's decision core has 100% line and 94% branch
+coverage, and the pipeline's modules that decide what a player sees have 93%.
 
 | Claim | Test that fails if it stops being true |
 |---|---|
@@ -113,6 +130,8 @@ coverage.
 | 23 of 58, 44%, 28% and 52% | `the figures on the first page` |
 | A set mixes moving, staying and false leads | `mixes moving, staying and rounds that first pointed elsewhere` |
 | The link carries the whole result | `brings back exactly what was sent, whatever the name` |
+| Every scouting count and mark leads to its round | `the scout page ties every count and every mark to a round` |
+| Results opened together are all kept | `result links opened all at once are all kept` |
 | Every page passes axe | `has no accessibility violations` |
 
 ```sh

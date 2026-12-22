@@ -3,8 +3,8 @@ import { chromium } from '@playwright/test'
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4173'
 const browser = await chromium.launch({ args: ['--mute-audio'] })
-const open = async (hash) => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 2 })
+const open = async (hash, height = 860) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height }, deviceScaleFactor: 2 })
   await page.clock.install()
   await page.goto(`${base}/#/${hash}`)
   await page.getByRole('heading', { level: 1 }).waitFor()
@@ -41,7 +41,11 @@ for (let i = 0; i < 10; i++) {
 await set.getByRole('heading', { level: 1 }).waitFor()
 await set.screenshot({ path: '.cache/finish.png' })
 
-const team = await open('team')
+const scout = await open('scout?team=sen-otters')
+await scout.getByLabel('Map').selectOption('split')
+await scout.screenshot({ path: 'docs/scout.png' })
+
+const team = await open('team', 1180)
 await team.getByRole('button', { name: 'See it with example results' }).click()
 await team.screenshot({ path: 'docs/team.png' })
 await browser.close()

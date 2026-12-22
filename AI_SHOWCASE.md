@@ -1,0 +1,68 @@
+# A call that was right, marked late
+
+A player hears the clues, says "It's B" with 6.4 seconds left, and three defenders need exactly 6.4 seconds to get there. Could Be B told
+that player they were late. The seconds were right. The subtraction gave 6.399999999999999.
+
+I didn't find that one. Junie did, by playing the shipped rounds against the rules I had written down. This page is the record of the
+JetBrains tools on this project: what I asked for, what came back, and how I checked it.
+
+| Session | Tool | Time | Cost | Result |
+|---|---|---:|---:|---|
+| [Review of the app](docs/junie/1-review-of-the-app.md) | Junie | 12.4 min | USD 0.99 | 15 findings, all acted on |
+| [Property tests for the app](docs/junie/2-property-tests-app.md) | Junie | 5.6 min | USD 0.30 | 14 properties, 2 bugs found, 5 of 5 planted bugs caught |
+| [Rounds to go over together](docs/junie/3-rounds-to-go-over.md) | Junie | 4.8 min | USD 0.20 | A new module, 17 tests, 4 of 4 planted bugs caught |
+| [Property tests for the pipeline](docs/junie/4-property-tests-pipeline.md) | Junie | 8.7 min | USD 0.52 | 10 properties and a review |
+| [PyCharm's naming findings](docs/junie/5-pycharm-findings.md) | Junie | 1.6 min | USD 0.09 | 17 fixed, every result unchanged |
+| [Review of the Scout page](docs/junie/6-review-of-the-scout-page.md) | Junie | 7.8 min | USD 0.75 | 6 findings, all fixed |
+| Inspections of the Python pipeline | PyCharm 2026.3 | | | Naming and shadowing findings from 17 to 0 |
+| **Six Junie sessions** | | **40.9 min** | **USD 2.84** | |
+
+## The setup
+
+- [`.junie/AGENTS.md`](.junie/AGENTS.md) holds the rules Junie reads first: attackers stay hidden until the round is over, one file decides
+  what counts as a clue, generated data is never edited by hand.
+- Each session ran in its own clone with a written brief, linked in the table. The clones held only the 20-round excerpt, and Junie's
+  statistics sharing was off, because the full dataset must stay private.
+- PyCharm's inspections run from the command line with [the profile in the repository](.idea/inspectionProfiles/CouldBeB.xml), and
+  [`.run/`](.run) holds the run configurations.
+
+## The coach who opens five links at once
+
+Players send their results as links, and the coach opens them. In its first review, Junie opened the team page in two tabs, added a different
+result in each, and lost one. I fixed it by reading what was stored before each write, and wrote a test.
+
+In the last session I asked Junie to check that its earlier findings were really gone. This one wasn't: two results filed at the same moment
+could still overwrite each other. I wrote the case a coach would hit, eight result links opened together. It lost results in 8 of 12 runs.
+Each tab now puts back what it filed if another tab writes over it, and the same test passed 12 times out of 12.
+
+## Tests that could prove me wrong
+
+I asked for properties with an independent answer inside the test: the verdict on any sequence of key presses, for any shipped round, worked
+out a second way. Four of the 14 failed on my code. Two were bugs: a right call in a round the clues never gave away had no timing, and a
+long name could be cut through the middle of an emoji. One was the order of two names that look the same and are spelled with different
+characters, which I fixed too. The last was a length limit that is meant to be there.
+
+This brief and the next one also asked Junie to plant bugs and confirm that a test turned red. All nine were caught.
+
+In the pipeline, five properties failed because the brief and [the method](docs/METHOD.md) defined things slightly differently, such as "from
+ten seconds" against "after ten seconds". I aligned the tests with the method. Junie also asked what happens when a defender's position is
+unknown. I measured it: 0.08% of the sampled moments, and none of the 4,553 at the moment of the hit, so the published figures stand.
+
+## A feature from one page of rules
+
+The team page lists the rounds most players missed, ready to open on the big screen. I wrote the rules: one item for each round, the first
+attempt only because the reveal gives the answer away, the highest share missed first. Junie wrote
+[`agenda.ts`](src/core/agenda.ts), a slow second version to compare it with, and 2,000 random sets of results for each of its two
+properties. It is the module the app ships.
+
+## PyCharm, then Junie
+
+PyCharm reported 17 names in the pipeline that hid another name or broke Python's naming rules. Junie renamed them and changed no
+calculation. I ran the inspections again: 17 before, none after, and the same 73.1% from the same 4,553 attacks. PyCharm run this way does not
+see the project's interpreter, so I left its import findings aside.
+
+## What worked
+
+- Give the reviewer the shipped data and ask for the exact round and second. "In `06961a18`, a B call at 35.5 s" takes a minute to confirm.
+- Ask for the second answer inside the test, so the test does not repeat the code's mistake.
+- Send the same reviewer back to its own findings after the fixes.
