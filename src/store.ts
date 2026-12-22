@@ -13,11 +13,19 @@ interface Saved {
 
 const empty: Saved = { player: '', results: [] }
 
+function parse(text: string | null): Saved | null {
+  try {
+    const raw = JSON.parse(text ?? 'null') as Partial<Saved> | null
+    return raw && { player: raw.player ?? '', results: Array.isArray(raw.results) ? raw.results : [] }
+  } catch {
+    return null
+  }
+}
+
 /** What is stored now, or null when nothing is or storage is refused. */
 function read(): Saved | null {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null
-    return raw && { player: raw.player ?? '', results: Array.isArray(raw.results) ? raw.results : [] }
+    return parse(localStorage.getItem(KEY))
   } catch {
     return null
   }
@@ -29,8 +37,16 @@ const listeners = new Set<() => void>()
 /** Another tab may have filed a result since this one last looked. */
 const latest = (): Saved => ({ ...state, ...read() })
 
+/** What this tab filed in the last seconds. A coach who opens five result links at once has five tabs writing over each other. */
+let filed: { result: Result; at: number }[] = []
+const RECENT = 3000
+
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return
+  const theirs = parse(e.newValue)
+  filed = filed.filter((f) => Date.now() - f.at < RECENT)
+  const lost = filed.filter((f) => !theirs?.results.some((r) => r.player === f.result.player))
+  if (theirs && lost.length) return set({ ...state, ...theirs, results: lost.reduce((all, f) => addResult(all, f.result), theirs.results) })
   state = latest()
   listeners.forEach((f) => f())
 })
@@ -49,11 +65,15 @@ function set(next: Saved): void {
 export function saveResult(r: Result): string {
   const { results } = latest()
   const next = addResult(results, r)
+  filed.push({ result: r, at: Date.now() })
   set({ ...latest(), results: next })
   return next.length > results.length ? `Added ${r.player}.` : `Replaced ${r.player}’s earlier result for the same rounds.`
 }
 export const setPlayer = (player: string): void => set({ ...latest(), player })
-export const removePlayer = (player: string): void => set({ ...latest(), results: latest().results.filter((r) => r.player !== player) })
+export function removePlayer(player: string): void {
+  filed = filed.filter((f) => f.result.player !== player)
+  set({ ...latest(), results: latest().results.filter((r) => r.player !== player) })
+}
 
 /** Opening a result link files the result and turns the address into the team page. */
 export function takeResultLink(): void {

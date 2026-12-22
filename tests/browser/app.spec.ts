@@ -229,6 +229,17 @@ test('two team pages open at once keep each other’s results', async ({ page, c
   await expect(page.getByRole('rowheader')).toHaveText(['Marina', 'Theo'])
 })
 
+test('result links opened all at once are all kept', async ({ page, context }) => {
+  const names = ['Ana', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal']
+  const code = (name: string) => Buffer.from(JSON.stringify([1, name, 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, 1, 8.5, 1, 0]]])).toString('base64url')
+  const tabs = await Promise.all(names.map(() => context.newPage()))
+  await Promise.all(tabs.map((tab, i) => tab.goto(`/#r=${code(names[i]!)}`)))
+  await page.goto('/#/team')
+  await expect(page.getByRole('rowheader')).toHaveCount(names.length)
+  await page.reload()
+  await expect(page.getByRole('rowheader')).toHaveCount(names.length)
+})
+
 test('enter on a menu link follows the link and does not start the round', async ({ page }) => {
   await page.goto(ROUND)
   await page.getByRole('button', { name: 'Play the round' }).waitFor()
