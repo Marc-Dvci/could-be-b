@@ -7,7 +7,7 @@ import { exampleResults } from '../example.ts'
 import type { Pack } from '../data.ts'
 import { link } from '../route.ts'
 import { NOT_A_RESULT, removePlayer, saveResult, useSaved } from '../store.ts'
-import { Dots } from './Finish.tsx'
+import { Dots, DotsKey } from './Finish.tsx'
 
 export function Team({ pack }: { pack: Pack }) {
   const { results, notice } = useSaved()
@@ -43,7 +43,7 @@ export function Team({ pack }: { pack: Pack }) {
           <table className="who">
             <caption className="sr-only">Rounds missed, by player and by the clue that gave the site away</caption>
             <thead>
-              <tr><th scope="col">Player</th>{view.kinds.map((k) => <th key={k} scope="col"><MarkIcon kind={k} />{KIND_NAMES[k] ?? 'Silence'}</th>)}<th scope="col">Right</th><th scope="col">“Could be”</th><th scope="col">“It’s”</th><th scope="col">Bought</th>{!example && <th scope="col"><span className="sr-only">Remove</span></th>}</tr>
+              <tr><th scope="col">Player</th>{view.kinds.map((k) => <th key={k} scope="col"><MarkIcon kind={k} />{KIND_NAMES[k] ?? 'Silence'}</th>)}<th scope="col">Right</th><th scope="col">“Could be”</th><th scope="col">“It’s”</th><th scope="col">Before the hit</th>{!example && <th scope="col"><span className="sr-only">Remove</span></th>}</tr>
             </thead>
             <tbody>
               {view.players.map(({ player, summary: s, cells }) => (
@@ -61,7 +61,7 @@ export function Team({ pack }: { pack: Pack }) {
           </table>
         </div>
       )}
-      {shown.length > 0 && <p className="note"><span className="dots"><i className="miss" /></span> missed <span className="dots"><i /></span> read in time or within three seconds of the clues</p>}
+      {shown.length > 0 && <DotsKey />}
 
       {!example && (
         <form className="share" onSubmit={(e) => { e.preventDefault(); add() }}>

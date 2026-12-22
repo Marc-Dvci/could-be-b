@@ -170,7 +170,7 @@ function Reveal({ pack, round, outcome, focus, onFocus, children }: {
       <h1 className={outcome.verdict === 'in time' ? 'good' : ''}>{said.title}</h1>
       <p>{said.text}{ahead(round, outcome) && ' That was before the clues were enough, so it was still a guess.'}</p>
       <h2>What gave {round.site} away, {seconds(round.hit - tell)} before the hit</h2>
-      {top.length > 0 && <p className="worth-note">Points each clue added to the chance of {round.site}. Click one to go back to it.</p>}
+      {top.length > 0 && <p className="worth-note">Points each clue added to the chance of {round.site}. Choose one to go back to it.</p>}
       {top.length ? (
         <ol className="worth">
           {top.map(({ index, clue, gain }) => (

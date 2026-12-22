@@ -75,6 +75,8 @@ npm ci
 npm run build && npm run preview     # http://127.0.0.1:4173
 ```
 
+Or with Docker: `docker compose up`, then the same address.
+
 This runs on the 20 rounds that ship with the app. With the hackathon's dataset you can build the full pack: 2,056 rounds from 64 opponents.
 
 ```sh
@@ -99,7 +101,7 @@ There is no server. The app is static files, and results stay in the browser or 
 
 ## Tests
 
-154 tests: 93 unit tests and 14 browser tests for the app, 47 tests for the pipeline. The app's decision core has 100% line and 93% branch
+155 tests: 94 unit tests and 14 browser tests for the app, 47 tests for the pipeline. The app's decision core has 100% line and 93% branch
 coverage.
 
 | Claim | Test that fails if it stops being true |

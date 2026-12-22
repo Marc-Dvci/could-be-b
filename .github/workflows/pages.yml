@@ -1,8 +1,7 @@
 name: Pages
 
+# Run by hand: pushing never publishes the site.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -48,3 +48,9 @@ export function day(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`
 }
+
+/** "played on 6 May 2026", or "played between 6 May 2026 and 17 August 2026" */
+export function period(dates: readonly string[]): string {
+  const [first, last] = [dates.toSorted()[0]!, dates.toSorted().at(-1)!].map(day)
+  return first === last ? `played on ${first}` : `played between ${first} and ${last}`
+}

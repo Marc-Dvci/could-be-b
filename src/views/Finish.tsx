@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MarkIcon } from '../board/marks.tsx'
 import { encode, summarise, type Rep, type Result } from '../core/result.ts'
-import { day, KIND_NAMES, plural, seconds } from '../core/words.ts'
+import { KIND_NAMES, period, plural, seconds } from '../core/words.ts'
 import type { Round, TeamLine } from '../core/types.ts'
 import type { Pack } from '../data.ts'
 import { link } from '../route.ts'
@@ -31,7 +31,7 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
   return (
     <section className="finish">
       <h1>{s.right} of {s.reps} right, {s.inTime} in time.</h1>
-      <p className="lead">{where}. {s.bought === null ? 'No right call to time yet.' : `Your right calls came ${seconds(s.bought)} before the hit, at the median.`}</p>
+      <p className="lead">{where}. {s.bought === null ? 'No right call to time yet.' : s.right === 1 ? `Your right call came ${seconds(s.bought)} before the hit.` : `Your right calls came ${seconds(s.bought)} before the hit, at the median.`}</p>
 
       <div className="finish-cols">
         <div>
@@ -42,7 +42,7 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
           </dl>
         </div>
         <div>
-          <h2>The clues you missed</h2>
+          <h2>What gave the site away</h2>
           <ul className="missed">
             {s.missed.map((m) => (
               <li key={m.kind}>
@@ -52,6 +52,7 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
               </li>
             ))}
           </ul>
+          <DotsKey />
         </div>
       </div>
 
@@ -66,8 +67,17 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
         <a href={link('practice', { team: team.file, map, seed: `${seed}+` })}>Another set</a>
         <a href={link('team')}>Team results</a>
       </nav>
-      <p className="note">{plural(rounds.length, 'round')} played between {day(rounds.map((r) => r.date).sort()[0]!)} and {day(rounds.map((r) => r.date).sort().at(-1)!)}.</p>
+      <p className="note">{plural(rounds.length, 'round')} {period(rounds.map((r) => r.date))}.</p>
     </section>
+  )
+}
+
+export function DotsKey() {
+  return (
+    <p className="note dots-key">
+      <span><i className="dots"><i className="miss" /></i>missed</span>
+      <span><i className="dots"><i /></i>called no later than three seconds after the clues</span>
+    </p>
   )
 }
 

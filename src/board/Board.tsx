@@ -98,9 +98,9 @@ export function Board({ model, map, round, t, reveal = false, called = null, foc
         </g>
       ))}
       {reveal && routes.map((r, p) => r.length > 1 && <path key={p} d={line(r)} className="route" pathLength={1} />)}
+      {reveal && circle(round.site, 'hit-circle', 84)}
       {[5, 6, 7, 8, 9].map(player)}
       {reveal && [0, 1, 2, 3, 4].map(player)}
-      {reveal && circle(round.site, 'hit-circle', 84)}
       {focus !== null && round.play.clues[focus] && (
         <g transform={`translate(${round.play.clues[focus][5]} ${round.play.clues[focus][6]})`} className="focus">
           <circle r="32" />
