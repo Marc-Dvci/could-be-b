@@ -23,8 +23,7 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
   what counts as a clue, generated data is never edited by hand.
 - Each session ran in its own clone with a written brief, linked in the table. The clones held only the 20-round excerpt, and Junie's
   statistics sharing was off, because the full dataset must stay private.
-- PyCharm's inspections ran from the command line with [the profile in the repository](.idea/inspectionProfiles/CouldBeB.xml). For anyone who
-  opens the project in PyCharm, [`.run/`](.run) has run configurations for the app, the tests and the pipeline.
+- PyCharm's inspections ran from the command line with [the profile in the repository](.idea/inspectionProfiles/CouldBeB.xml).
 
 ## The coach who opens five links at once
 
