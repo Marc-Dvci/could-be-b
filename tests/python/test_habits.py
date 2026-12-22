@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from pipeline.habits import favourite, habit, interval
+from pipeline.habits import carries, favourite, habit, interval
 
 
 def hit(day: str, site: str, attack: str = "Them") -> dict:
@@ -44,3 +44,18 @@ def test_the_interval_treats_a_series_as_one_unit():
     value = np.repeat([0.0, 1.0] * 10, 50)
     low, high = interval(value, np.repeat(np.arange(20), 50))
     assert high - low > 0.35  # 20 series, not 1,000 independent rounds
+
+
+def season(team: str, before: list[int], after: list[int]) -> list[tuple[dict, int]]:
+    return [({"date": day, "attack": team}, v) for day, side in (("2026-02-01", before), ("2026-06-01", after)) for v in side]
+
+
+def test_a_trait_that_lasts_carries_over_and_thin_teams_do_not_count():
+    played = [
+        *season("A", [0, 0, 0, 1], [0, 0, 0, 1]),
+        *season("B", [0, 0, 1, 1], [0, 1, 0, 1]),
+        *season("C", [1, 1, 1, 0], [1, 0, 1, 1]),
+        *season("D", [1], [0]),
+    ]
+    r, teams = carries([row for row, _ in played], np.array([v for _, v in played]), least=4)
+    assert (round(r, 6), teams) == (1.0, 3)

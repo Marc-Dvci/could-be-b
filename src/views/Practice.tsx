@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { buildSet } from '../core/set.ts'
+import { buildSet, SET_SIZE } from '../core/set.ts'
 import type { Rep } from '../core/result.ts'
 import { KIND_NAMES, plural } from '../core/words.ts'
 import type { Round, TeamLine } from '../core/types.ts'
@@ -7,8 +7,7 @@ import { loadRounds, type Pack } from '../data.ts'
 import { address, copy, go, link } from '../route.ts'
 import { Drill } from './Drill.tsx'
 import { Finish } from './Finish.tsx'
-
-const total = (t: TeamLine) => Object.values(t.maps).reduce((a, b) => a + b, 0)
+import { byRounds, Opponent, total } from './Opponent.tsx'
 
 /** Picks the rounds, plays them, then shows what was missed. */
 export function Practice({ pack, query }: { pack: Pack; query: URLSearchParams }) {
@@ -17,27 +16,23 @@ export function Practice({ pack, query }: { pack: Pack; query: URLSearchParams }
   return <SetOf key={query.toString()} pack={pack} team={team} query={query} />
 }
 
+const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+
 function Choose({ pack }: { pack: Pack }) {
-  const teams = useMemo(() => [...pack.teams].sort((a, b) => total(b) - total(a)), [pack])
+  const teams = useMemo(() => byRounds(pack.teams), [pack])
   const [file, setFile] = useState(teams[0]?.file ?? '')
   const [map, setMap] = useState('')
   const [copied, setCopied] = useState('')
   const team = teams.find((t) => t.file === file)
   if (!team) return <p className="note">No practice rounds in this pack.</p>
   const set = link('practice', { team: file, map, seed: new Date().toISOString().slice(0, 10) })
+  const count = Math.min(SET_SIZE, map ? team.maps[map]! : total(team))
   const maps = Object.entries(team.maps).sort((a, b) => b[1] - a[1])
   return (
     <section className="choose">
       <h1>Who do you play next?</h1>
-      <p className="lead">Ten of their real attacks. You sit in a defender’s chair and get what that defence could notice: abilities, running steps, fights.</p>
-      <label className="field">
-        <span>Opponent</span>
-        <select value={file} onChange={(e) => { setFile(e.target.value); setMap('') }}>
-          {teams.map((t) => (
-            <option key={t.file} value={t.file}>{`${t.name} (${plural(total(t), 'round')})`}</option>
-          ))}
-        </select>
-      </label>
+      <p className="lead">{count === 1 ? 'One of their real attacks.' : `${WORDS[count] ?? count} of their real attacks.`} You sit in a defender’s chair and get what that defence could notice: abilities, running steps, fights.</p>
+      <Opponent teams={pack.teams} value={file} onChange={(next) => { setFile(next); setMap('') }} />
       <fieldset className="maps">
         <legend>Map</legend>
         {[['', total(team)] as const, ...maps].map(([key, n]) => (

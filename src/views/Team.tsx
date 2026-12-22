@@ -56,7 +56,7 @@ export function Team({ pack }: { pack: Pack }) {
           : 'Each player finishes a set and sends you a link. Paste the links here: they hold the results, and nothing goes through a server.'}
       </p>
       {example && <p className="example-note">Example results for five made-up players. <button className="plain" onClick={() => setExample(null)}>Clear the example</button></p>}
-      {view.next && <p className="cta"><a className="primary" href={link('practice', { team: opponent.file, focus: view.next.kind, seed: `after-${latest?.day}` })}>Build the next set around it</a></p>}
+      {view.next && <p className="cta"><a className="primary" href={link('practice', { team: opponent.file, focus: view.next.kind, seed: `after-${latest?.day}` })}>Build the next set around it</a><button className="plain" onClick={() => window.print()}>Print this page</button></p>}
 
       {shown.length > 0 && (
         <div className="grid-wrap" tabIndex={0} role="region" aria-label="Misses by player and clue">

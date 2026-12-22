@@ -164,6 +164,34 @@ test('a good link among bad ones is filed, and the bad one stays in the box', as
   await expect(page.getByLabel('Result links')).toHaveValue('https://example.test/nothing')
 })
 
+test('the scout page ties every count and every mark to a round', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Running steps gave SEN Otters away most.')
+  const counts = await page.locator('.ways li b').allTextContents()
+  expect(counts.reduce((n, c) => n + Number(c.split(' of ')[0]), 0)).toBe(14)
+  await page.getByLabel('Map').selectOption('split')
+  await page.getByRole('button', { name: 'A', exact: true }).click()
+  const mark = page.getByRole('button', { name: /before the hit on A$/ }).first()
+  await mark.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.gap-read')).toContainText(/before the hit on A\. Play this round/)
+  await page.getByRole('link', { name: 'Play this round' }).click()
+  await expect(page.getByText('SEN Otters attack Split')).toBeVisible()
+})
+
+test('every mark on every scouting map can be clicked', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters')
+  const maps = page.getByLabel('Map')
+  for (const key of await maps.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
+    await maps.selectOption(key)
+    const marks = page.locator('.cast')
+    for (let i = 0; i < (await marks.count()); i++) {
+      await marks.nth(i).click({ timeout: 2000 })
+      await expect(marks.nth(i)).toHaveAttribute('aria-pressed', 'true')
+    }
+  }
+})
+
 test('two team pages open at once keep each other’s results', async ({ page, context }) => {
   const code = (name: string) => Buffer.from(JSON.stringify([1, name, 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, 1, 8.5, 1, 0]]])).toString('base64url')
   const other = await context.newPage()
@@ -198,7 +226,7 @@ test('the keyboard opens a round from the chart', async ({ page }) => {
   await expect(page.getByText('Round 1 of 1')).toBeVisible()
 })
 
-const PAGES = { gap: '/', choose: '/#/practice', ready: ROUND, team: '/#/team' }
+const PAGES = { gap: '/', scout: '/#/scout', choose: '/#/practice', ready: ROUND, team: '/#/team' }
 for (const [name, url] of Object.entries(PAGES)) {
   test(`the ${name} page has no accessibility violations`, async ({ page }) => {
     await page.goto(url)

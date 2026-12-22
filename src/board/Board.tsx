@@ -8,7 +8,7 @@ const PAD = 26
 const line = (points: [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 
 /** The static drawing: ground, outline and site letters. */
-const Ground = memo(function Ground({ map }: { map: MapInfo }) {
+export const Ground = memo(function Ground({ map }: { map: MapInfo }) {
   return (
     <g>
       <defs>
@@ -27,6 +27,9 @@ const Ground = memo(function Ground({ map }: { map: MapInfo }) {
   )
 })
 
+/** The part of the map to show, with room for marks at the edge. */
+export const view = ({ box: [left, top, width, height] }: MapInfo): string => `${left - PAD} ${top - PAD} ${width + PAD * 2} ${height + PAD * 2}`
+
 interface Props {
   model: Model
   map: MapInfo
@@ -43,7 +46,7 @@ interface Props {
 
 export function Board({ model, map, round, t, reveal = false, called = null, focus = null, label }: Props) {
   const { play } = round
-  const [left, top, width, height] = map.box
+  const top = map.box[1]
   const marks = shown(model, play, t)
   const routes = useMemo(
     () => [0, 1, 2, 3, 4].map((p) => walked(play.paths[p]!, Math.max(play.from, 0), Math.min(t, diedAt(play, p) ?? t))),
@@ -89,7 +92,7 @@ export function Board({ model, map, round, t, reveal = false, called = null, foc
     return <path key={className} d={d} transform={`translate(${at[0]} ${at[1]})`} className={className} pathLength={1} />
   }
   return (
-    <svg className="board" viewBox={`${left - PAD} ${top - PAD} ${width + PAD * 2} ${height + PAD * 2}`} role="img" aria-label={label}>
+    <svg className="board" viewBox={view(map)} role="img" aria-label={label}>
       <Ground map={map} />
       {called && circle(called.site, called.sure ? 'called sure' : 'called', 66)}
       {marks.map(({ index, clue, kind, ink }) => (

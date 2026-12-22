@@ -64,7 +64,13 @@ January to April 2026.
 | The map's usual site | 47.0% | 45.3% to 48.7% |
 
 The favourite site is 0.2 points better than the map's usual site, with an interval from 1.0 below to 1.5 above. So the app has no list of
-favourite sites, and practises reading the round instead. Code: [`pipeline/habits.py`](../pipeline/habits.py).
+favourite sites, and practises reading the round instead.
+
+Being easy to read does not last either. For the 24 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
+September. The share of a team's attacks that were clear seven seconds ahead has a correlation of 0.16 between the two. By kind of clue, flashes
+(0.53), movement abilities (0.45) and walls (0.44) carried over best; running steps (-0.01), fights (-0.04), scouting (-0.17) and smokes (-0.20)
+did not. With 24 teams, a correlation under 0.4 cannot be told from zero. The Scout page therefore describes the rounds a team is about to
+practise and makes no forecast. Code: [`pipeline/habits.py`](../pipeline/habits.py).
 
 ## When a round is clear
 
@@ -83,7 +89,8 @@ clear. When a third could not have made it, two are enough. The seconds count fr
 
 ## The ground
 
-Two seasons of positions, counted on a one-metre grid, give the walkable ground, the walking distances and the outlines in the app. Players
+Two seasons of positions, counted on a one-metre grid, give the walkable ground, the walking distances and the outlines in the app. The ground
+and the site centres use every match, the test period included. They hold positions only, never which site was hit. Players
 are only located when something happens, so routes between two sightings follow that ground. Code: [`pipeline/ground.py`](../pipeline/ground.py).
 
 ## Rebuild it

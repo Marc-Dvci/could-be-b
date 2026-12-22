@@ -1,4 +1,4 @@
-"""Does an opponent's past tell where the next attack goes? Their own site choices against the clues of the round."""
+"""Does an opponent's past tell where the next attack goes, or how easy it will be to read?"""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from typing import Any
 import numpy as np
 
 from .grid import short_name
-from .read import Read
+from .read import KINDS, Read
 from .study import HITS, SPLIT, usual_sites
+from .value import SURE
 
 LEAD = 7
 MEMORY = 240  # days of an opponent's earlier matches
@@ -60,6 +61,27 @@ def interval(value: np.ndarray, series: np.ndarray, draws: int = 2000) -> tuple[
     return float(low), float(high)
 
 
+def carries(rows: list[dict[str, Any]], value: np.ndarray, least: int = 40) -> tuple[float, int]:
+    """Whether a team's average before the split says anything about its average after: correlation and teams.
+
+    ``value`` holds one number per attack. Only teams with ``least`` attacks on both sides of the split count.
+    """
+    before: dict[str, list[float]] = defaultdict(list)
+    after: dict[str, list[float]] = defaultdict(list)
+    for r, v in zip(rows, value, strict=True):
+        (before if r["date"] < SPLIT else after)[short_name(r["attack"])].append(float(v))
+    teams = [t for t in before if min(len(before[t]), len(after.get(t, []))) >= least]
+    pairs = np.array([[np.mean(before[t]), np.mean(after[t])] for t in teams])
+    return (float(np.corrcoef(pairs.T)[0, 1]) if len(teams) > 2 else float("nan")), len(teams)
+
+
+def noticed(r: dict[str, Any], kind: int) -> bool:
+    """Whether a clue of this kind, closest to the site they hit, came in the 20 s before ``LEAD`` seconds to go."""
+    t, until = r["track"], r["hit"] - LEAD
+    now = (t.t <= until) & (t.t > until - 20) & (t.kind == kind)
+    return bool(now.any() and (t.near[now].argmax(axis=1) == t.sites.index(r["site"])).any())
+
+
 def main() -> None:
     with gzip.open(HITS, "rb") as f:
         rows: list[dict[str, Any]] = pickle.load(f)
@@ -79,6 +101,15 @@ def main() -> None:
         print(f"  {name:32s}{v.mean():.3f}  95% {low:.3f} to {high:.3f}")
     low, high = interval(own - plain, series)
     print(f"  favourite minus usual           {(own - plain).mean():+.3f}  95% {low:+.3f} to {high:+.3f}")
+    year = [r for r in rows if r["date"] >= "2026-01"]
+    sure = [read.chances(r["track"], r["hit"] - LEAD)[r["track"].sites.index(r["site"])] >= SURE for r in year]
+    r_clear, teams = carries(year, np.array(sure, float))
+    print(f"January to April against May to September, {teams} teams, correlation of a team's shares:")
+    print(f"  attacks that were clear {LEAD} s ahead  {r_clear:+.2f}")
+    for k, kind in enumerate(KINDS):
+        value = np.array([noticed(r, k) for r in year], float)
+        if value.mean() >= 0.05:
+            print(f"  attacks with this clue: {kind:14s}{carries(year, value)[0]:+.2f}   in {value.mean():.0%} of attacks")
     body = {"hits": len(later), "lead": LEAD, "clues": round(float(clues.mean()), 4), "own": round(float(own.mean()), 4),
             "usual": round(float(plain.mean()), 4), "there": round(float(there), 4)}  # fmt: skip
     TEST_FILE.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
