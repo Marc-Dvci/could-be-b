@@ -58,9 +58,11 @@ export function Strip({ model, map, round, calls, t, onSeek }: Props) {
   const path = (s: number) => points.map((q, i) => `${i ? 'L' : 'M'}${x(q.t).toFixed(1)} ${y(q.p[s]!).toFixed(1)}`).join('')
   const ends = spreadOut(points.at(-1)!.p.map(y), 19)
   const said = calls.filter((c) => c.t <= to)
+  const labelled = said.slice(-3)
+  const now = points.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
   const flags = stack(
     [
-      ...said.map((c) => ({ at: x(c.t), text: spoken(c), className: 'you' })),
+      ...labelled.map((c) => ({ at: x(c.t), text: spoken(c), className: 'you' })),
       ...(round.tell === null ? [] : [{ at: x(Math.max(round.tell, from)), text: 'the clues were enough', className: 'clue' }]),
     ],
     W,
@@ -77,6 +79,7 @@ export function Strip({ model, map, round, calls, t, onSeek }: Props) {
             {s}
           </text>
         ))}
+        {said.slice(0, -3).map((c, i) => <line key={i} x1={x(c.t)} x2={x(c.t)} y1={TOP} y2={BASE} className="earlier" />)}
         {flags.map((f, i) => {
           const labelY = 10 + f.row * ROW
           return (
@@ -95,7 +98,7 @@ export function Strip({ model, map, round, calls, t, onSeek }: Props) {
           </text>
         ))}
       </svg>
-      <input type="range" min={from} max={to} step={0.1} value={Math.min(t, to)} aria-label="Move through the round" onChange={(e) => onSeek(Number(e.target.value))} />
+      <input type="range" min={from} max={to} step={0.1} value={Math.min(t, to)} aria-label="Move through the round" aria-valuetext={`${(to - Math.min(t, to)).toFixed(1)} seconds before they arrive. ${sites.map((s, i) => `${s} ${Math.round(100 * now.p[i]!)}%`).join(', ')}`} onChange={(e) => onSeek(Number(e.target.value))} />
     </div>
   )
 }

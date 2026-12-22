@@ -72,19 +72,19 @@ def collect(earshot: float, since: str = "", workers: int = 9) -> list[dict[str,
 def samples(rows: list[dict[str, Any]], names: list[tuple[str, str]]) -> tuple[np.ndarray, ...]:
     """Training moments: every five seconds of every round, each round weighing the same."""
     where = {n: i for i, n in enumerate(names)}
-    X, S, Y, W, P = [], [], [], [], []
+    features, site_masks, targets, weights, priors = [], [], [], [], []
     for r in rows:
         t: Track = r["track"]
         times = np.arange(8, r["hit"], 5.0)
         for at in times:
             x = np.zeros((3, N_FEATURES), dtype=np.float32)
             x[: len(t.sites)] = t.features(at)
-            X.append(x)
-            S.append([i < len(t.sites) for i in range(3)])
-            P.append([where[t.map, t.sites[i]] if i < len(t.sites) else 0 for i in range(3)])
-            Y.append(t.sites.index(r["site"]))
-            W.append(4 / len(times))
-    return np.array(X), np.array(S), np.array(Y), np.array(W), np.array(P)
+            features.append(x)
+            site_masks.append([i < len(t.sites) for i in range(3)])
+            priors.append([where[t.map, t.sites[i]] if i < len(t.sites) else 0 for i in range(3)])
+            targets.append(t.sites.index(r["site"]))
+            weights.append(4 / len(times))
+    return np.array(features), np.array(site_masks), np.array(targets), np.array(weights), np.array(priors)
 
 
 def train(rows: list[dict[str, Any]]) -> Read:
@@ -136,17 +136,17 @@ def black_box(rows: list[dict[str, Any]]) -> BlackBox:
 
     names = sorted({(r["track"].map, s) for r in rows for s in r["track"].sites})
     box = BlackBox(None, names)
-    X: list[np.ndarray] = []
-    Y: list[bool] = []
+    features: list[np.ndarray] = []
+    targets: list[bool] = []
     for r in rows:
         t: Track = r["track"]
         for at in np.arange(8, r["hit"], 5.0):
-            X.append(box.rows(t.features(at), t.map, t.sites, at))
-            Y.extend(s == r["site"] for s in t.sites)
+            features.append(box.rows(t.features(at), t.map, t.sites, at))
+            targets.extend(s == r["site"] for s in t.sites)
     box.model = HistGradientBoostingClassifier(
         max_iter=250, learning_rate=0.08, max_leaf_nodes=16, min_samples_leaf=60, l2_regularization=5
     )
-    box.model.fit(np.vstack(X), np.array(Y))
+    box.model.fit(np.vstack(features), np.array(targets))
     return box
 
 

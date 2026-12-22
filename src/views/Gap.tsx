@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { everyone, ladder, lines, share } from '../core/gap.ts'
 import { day, percent, seconds } from '../core/words.ts'
 import type { Pack } from '../data.ts'
-import { go, link } from '../route.ts'
+import { link } from '../route.ts'
 
 const HOME = 'Cloud9 GC'
 const W = 1000
@@ -21,11 +21,6 @@ export function Gap({ pack }: { pack: Pack }) {
   const span = 30
   const x = (before: number) => LEFT + (1 - Math.min(before, span) / span) * (W - LEFT * 2)
   const file = (name: string) => teams.find((t) => t.name === name)?.file
-  const open = (i: number) => {
-    const [id, , attack] = rows[i]!.row
-    const f = file(attack)
-    if (f && rows[i]!.row[6]) go(link('practice', { team: f, round: id }))
-  }
   const h = gaps.all.held
   const few: [number, number] = [(h['0']?.[0] ?? 0) + (h['1']?.[0] ?? 0), (h['0']?.[1] ?? 0) + (h['1']?.[1] ?? 0)]
   const many = h['3'] ?? [0, 0]
@@ -58,7 +53,7 @@ export function Gap({ pack }: { pack: Pack }) {
             <label>Team <select value={team} onChange={(e) => { setTeam(e.target.value); setOver(null) }}>{named.map((t) => <option key={t}>{t}</option>)}</select></label>
           )}
         </figcaption>
-        <svg viewBox={`0 0 ${W} ${rows.length * ROW + 40}`} role="img" aria-label={`${data.clear} attacks on ${team}. Most of the team was at the site in ${data.there} of them, three seconds before the hit.`} onMouseLeave={() => setOver(null)}>
+        <svg viewBox={`0 0 ${W} ${rows.length * ROW + 40}`} role="group" aria-label={`${data.clear} attacks on ${team}. Most of the team was at the site in ${data.there} of them, three seconds before the hit.`} onMouseLeave={() => setOver(null)}>
           {[30, 20, 10, 0].map((s) => (
             <g key={s} className="grid">
               <line x1={x(s)} x2={x(s)} y1={0} y2={rows.length * ROW + 8} />
@@ -69,14 +64,18 @@ export function Gap({ pack }: { pack: Pack }) {
             const [id, , , lead, came] = row
             const y = i * ROW + 6
             const early = came !== null && came >= lead
-            return (
-              <g key={id} className={`wait${came === null ? ' never' : ''}${over === i ? ' over' : ''}${row[6] ? ' can' : ''}`} onMouseEnter={() => setOver(i)} onClick={() => open(i)}>
+            const to = row[6] ? file(row[2]) : undefined
+            const line = (
+              <g key={id} className={`wait${came === null ? ' never' : ''}${over === i ? ' over' : ''}${row[6] ? ' can' : ''}`} onMouseEnter={() => setOver(i)}>
                 <rect x="0" y={y - ROW / 2} width={W} height={ROW} />
                 <line x1={x(lead)} x2={x(came ?? 0)} y1={y} y2={y} className={early ? 'ahead' : undefined} />
                 <circle cx={x(lead)} cy={y} r="3.6" className="clue" />
                 {came === null ? <path d={`M${x(0) - 4} ${y - 4}l8 8m0-8l-8 8`} className="cross" /> : <circle cx={x(came)} cy={y} r="3.6" className="us" />}
               </g>
             )
+            return to ? (
+              <a key={id} href={link('practice', { team: to, round: id })} aria-label={`Play ${row[2]} on ${pack.maps[row[1]]?.name ?? row[1]}, clear ${seconds(lead)} ahead`} onFocus={() => setOver(i)} onBlur={() => setOver(null)}>{line}</a>
+            ) : line
           })}
         </svg>
         <p className="gap-read" aria-live="polite">

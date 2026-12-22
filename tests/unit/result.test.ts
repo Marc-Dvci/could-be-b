@@ -8,6 +8,11 @@ import { clue, flat, maps, model, round, shipped } from './helpers.ts'
 const one = (changes: Partial<Rep> = {}): Rep => ({ id: 'a', by: 'smoke', verdict: 'in time', sure: true, bought: 8, behind: 1, pulled: false, ...changes })
 const result = (player: string, reps: Rep[], day = '2026-12-22'): Result => ({ player, team: 'SEN Otters, Split', day, reps })
 
+it.each([[9, 0], [1, 7], [true, 0]])('a link with a flag of %s and %s is refused', (sure, pulled) => {
+  const code = Buffer.from(JSON.stringify([1, 'Marina', 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, sure, 8.5, 1, pulled]]])).toString('base64url')
+  expect(decode(code)).toBeNull()
+})
+
 describe('one finished round', () => {
   it('files a call 3.04 s after the clues as missed, not as 3 s', () => {
     const late = rep(model, flat, round(), [{ t: 33.04, site: 'B', sure: false }]).rep

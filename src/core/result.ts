@@ -130,6 +130,7 @@ function readRep(row: unknown): Rep | null {
   const [id, by, verdict, sure, bought, behind, pulled] = row as unknown[]
   const known = typeof verdict === 'number' ? VERDICTS[verdict] : undefined
   if (typeof id !== 'string' || typeof by !== 'string' || !known) return null
+  if (![0, 1, 2].includes(sure as number) || ![0, 1].includes(pulled as number)) return null
   if (typeof bought !== 'number' || !(behind === null || typeof behind === 'number')) return null
   return { id, by, verdict: known, sure: sure === 2 ? null : sure === 1, bought, behind, pulled: pulled === 1 }
 }

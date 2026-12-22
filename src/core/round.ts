@@ -1,5 +1,5 @@
 /** Where everybody is and which clues are on the board at any time of a round. */
-import type { ClueRow, Model, Play, Step } from './types.ts'
+import type { ClueRow, MapInfo, Model, Play, Step } from './types.ts'
 
 export const isAttacker = (slot: number): boolean => slot < 5
 
@@ -49,15 +49,26 @@ const TRACE = 0.16
 /** Clues the defence has at this time. A fight that ended in a kill shows as the kill. */
 export function shown(model: Model, play: Play, at: number): Shown[] {
   return play.clues.flatMap((clue, index) => {
-    if (clue[0] > at || hiddenByKill(model, play.clues, index)) return []
+    if (clue[0] > at || hiddenByKill(model, play.clues, index, at)) return []
     return [{ index, clue, kind: model.kinds[clue[1]]!, ink: Math.max(TRACE, Math.exp(-(at - clue[0]) / FADE)) }]
   })
 }
 
-export function hiddenByKill(model: Model, clues: ClueRow[], index: number): boolean {
+export function hiddenByKill(model: Model, clues: ClueRow[], index: number, at = Infinity): boolean {
   const c = clues[index]!
   if (model.kinds[c[1]] !== 'fight') return false
-  return clues.some((k) => ['lost', 'won'].includes(model.kinds[k[1]]!) && k[4] === c[4] && Math.abs(k[0] - c[0]) < 1.5)
+  return clues.some((k) => k[0] <= at && ['lost', 'won'].includes(model.kinds[k[1]]!) && k[4] === c[4] && Math.abs(k[0] - c[0]) < 1.5)
+}
+
+/** Where each living defender stands, in words: the nearest named place on the map. */
+export function stands(map: MapInfo, play: Play, at: number): string[] {
+  return [5, 6, 7, 8, 9].flatMap((slot) => {
+    const here = where(play.paths[slot]!, at)
+    if (!here || !alive(play, slot, at)) return []
+    const far = (c: [string, number, number]) => Math.hypot(c[1] - here[0], c[2] - here[1])
+    const near = map.callouts.reduce((a, b) => (far(b) < far(a) ? b : a))
+    return [`${slot === play.you ? `you, ${play.agents[slot]},` : play.agents[slot]} near ${near[0]}`]
+  })
 }
 
 /** The game clock: a round lasts 1:40. */

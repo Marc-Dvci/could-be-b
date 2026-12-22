@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { alive, clock, hiddenByKill, living, shown, walked, where } from '../../src/core/round.ts'
-import { clue, model, round, shipped } from './helpers.ts'
+import { alive, clock, hiddenByKill, living, shown, stands, walked, where } from '../../src/core/round.ts'
+import { clue, flat, model, round, shipped } from './helpers.ts'
 
 const path: [number, number, number][] = [[0, 0, 0], [10, 100, 0], [20, 100, 50]]
 
@@ -31,6 +31,16 @@ describe('clues on the board', () => {
     expect(shown(model, play, 14).map((s) => s.kind)).toEqual(['smoke', 'lost', 'fight'])
     expect(hiddenByKill(model, play.clues, 3)).toBe(false)
   })
+  it('show the fight itself until the kill comes', () => {
+    expect(shown(model, play, 12.2).map((s) => s.kind)).toEqual(['smoke', 'fight'])
+  })
+})
+
+it('names the nearest place for each living defender, and says which one is you', () => {
+  const map = { ...flat, callouts: [['A Main', 0, 0], ['B Main', 90, 0]] as [string, number, number][] }
+  const { play } = round({}, { deaths: [[12, 6]] })
+  expect(stands(map, play, 5)[0]).toBe('you, Viper, near A Main')
+  expect(stands(map, play, 39)).toEqual(['you, Viper, near A Main', 'Sage near A Main', 'Jett near A Main', 'Yoru near A Main'])
 })
 
 it.each([[0, '1:40'], [0.5, '1:40'], [40, '1:00'], [40.2, '1:00'], [95, '0:05'], [130, '0:00']])('the clock at %d s reads %s', (t, text) => expect(clock(t)).toBe(text))

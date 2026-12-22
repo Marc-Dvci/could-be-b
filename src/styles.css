@@ -71,6 +71,8 @@ h2 { font: 640 19px/1.25 var(--text); }
 .wait.can { cursor: pointer; }
 .wait.over line { stroke: var(--ink); }
 .wait.over rect { fill: var(--floor); }
+.gap-chart svg a:focus-visible { outline: none; }
+.gap-chart svg a:focus-visible rect { fill: var(--floor); stroke: var(--us); stroke-width: 2; }
 .gap-read { font-size: 15px; color: var(--soft); min-height: 1.5em; padding-top: 6px; }
 .gap-facts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 48px; padding-top: 14px; }
 .gap-facts > div { display: grid; gap: 10px; align-content: start; }
@@ -172,6 +174,7 @@ kbd { font: 700 17px var(--text); border: 2px solid var(--ink); border-bottom-wi
 .strip .site-end { font: 700 19px var(--hand); fill: #7b8a9b; } .strip .site-end.on { fill: var(--ink); }
 .strip .now { stroke: var(--them); stroke-width: 3; }
 .strip text { font: 600 15px var(--text); } .strip .tick { font-weight: 400; fill: var(--soft); }
+.strip .earlier { stroke: var(--us); stroke-width: 1.5; opacity: 0.35; }
 .flag text { stroke: #fff; stroke-width: 5; paint-order: stroke; }
 .flag line { stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
 .flag.you line { stroke: var(--us); } .flag.you text { fill: var(--us); font-family: var(--hand); }

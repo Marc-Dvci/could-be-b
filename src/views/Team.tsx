@@ -22,8 +22,7 @@ export function Team({ pack }: { pack: Pack }) {
     const links = text.split(/\s+/).filter(Boolean)
     const good = links.map(decode).filter((r): r is Result => r !== null)
     const bad = links.filter((l) => decode(l) === null)
-    good.forEach(saveResult)
-    const added = good.length ? `Added ${good.map((r) => r.player).join(', ')}.` : ''
+    const added = good.map(saveResult).join(' ')
     const left = !bad.length ? '' : good.length ? `${plural(bad.length, 'link')} left in the box: no result inside.` : NOT_A_RESULT
     setSaid([added, left].filter(Boolean).join(' '))
     setText(bad.length && good.length ? bad.join('\n') : good.length ? '' : text)

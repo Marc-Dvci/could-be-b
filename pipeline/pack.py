@@ -170,14 +170,14 @@ def seat(r: Round, m: Map, ground: Ground, alive: np.ndarray, at: float, hit: fl
             walks = {s: ground.walk((float(x), float(y)), s) for s in m.sites}
             runs.append((walks[site] / RUN_SPEED, d, min(walks, key=lambda s: walks[s]) == site))
     runs.sort()
-    crowd = next((n for n in range(CROWD, 1, -1) if n <= len(runs) and runs[n - 1][0] <= hit - at), None)
-    if crowd is None:
+    defenders_needed = next((n for n in range(CROWD, 1, -1) if n <= len(runs) and runs[n - 1][0] <= hit - at), None)
+    if defenders_needed is None:
         return None
-    need, last, _ = runs[crowd - 1]
+    need, last, _ = runs[defenders_needed - 1]
     home = [d for _, d, here in runs if here]
     away = [last, *(d for _, d, here in runs if not here)] if last not in home else [d for _, d, here in runs if not here]
     you = home[0] if home and (wants_stay or not away) else away[0]
-    return Seat(you, you in home, crowd, round(need, 1), last)
+    return Seat(you, you in home, defenders_needed, round(need, 1), last)
 
 
 def arrival(posts: list[tuple[float, int, int]], hit: float) -> float | None:
@@ -449,7 +449,7 @@ def main() -> None:
     jobs = [(k, sorted(series[k]), True) for k in sorted(wanted, key=lambda k: -len(series[k]))]
     with ProcessPoolExecutor(args.workers) as pool:
         rows = [x for part in pool.map(one_map, jobs) for x in part]
-    rows.sort(key=lambda r: (r["date"], r["id"]))
+    rows.sort(key=lambda hit: (hit["date"], hit["id"]))
     if FULL.exists():
         shutil.rmtree(FULL)
     size = write(FULL / "maps.json", map_file(sorted(wanted))) + write(FULL / "read.json", model_file(Read.load()))

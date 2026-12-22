@@ -5,7 +5,7 @@ import { Strip } from '../board/Strip.tsx'
 import { ahead, press, spoken, type Call, type Outcome } from '../core/call.ts'
 import { sitesOf, worth } from '../core/read.ts'
 import { rep as score, type Rep } from '../core/result.ts'
-import { clock, living, shown } from '../core/round.ts'
+import { clock, living, shown, stands } from '../core/round.ts'
 import type { Round } from '../core/types.ts'
 import { clueLine, seconds, thatDay } from '../core/words.ts'
 import type { Pack } from '../data.ts'
@@ -81,7 +81,8 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
     const key = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       const site = e.key.toUpperCase()
-      if (phase === 'ready' && (e.key === ' ' || e.key === 'Enter')) {
+      const onControl = e.target instanceof Element && e.target.closest('a, button, input, select') !== null
+      if (phase === 'ready' && !onControl && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault()
         setPhase('live')
       } else if (phase === 'live' && site in map.sites) say(site)
@@ -130,8 +131,8 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
         {phase === 'live' && (
           <>
             <ol className="comms" aria-label="What your team noticed" aria-live="polite">
-              {heard.slice(0, 9).map(({ index, clue, kind, ink }) => (
-                <li key={index} style={{ opacity: Math.max(0.62, ink) }}>
+              {heard.map(({ index, clue, kind, ink }, i) => (
+                <li key={index} className={i < 9 ? undefined : 'sr-only'} style={{ opacity: Math.max(0.62, ink) }}>
                   <MarkIcon kind={kind} />
                   <span>{clueLine(model, clue, play.agents)}</span>
                   <time>{clock(clue[0])}</time>
@@ -139,6 +140,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
               ))}
               {!heard.length && <li className="quiet">Nothing yet.</li>}
             </ol>
+            <p className="sr-only">Your team: {stands(map, play, t).join(', ')}.</p>
           </>
         )}
         {phase === 'over' && result && (

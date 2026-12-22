@@ -164,6 +164,40 @@ test('a good link among bad ones is filed, and the bad one stays in the box', as
   await expect(page.getByLabel('Result links')).toHaveValue('https://example.test/nothing')
 })
 
+test('two team pages open at once keep each other’s results', async ({ page, context }) => {
+  const code = (name: string) => Buffer.from(JSON.stringify([1, name, 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, 1, 8.5, 1, 0]]])).toString('base64url')
+  const other = await context.newPage()
+  for (const [p, name] of [[page, 'Marina'], [other, 'Theo']] as const) {
+    await p.goto('/#/team')
+    await p.getByLabel('Result links').waitFor()
+    if (p === other) continue
+    await p.getByLabel('Result links').fill(code(name))
+    await p.getByRole('button', { name: 'Add results' }).click()
+  }
+  await expect(other.getByRole('rowheader', { name: 'Marina' })).toBeVisible()
+  await other.getByLabel('Result links').fill(`${code('Theo')} ${code('Marina')}`)
+  await other.getByRole('button', { name: 'Add results' }).click()
+  await expect(other.getByRole('status')).toHaveText('Added Theo. Replaced Marina’s earlier result for the same rounds.')
+  await expect(page.getByRole('rowheader')).toHaveText(['Marina', 'Theo'])
+})
+
+test('enter on a menu link follows the link and does not start the round', async ({ page }) => {
+  await page.goto(ROUND)
+  await page.getByRole('button', { name: 'Play the round' }).waitFor()
+  await page.getByRole('link', { name: 'The gap' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The clues gave the site away')
+})
+
+test('the keyboard opens a round from the chart', async ({ page }) => {
+  await page.goto('/')
+  const line = page.getByRole('link', { name: /^Play .* clear .* ahead$/ }).first()
+  await line.focus()
+  await expect(page.locator('.gap-read')).toContainText('Click to play it')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Round 1 of 1')).toBeVisible()
+})
+
 const PAGES = { gap: '/', choose: '/#/practice', ready: ROUND, team: '/#/team' }
 for (const [name, url] of Object.entries(PAGES)) {
   test(`the ${name} page has no accessibility violations`, async ({ page }) => {

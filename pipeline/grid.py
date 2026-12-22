@@ -130,16 +130,16 @@ def _roster(game: dict[str, Any]) -> list[Player] | None:
                 Player(p["id"], p.get("name") or "", agent, team["id"], team.get("side") == "attacker",
                        best_weapon(items), p.get("loadoutValue") or 0)
             )  # fmt: skip
-    players.sort(key=lambda p: not p.attacker)
+    players.sort(key=lambda player: not player.attacker)
     ok = len(players) == 10 and all(p.attacker for p in players[:5]) and not any(p.attacker for p in players[5:])
     return players if ok else None
 
 
-def _positions(game: dict[str, Any], index: dict[str, int]) -> np.ndarray:
+def _positions(game: dict[str, Any], slot_by_id: dict[str, int]) -> np.ndarray:
     row = np.full((10, 2), NO_POSITION, dtype=np.int16)
     for team in game.get("teams") or []:
         for p in (team or {}).get("players") or []:
-            at, slot = p.get("position"), index.get(p["id"])
+            at, slot = p.get("position"), slot_by_id.get(p["id"])
             if at and slot is not None and max(abs(at["x"]), abs(at["y"])) < OFF_MAP:
                 row[slot] = (round(at["x"]), round(at["y"]))
     return row
@@ -168,13 +168,13 @@ def read_series(path: Path, row: dict[str, str]) -> list[Round]:
     def close(o: _Open | None) -> None:
         if o is None or o.live is None or o.players is None or o.winner is None:
             return
-        index = {p.id: i for i, p in enumerate(o.players)}
+        slot_by_id = {p.id: i for i, p in enumerate(o.players)}
         moments, rows = [], []
-        for at, kind, actor, target, what, game in o.raw:
-            if actor not in index:
+        for event_time, event_kind, actor, target_id, source, game_state in o.raw:
+            if actor not in slot_by_id:
                 continue
-            moments.append(Moment(round(at - o.live, 2), kind, index[actor], index.get(target, -1), what))
-            rows.append(_positions(game, index))
+            moments.append(Moment(round(event_time - o.live, 2), event_kind, slot_by_id[actor], slot_by_id.get(target_id, -1), source))
+            rows.append(_positions(game_state, slot_by_id))
         if not moments:
             return
         attack, defence = o.players[0].team, o.players[5].team

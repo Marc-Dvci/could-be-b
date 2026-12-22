@@ -13,17 +13,27 @@ interface Saved {
 
 const empty: Saved = { player: '', results: [] }
 
-function read(): Saved {
+/** What is stored now, or null when nothing is or storage is refused. */
+function read(): Saved | null {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null
-    return { player: raw?.player ?? '', results: Array.isArray(raw?.results) ? raw.results : [] }
+    return raw && { player: raw.player ?? '', results: Array.isArray(raw.results) ? raw.results : [] }
   } catch {
-    return empty
+    return null
   }
 }
 
-let state = read()
+let state = read() ?? empty
 const listeners = new Set<() => void>()
+
+/** Another tab may have filed a result since this one last looked. */
+const latest = (): Saved => ({ ...state, ...read() })
+
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  state = latest()
+  listeners.forEach((f) => f())
+})
 
 function set(next: Saved): void {
   state = next
@@ -35,16 +45,23 @@ function set(next: Saved): void {
   listeners.forEach((f) => f())
 }
 
-export const saveResult = (r: Result): void => set({ ...state, results: addResult(state.results, r) })
-export const setPlayer = (player: string): void => set({ ...state, player })
-export const removePlayer = (player: string): void => set({ ...state, results: state.results.filter((r) => r.player !== player) })
+/** Files a result and says what happened to it. */
+export function saveResult(r: Result): string {
+  const { results } = latest()
+  const next = addResult(results, r)
+  set({ ...latest(), results: next })
+  return next.length > results.length ? `Added ${r.player}.` : `Replaced ${r.player}’s earlier result for the same rounds.`
+}
+export const setPlayer = (player: string): void => set({ ...latest(), player })
+export const removePlayer = (player: string): void => set({ ...latest(), results: latest().results.filter((r) => r.player !== player) })
 
 /** Opening a result link files the result and turns the address into the team page. */
 export function takeResultLink(): void {
   const { hash } = window.location
   if (!hash.startsWith('#r=')) return
   const result = decode(hash)
-  set({ ...state, results: result ? addResult(state.results, result) : state.results, notice: result ? `Added ${result.player}, ${result.team}.` : NOT_A_RESULT })
+  const notice = result ? saveResult(result) : NOT_A_RESULT
+  set({ ...state, notice })
   window.location.replace('#/team')
 }
 
