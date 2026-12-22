@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { everyone, ladder, lines, share } from '../../src/core/gap.ts'
-import { between, clueLine, day, percent, period, plural, seconds, standing, thatDay } from '../../src/core/words.ts'
+import { between, clueLine, day, percent, period, plural, seconds, standing, thatDay, worthOf } from '../../src/core/words.ts'
 import { spreadOut, stack } from '../../src/board/Strip.tsx'
 import { link, parse } from '../../src/route.ts'
 import { clue, gaps, model, round, shipped, teams } from './helpers.ts'
@@ -32,6 +32,13 @@ describe('the figures on the first page', () => {
     const { early, clues, there } = gaps.all.test
     expect([early.lead, early.clues, clues, early.there, there].map((v) => Math.round(v < 1 ? v * 100 : v))).toEqual([15, 56, 73, 38, 39])
   })
+  it('the curve passes through the same figures and ends at 88% and 45%, one second before the hit', () => {
+    const { curve, lead, clues, there, early } = gaps.all.test
+    expect(curve.map((c) => c[0])).toEqual([15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1])
+    expect(curve.find((c) => c[0] === lead)).toEqual([lead, clues, there])
+    expect(curve[0]).toEqual([early.lead, early.clues, early.there])
+    expect(curve.at(-1)!.slice(1).map((v) => Math.round(v * 100))).toEqual([88, 45])
+  })
   it('puts the longest wait first and counts never arriving as the whole lead', () => {
     const l = lines({ clear: 3, there: 1, held: [0, 0], hits: [['a', 'split', 'X', 10, 8, true, true], ['b', 'split', 'X', 9, null, false, true], ['c', 'split', 'X', 7, 12, true, false]] })
     expect(l.map((x) => [x.row[0], x.late])).toEqual([['b', 9], ['a', 2], ['c', 0]])
@@ -52,6 +59,12 @@ describe('words', () => {
   ])('says what the real defence did: %j', (did, text) => {
     expect(thatDay({ defence: 'Us', hit: 15, ...did })).toBe(text)
   })
+
+  it.each([
+    [8, 2, 'With your call, three players could be at B 2.0 s before the hit. Skye is the last to arrive.'],
+    [4, -2, 'Your call left 4.0 s. Three players need 6.0 s to be at B.'],
+  ])('says what a call that left %s s was worth', (bought, call, text) => expect(worthOf(round({}, { last: 6 }), bought, call)).toBe(text))
+  it('says “you” when the player is the last to arrive', () => expect(worthOf(round({}, { last: 5, crowd: 2 }), 8, 2)).toContain('two players could be at B 2.0 s before the hit. You are the last'))
 
   it.each([
     [{ round: 1, score: [0, 0] as [number, number] }, 'Round 1 of the map, a pistol round, level at 0.'],

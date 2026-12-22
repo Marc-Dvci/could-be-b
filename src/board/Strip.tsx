@@ -5,9 +5,7 @@ import { chances, curve, sitesOf } from '../core/read.ts'
 import type { MapInfo, Model, Round } from '../core/types.ts'
 
 const W = 560
-const H = 214
-const TOP = 74
-const BASE = 184
+const PLOT = 110
 const ROW = 21
 
 interface Flag {
@@ -54,19 +52,23 @@ export function Strip({ model, map, round, calls, t, onSeek }: Props) {
   const sites = sitesOf(map)
   const points = useMemo(() => curve(model, round.map, sitesOf(map), round.play, from, to), [model, map, round, from, to])
   const x = (at: number) => ((at - from) / (to - from)) * W
-  const y = (p: number) => BASE - p * (BASE - TOP)
-  const path = (s: number) => points.map((q, i) => `${i ? 'L' : 'M'}${x(q.t).toFixed(1)} ${y(q.p[s]!).toFixed(1)}`).join('')
-  const ends = spreadOut(points.at(-1)!.p.map(y), 19)
   const said = calls.filter((c) => c.t <= to)
-  const labelled = said.slice(-3)
-  const now = chances(model, round.map, sites, round.play, Math.min(t, to))
   const flags = stack(
     [
-      ...labelled.map((c) => ({ at: x(c.t), text: spoken(c), className: 'you' })),
+      ...said.slice(-3).map((c) => ({ at: x(c.t), text: spoken(c), className: 'you' })),
       ...(round.tell === null ? [] : [{ at: x(Math.max(round.tell, from)), text: 'the clues were enough', className: 'clue' }]),
+      ...(round.came === null ? [] : [{ at: x(Math.max(round.came, from)), text: `${round.defence} there`, className: 'real' }]),
     ],
     W,
   )
+  // the labels stand above the chart, however many rows they need
+  const TOP = 12 + ROW * Math.max(3, ...flags.map((f) => f.row + 1))
+  const BASE = TOP + PLOT
+  const H = BASE + 30
+  const y = (p: number) => BASE - p * (BASE - TOP)
+  const path = (s: number) => points.map((q, i) => `${i ? 'L' : 'M'}${x(q.t).toFixed(1)} ${y(q.p[s]!).toFixed(1)}`).join('')
+  const ends = spreadOut(points.at(-1)!.p.map(y), 19)
+  const now = chances(model, round.map, sites, round.play, Math.min(t, to))
   return (
     <div className="strip">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Chance of each site over the last ${Math.round(to - from)} seconds. ${sites.map((s, i) => `Site ${s} ends at ${Math.round(100 * points.at(-1)!.p[i]!)}%`).join('. ')}.`}>

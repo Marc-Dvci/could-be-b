@@ -13,11 +13,25 @@ export type PlacedRow = [string, string, string, string, number, number, number,
 export type Spot = [string, number, number, number]
 /** in front of the site, of all */
 export type Share = [number, number]
+/** defence rounds with a set-up nearest to a site, attacks on it, attacks after which they won the round */
+export type Door = [number, number, number]
+
+/** One group of cases of pipeline/repeats.py: how often a set-up came back in the next match, and how often the league's usual spot was used there. */
+export interface Repeat {
+  cases: number
+  teams: number
+  before: number
+  again: number
+  league: number
+  /** again minus league, with its 95% interval */
+  gain: [number, number, number]
+}
 
 export interface ScoutMap {
   hits: Record<Site, number>
   casts: CastRow[]
   defences: number
+  sites: Record<Site, Door>
   placed: PlacedRow[]
   /** rounds with an Operator, then where it was held in the first twenty seconds and in the next twenty */
   operator: [number, Spot[], Spot[]]
@@ -35,6 +49,8 @@ export interface Scouting {
   until: string
   /** all teams together */
   ahead: [Share, Share]
+  /** `own` holds the cases in which a team's spot is not the league's */
+  repeats: { all: Repeat; own: Repeat; operator: { matches: number; teams: number; share: number; from: number; to: number } }
   teams: Record<string, ScoutTeam>
 }
 
@@ -72,6 +88,13 @@ export function held(map: ScoutMap, stretch: 0 | 1): Spotted[] {
 }
 
 const FEW = 10
+
+/** The site with a set-up in the smallest share of rounds, when that is a third of them or less. */
+export function leastGuarded({ sites, defences }: ScoutMap): Site | null {
+  if (defences < FEW) return null
+  const [site, [wired]] = Object.entries(sites).sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0]))[0]!
+  return wired * 3 <= defences ? site : null
+}
 
 /** What gave a team away most: the first, or the first two when they tie. Empty with too few attacks to say. */
 export function loudest({ attack: { clear, ways } }: ScoutTeam): string[] {

@@ -19,19 +19,13 @@ const P: Record<string, { d: string; colour: string; dots?: boolean }> = {
   won: { d: 'M-13 1-4 11 14-11', colour: 'var(--us)' },
 }
 
-export function Mark({ kind, ink = 1, size = 1 }: { kind: string; ink?: number; size?: number }) {
+export function Mark({ kind, ink = 1, size = 1, halo = false }: { kind: string; ink?: number; size?: number; halo?: boolean }) {
   const mark = P[kind] ?? P['fight']!
   return (
-    <path
-      d={mark.d}
-      transform={size === 1 ? undefined : `scale(${size})`}
-      fill="none"
-      stroke={mark.colour}
-      strokeWidth={4}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      opacity={ink}
-    />
+    <g transform={size === 1 ? undefined : `scale(${size})`} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={ink}>
+      {halo && <path d={mark.d} stroke="#fff" strokeWidth={11} />}
+      <path d={mark.d} stroke={mark.colour} strokeWidth={halo ? 4.6 : 4} />
+    </g>
   )
 }
 

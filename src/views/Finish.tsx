@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MarkIcon } from '../board/marks.tsx'
+import { won } from '../core/race.ts'
 import { encode, summarise, type Rep, type Result } from '../core/result.ts'
 import { KIND_NAMES, period, plural, seconds } from '../core/words.ts'
 import type { Round, TeamLine } from '../core/types.ts'
@@ -14,6 +15,7 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
   const [copied, setCopied] = useState('')
   const s = summarise(reps)
   const worst = s.missed.find((m) => m.missed > 0)
+  const beat = won(rounds, reps)
   const where = map ? `${team.name}, ${pack.maps[map]!.name}` : team.name
 
   const share = async () => {
@@ -27,7 +29,7 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
 
   return (
     <section className="finish">
-      <h1>{s.right} of {s.reps} right, {s.inTime} in time.</h1>
+      <h1>{s.right} of {s.reps} right, {s.inTime} in time{beat > 0 && <>, {beat} ahead of the team that played it</>}.</h1>
       <p className="lead">{where}. {s.bought === null ? 'No right call to time yet.' : s.right === 1 ? `Your right call came ${seconds(s.bought)} before the hit.` : `Your right calls came ${seconds(s.bought)} before the hit, at the median.`}{s.guesses > 0 && ` ${s.guesses === 1 ? 'One came' : `${s.guesses} came`} before the clues, so count ${s.guesses === 1 ? 'it' : 'them'} as ${s.guesses === 1 ? 'a guess' : 'guesses'}.`}</p>
 
       <div className="finish-cols">

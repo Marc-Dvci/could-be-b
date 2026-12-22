@@ -83,3 +83,13 @@ export function thatDay(round: Pick<Round, 'defence' | 'hit' | 'came' | 'held'>)
   const when = came === null ? 'did not have most of its players there in time' : `had most of its players there ${seconds(hit - came)} before the hit`
   return `${defence} ${when} and ${held ? 'held' : 'lost'} the round.`
 }
+
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five']
+
+/** What a call on the right site was worth, in players and seconds. */
+export function worthOf({ site, play }: Pick<Round, 'site' | 'play'>, bought: number, call: number): string {
+  const who = COUNT[play.crowd]!
+  if (call < 0) return `Your call left ${seconds(bought)}. ${who} players need ${seconds(play.need)} to be at ${site}.`
+  const last = play.last === play.you ? 'you are' : `${play.agents[play.last]} is`
+  return `With your call, ${who.toLowerCase()} players could be at ${site} ${seconds(call)} before the hit. ${last[0]!.toUpperCase()}${last.slice(1)} the last to arrive.`
+}

@@ -24,7 +24,7 @@ export function round(changes: Partial<Omit<Round, 'play'>> = {}, play: Partial<
     id: 'r1', map: 'flat', date: '2026-08-01', attack: 'Them', defence: 'Us', round: 3, score: [1, 1], site: 'B', hit: 40, tell: 30, bait: null, came: null, held: true,
     ...changes,
     play: {
-      kind: 'clear', you: 5, stay: false, crowd: 3, need: 6, last: 7, from: 15, agents: ['Omen', 'Sova', 'Neon', 'Fade', 'Raze', 'Viper', 'Skye', 'Sage', 'Jett', 'Yoru'],
+      kind: 'clear', you: 5, stay: false, crowd: 3, need: 6, last: 7, ways: [], from: 15, agents: ['Omen', 'Sova', 'Neon', 'Fade', 'Raze', 'Viper', 'Skye', 'Sage', 'Jett', 'Yoru'],
       operator: [], paths: Array.from({ length: 10 }, () => [[0, 0, 0], [40, 40, 0]]), deaths: [], revived: [], clues: [], watch: [[], []],
       ...play,
     },

@@ -11,12 +11,15 @@ import { link } from '../route.ts'
 import { NOT_A_RESULT, removePlayer, saveResult, useSaved } from '../store.ts'
 import { Dots, DotsKey } from './Finish.tsx'
 
+const NONE: Result[] = []
+
 export function Team({ pack }: { pack: Pack }) {
   const { results, notice } = useSaved()
   const [text, setText] = useState('')
   const [said, setSaid] = useState('')
   const [example, setExample] = useState<Result[] | null>(null)
   const [known, setKnown] = useState<Record<string, Round>>({})
+  const first = pack.teams.find((t) => t.name === 'SEN Otters') ?? pack.teams[0]!
 
   const add = () => {
     const { results: good, bad } = decodeAll(text)
@@ -26,9 +29,16 @@ export function Team({ pack }: { pack: Pack }) {
     setText(bad.length && good.length ? bad.join('\n') : good.length ? '' : text)
   }
 
-  const shown = example ?? results
+  // until a result is filed, the page shows what it does with five example players
+  useEffect(() => {
+    if (results.length) return
+    let stale = false
+    void loadRounds(first).then((all) => !stale && setExample(exampleResults(all, pack.model, pack.maps)), () => undefined)
+    return () => { stale = true }
+  }, [results.length, first, pack])
+  const isExample = !results.length
+  const shown = isExample ? example ?? NONE : results
   const view = useMemo(() => teamView(shown), [shown])
-  const first = pack.teams.find((t) => t.name === 'SEN Otters') ?? pack.teams[0]!
   const lineOf = (team: string) => pack.teams.find((t) => t.name === opponentIn(pack.teams.map((x) => x.name), team))
   const latest = [...shown].sort((a, b) => a.day.localeCompare(b.day)).at(-1)
   const opponent = (latest && lineOf(latest.team)) ?? first
@@ -53,7 +63,7 @@ export function Team({ pack }: { pack: Pack }) {
           ? `${view.next.missed} of ${view.next.of} rounds that ${(KIND_NAMES[view.next.kind] ?? 'silence').toLowerCase()} gave away were called wrong, not at all, or more than three seconds after the clues.`
           : 'Each player finishes a set and sends you a link. Paste the links here: they hold the results, and nothing goes through a server.'}
       </p>
-      {example && <p className="example-note">Example results for five players. <button className="plain" onClick={() => setExample(null)}>Clear the example</button></p>}
+      {isExample && view.next && <p className="example-note">Example results for five players. Your team’s take their place with the first link you add.</p>}
       {view.next && <p className="cta"><a className="primary" href={link('practice', { team: opponent.file, focus: view.next.kind, seed: `after-${latest?.day}` })}>Build the next set around it</a><button className="plain" onClick={() => window.print()}>Print this page</button></p>}
 
       {shown.length > 0 && (
@@ -61,7 +71,7 @@ export function Team({ pack }: { pack: Pack }) {
           <table className="who">
             <caption className="sr-only">Rounds missed, by player and by the clue that gave the site away</caption>
             <thead>
-              <tr><th scope="col">Player</th>{view.kinds.map((k) => <th key={k} scope="col"><MarkIcon kind={k} />{KIND_NAMES[k] ?? k}</th>)}<th scope="col">Right</th>{several && <th scope="col">Set by set</th>}<th scope="col">“Could be”</th><th scope="col">“It’s”</th><th scope="col">Before the hit</th>{!example && <th scope="col"><span className="sr-only">Remove</span></th>}</tr>
+              <tr><th scope="col">Player</th>{view.kinds.map((k) => <th key={k} scope="col"><MarkIcon kind={k} />{KIND_NAMES[k] ?? k}</th>)}<th scope="col">Right</th>{several && <th scope="col">Set by set</th>}<th scope="col">“Could be”</th><th scope="col">“It’s”</th><th scope="col">Before the hit</th>{!isExample && <th scope="col"><span className="sr-only">Remove</span></th>}</tr>
             </thead>
             <tbody>
               {view.players.map(({ player, summary: s, sets, cells }) => (
@@ -73,7 +83,7 @@ export function Team({ pack }: { pack: Pack }) {
                   <td>{s.couldBe.said ? percent(s.couldBe.right, s.couldBe.said) : ''}</td>
                   <td>{s.its.said ? percent(s.its.right, s.its.said) : ''}</td>
                   <td>{s.bought === null ? '' : seconds(s.bought)}</td>
-                  {!example && <td><button className="plain" onClick={() => removePlayer(player)} aria-label={`Remove ${player}`}>Remove</button></td>}
+                  {!isExample && <td><button className="plain" onClick={() => removePlayer(player)} aria-label={`Remove ${player}`}>Remove</button></td>}
                 </tr>
               ))}
             </tbody>
@@ -105,13 +115,10 @@ export function Team({ pack }: { pack: Pack }) {
         </section>
       )}
 
-      {!example && (
-        <form className="share" onSubmit={(e) => { e.preventDefault(); add() }}>
-          <label className="field wide"><span>Result links</span><textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste one or more links" /></label>
-          <button className="primary" disabled={!text.trim()}>Add results</button>
-          {!results.length && <button type="button" className="plain" onClick={() => void loadRounds(first).then((all) => setExample(exampleResults(all, pack.model, pack.maps)))}>See it with example results</button>}
-        </form>
-      )}
+      <form className="share" onSubmit={(e) => { e.preventDefault(); add() }}>
+        <label className="field wide"><span>Your players’ result links</span><textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste one or more links" /></label>
+        <button className="primary" disabled={!text.trim()}>Add results</button>
+      </form>
       <p role="status" className="note">{said || notice}</p>
     </section>
   )

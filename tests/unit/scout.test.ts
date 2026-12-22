@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
+import { apart, beforeHits, held, inside, leastGuarded, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
 import { givenAwayBy } from '../../src/core/set.ts'
 import { clue, flat, gaps, maps, model, round, shipped } from './helpers.ts'
 
@@ -50,6 +50,7 @@ const map: ScoutMap = {
   hits: { A: 3, B: 9 },
   casts: [['B', 'Omen', 'Dark Cover', 'smoke', 'B Main', 10, 20, 5], ['A', 'Sova', 'Recon Bolt', 'scan', 'A Main', 1, 2, 2]],
   defences: 20,
+  sites: { A: [6, 5, 1], B: [15, 4, 3] },
   placed: [['Cypher', 'Trapwire', 'trap', 'B Site', 5, 6, 7, 12]],
   operator: [4, [['A Site', 1, 1, 3], ['Mid Top', 2, 2, 1]], []],
 }
@@ -65,6 +66,35 @@ describe('what the map shows', () => {
     expect(held(map, 1)).toEqual([])
   })
   it('opens on the site they hit most', () => expect(sitesHit(map)).toEqual(['B', 'A']))
+})
+
+describe('the least guarded site', () => {
+  it('is the one with a set-up in the fewest rounds, when that is a third of them or less', () => {
+    expect(leastGuarded(map)).toBe('A')
+    expect(leastGuarded({ ...map, defences: 18 })).toBe('A')
+    expect(leastGuarded({ ...map, defences: 17 })).toBeNull()
+  })
+  it('is not named on fewer than ten rounds', () => expect(leastGuarded({ ...map, defences: 9, sites: { A: [0, 1, 0], B: [5, 2, 1] } })).toBeNull())
+  it('is A for SEN Otters on Lotus: set up in 4 of 28 rounds, attacked 7 times and never held, as the texts say', () => {
+    const lotus = all.teams['SEN Otters']!.maps['lotus']!
+    expect([leastGuarded(lotus), lotus.defences, lotus.sites['A']]).toEqual(['A', 28, [4, 7, 0]])
+  })
+  it('never counts more rounds held than attacks, nor more set-ups than rounds', () => {
+    for (const t of teams) for (const m of Object.values(t.maps)) for (const [wired, faced, kept] of Object.values(m.sites)) {
+      expect(kept).toBeLessThanOrEqual(faced)
+      expect(wired).toBeLessThanOrEqual(m.defences)
+    }
+  })
+})
+
+describe('what repeats', () => {
+  const { own, operator } = all.repeats
+  it('is a team’s own trap spot in 40% of the next match’s rounds against 22% for the league’s, as the texts say', () => {
+    expect([own.again, own.league].map((v) => Math.round(v * 100))).toEqual([40, 22])
+    expect([own.cases, own.teams]).toEqual([475, 53])
+    expect(own.gain[1]).toBeGreaterThan(0)
+  })
+  it('is the player who carries the Operator, in 67% of the rounds with one', () => expect(Math.round(operator.share * 100)).toBe(67))
 })
 
 describe('the headline', () => {

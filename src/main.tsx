@@ -6,13 +6,13 @@ import { createRoot } from 'react-dom/client'
 import { loadPack, type Pack } from './data.ts'
 import { link, useRoute } from './route.ts'
 import { takeResultLink } from './store.ts'
-import { Gap } from './views/Gap.tsx'
+import { Home } from './views/Home.tsx'
 import { Scout } from './views/Scout.tsx'
 import { Practice } from './views/Practice.tsx'
 import { Team } from './views/Team.tsx'
 
 const METHOD = 'https://github.com/Marc-Dvci/could-be-b/blob/main/docs/METHOD.md'
-const PAGES = [['gap', 'The gap'], ['scout', 'Scout'], ['practice', 'Practice'], ['team', 'Team']] as const
+const PAGES = [['scout', 'Scout'], ['practice', 'Practice'], ['team', 'Team']] as const
 
 function App() {
   const [pack, setPack] = useState<Pack | null>(null)
@@ -29,11 +29,11 @@ function App() {
       <main>
         {error && <p className="note" role="alert">The match data did not load: {error}</p>}
         {!pack && !error && <p className="note">Loading…</p>}
-        {pack && (page === 'practice' ? <Practice pack={pack} query={query} /> : page === 'scout' ? <Scout pack={pack} query={query} /> : page === 'team' ? <Team pack={pack} /> : <Gap pack={pack} />)}
+        {pack && (page === 'practice' ? <Practice pack={pack} query={query} /> : page === 'scout' ? <Scout pack={pack} query={query} /> : page === 'team' ? <Team pack={pack} /> : <Home pack={pack} />)}
       </main>
       {pack && (
         <footer className="foot">
-          <p>Match data: official GRID data, provided by GRID and Cloud9 for this hackathon. <a href={METHOD}>How the read works and was tested</a></p>
+          <p>The maps are drawn from the ways players took, 3.1 million short runs. Match data: official GRID data, provided by GRID and Cloud9 for this hackathon. <a href={METHOD}>How the read works and was tested</a></p>
           <p>Could Be B isn’t endorsed by Riot Games. VALORANT is a trademark of Riot Games, Inc.</p>
         </footer>
       )}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Ground, view } from '../board/Board.tsx'
 import { Mark, MarkIcon } from '../board/marks.tsx'
-import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
+import { apart, beforeHits, held, inside, leastGuarded, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutMap, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
 import { between, KIND_NAMES, percent, plural, seconds, whole } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
 import { loadRounds, loadScouting, type Pack } from '../data.ts'
@@ -59,6 +59,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
 
   return (
     <section className="scout">
+     <div className="scout-col">
       <div className="scout-head">
         <h1>{side === 'attack' ? attackLine(whole(name), team) : layer ? operatorLine(whole(name), team) : defenceLine(whole(name), map.name, setUps(here))}</h1>
         <p className="lead">
@@ -80,14 +81,14 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
       </div>
 
       <div className="ways">
-        {side === 'attack' ? <Ways pack={pack} team={team} rounds={rounds} /> : <Placed marks={setUps(here)} picked={layer === 0 ? picked : null} onPick={(k) => { setLayer(0); setPicked(k) }} />}
-        <h2>The Operator</h2>
-        {side === 'attack'
-          ? <p>{carried(team.attack.operator, team.attack.rounds, 'round on attack', 'rounds on attack')}</p>
-          : <><p>{carried(team.defence.operator, team.defence.rounds, 'round on defence', 'rounds on defence')}</p>{team.defence.ahead[0][1] > 0 && <Stretches ahead={team.defence.ahead} league={all.ahead} />}</>}
-        <p className="note">These are counts, not a forecast. {side === 'attack' ? 'They show the answers, so let your players practise first.' : 'Each one comes with the rounds behind it.'}</p>
+        {side === 'attack' ? <Ways pack={pack} team={team} rounds={rounds} /> : <>
+          <Doors name={map.name} here={here} />
+          <Placed marks={setUps(here)} picked={layer === 0 ? picked : null} onPick={(k) => { setLayer(0); setPicked(k) }} />
+        </>}
       </div>
+     </div>
 
+     <div className="scout-col">
       <figure className="placed">
         <figcaption>
           <h2>{side === 'attack' ? 'Utility before they hit' : layer === 0 ? 'Set up by 20 seconds' : 'Where the Operator was held'}</h2>
@@ -96,15 +97,16 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
           {side === 'defence' && <span role="group" aria-label="What to show" className="sites">{['Set-ups', 'Operator 0 to 20 s', '20 to 40 s'].map((s, i) => <button key={s} aria-pressed={layer === i} disabled={i > 0 && !here.operator[i as 1 | 2].length} onClick={() => show({ layer: i })}>{s}</button>)}</span>}
         </figcaption>
         <svg className="placed-board" viewBox={view(map)} role="group" aria-label={`${map.name} from above, with ${plural(marks.length, 'mark')}`}>
-          <Ground map={map} />
+          <Ground map={map} name={key} />
           {marks.map((m, i) => (
             <g key={m.key} transform={`translate(${spots[i]![0].toFixed(1)} ${spots[i]![1].toFixed(1)})`} className={picked === m.key ? 'cast on' : 'cast'} role="button" tabIndex={0} aria-pressed={picked === m.key}
               aria-label={sentence(m, side, on)} onClick={() => setPicked(m.key)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPicked(m.key) } }}>
-              <circle r="26" />
-              <Mark kind={m.kind} size={0.85} />
+              <circle r={weight(m)} className="weight" />
+              <circle r="19" className="disc" />
+              <Mark kind={m.kind} size={0.72} />
             </g>
           ))}
-          {marks.map((m, i) => <text key={m.key} className="count-of" x={spots[i]![0] + 16} y={spots[i]![1] + 28} aria-hidden="true">{m.n}</text>)}
+          {marks.map((m, i) => <text key={m.key} className="count-of" x={spots[i]![0]} y={spots[i]![1] + 38} aria-hidden="true">{percent(m.n, m.of)}</text>)}
         </svg>
         <p className="gap-read" aria-live="polite">
           {chosen
@@ -112,15 +114,29 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
             : marks.length ? hint(side, layer, on, here.hits[on] ?? 0) : 'Nothing happened twice here.'}
         </p>
       </figure>
+      <div className="held-by">
+        <h2>The Operator</h2>
+        {side === 'attack'
+          ? <p>{carried(team.attack.operator, team.attack.rounds, 'round on attack', 'rounds on attack')}</p>
+          : <><p>{carried(team.defence.operator, team.defence.rounds, 'round on defence', 'rounds on defence')}</p>{team.defence.ahead[0][1] > 0 && <Stretches ahead={team.defence.ahead} league={all.ahead} />}</>}
+      </div>
+      <p className="note">{side === 'attack'
+        ? 'These counts show the answers, so let your players practise first.'
+        : `Will it happen again? Where a team had a trap spot of its own, it came back in ${share(all.repeats.own.again)} of the rounds of the next match, against ${share(all.repeats.own.league)} for the league’s usual spot. The usual Operator player had it again in ${share(all.repeats.operator.share)} of the rounds with one.`}</p>
+     </div>
     </section>
   )
 }
 
+const share = (v: number) => `${Math.round(v * 100)}%`
+/** The more rounds a mark stands for, the wider its ring. */
+const weight = (m: Spotted) => 20 + 26 * Math.sqrt(m.n / Math.max(1, m.of))
+
 const total = (hits: Record<string, number>) => Object.values(hits).reduce((a, b) => a + b, 0)
 
 function hint(side: Side, layer: number, site: string, hits: number): string {
-  if (side === 'attack') return `The number is how many of their ${plural(hits, 'attack')} on ${site} had it, marked where it was cast from. Choose a mark to read it.`
-  return layer === 0 ? 'The number is how many rounds had it, marked where the player stood. Choose a mark to read it.' : 'Where the player with the Operator spent most of that time. The number counts rounds.'
+  if (side === 'attack') return `Share of their ${plural(hits, 'attack')} on ${site} that had it, marked where it was cast from. Choose a mark to read it.`
+  return layer === 0 ? 'Share of the rounds that agent played, marked where the player stood. Choose a mark to read it.' : 'Where the player with the Operator spent most of that time, as a share of those rounds.'
 }
 
 const sentence = (m: Spotted, side: Side, site: string): string =>
@@ -166,6 +182,25 @@ function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Rou
   )
 }
 
+/** What an attack on each site would meet: how often it was set up, and how the attacks on it went. */
+function Doors({ name, here }: { name: string; here: ScoutMap }) {
+  const open = leastGuarded(here)
+  return (
+    <section className="doors" aria-labelledby="doors">
+      <h2 id="doors">If you attack them on {name}{open && `, ${open} is the least guarded`}</h2>
+      <ul>
+        {Object.entries(here.sites).map(([site, [wired, faced, kept]]) => (
+          <li key={site} className={site === open ? 'open' : undefined}>
+            <b className="hand">{site}</b>
+            <span><b>{wired} of {here.defences}</b> rounds with a set-up</span>
+            <span>{faced ? <><b>{kept} of {faced}</b> {faced === 1 ? 'attack' : 'attacks'} held</> : 'no attack yet'}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Placed({ marks, picked, onPick }: { marks: Spotted[]; picked: string | null; onPick: (key: string) => void }) {
   return (
     <>
@@ -176,7 +211,7 @@ function Placed({ marks, picked, onPick }: { marks: Spotted[]; picked: string | 
             <button aria-pressed={picked === m.key} onClick={() => onPick(m.key)}>
               <MarkIcon kind={m.kind} />
               <span><strong>{m.what}</strong>from {m.from}</span>
-              <b>{m.n} of {m.of}</b>
+              <span className="often"><b>{percent(m.n, m.of)}</b> {m.n} of {m.of}</span>
             </button>
           </li>
         ))}

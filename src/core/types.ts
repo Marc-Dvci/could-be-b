@@ -40,6 +40,8 @@ export interface Play {
   need: number
   /** the last of them to arrive */
   last: number
+  /** the way of each of them from where they stood: slot, seconds, corners */
+  ways: [number, number, [number, number][]][]
   from: number
   agents: string[]
   operator: number[]
@@ -100,6 +102,8 @@ export interface Test {
   there: number
   /** the same two shares further ahead of the hit */
   early: { lead: number; clues: number; there: number }
+  /** for every second before the hit: right site from the clues, living defenders at it */
+  curve: [number, number, number][]
 }
 
 export interface Gaps {

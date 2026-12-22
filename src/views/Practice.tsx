@@ -39,7 +39,7 @@ function Choose({ pack }: { pack: Pack }) {
           <label key={key || 'all'} className={map === key ? 'map on' : 'map'}>
             <input type="radio" name="map" checked={map === key} onChange={() => setMap(key)} />
             {key ? (
-              <svg viewBox={pack.maps[key]!.box.join(' ')} aria-hidden="true"><path d={pack.maps[key]!.outline} fillRule="evenodd" /></svg>
+              <svg viewBox={pack.maps[key]!.box.join(' ')} aria-hidden="true"><image href={`${import.meta.env.BASE_URL}ink/${key}.webp`} width="1000" height="1000" /></svg>
             ) : (
               <span className="any" aria-hidden="true">all</span>
             )}

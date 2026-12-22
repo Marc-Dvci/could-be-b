@@ -1,23 +1,21 @@
 import { memo, useMemo } from 'react'
+import type { Sound } from '../core/hear.ts'
 import { alive, diedAt, isAttacker, reported, shown, walked, where } from '../core/round.ts'
 import type { MapInfo, Model, Round, Site } from '../core/types.ts'
 import { Mark } from './marks.tsx'
 
 const PAD = 26
+/** Seconds the direction of a sound stays drawn around the player. */
+const HEARD = 1.6
 
 const line = (points: [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 
-/** The static drawing: ground, outline and site letters. */
-export const Ground = memo(function Ground({ map }: { map: MapInfo }) {
+/** The map as players' own ways draw it, with the site letters. */
+export const Ground = memo(function Ground({ map, name }: { map: MapInfo; name: string }) {
   return (
     <g>
-      <defs>
-        <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
-        </filter>
-      </defs>
-      <path d={map.outline} className="ground" fillRule="evenodd" filter="url(#wobble)" />
+      <path d={map.outline} className="ground" fillRule="evenodd" />
+      <image href={`${import.meta.env.BASE_URL}ink/${name}.webp`} width="1000" height="1000" className="ink" />
       {Object.entries(map.sites).map(([site, [x, y]]) => (
         <text key={site} x={x} y={y} className="site-letter" dominantBaseline="central" textAnchor="middle">
           {site}
@@ -30,6 +28,8 @@ export const Ground = memo(function Ground({ map }: { map: MapInfo }) {
 /** The part of the map to show, with room for marks at the edge. */
 export const view = ({ box: [left, top, width, height] }: MapInfo): string => `${left - PAD} ${top - PAD} ${width + PAD * 2} ${height + PAD * 2}`
 
+const short = (agent: string) => agent.replace('/', '').slice(0, 2)
+
 interface Props {
   model: Model
   map: MapInfo
@@ -41,10 +41,12 @@ interface Props {
   called?: { site: Site; sure: boolean } | null
   /** a clue to point at in the reveal */
   focus?: number | null
+  /** what the player hears from their seat, to draw where it comes from */
+  heard?: Sound[]
   label: string
 }
 
-export function Board({ model, map, round, t, reveal = false, called = null, focus = null, label }: Props) {
+export function Board({ model, map, round, t, reveal = false, called = null, focus = null, heard = [], label }: Props) {
   const { play } = round
   const top = map.box[1]
   const marks = shown(model, play, t)
@@ -70,8 +72,11 @@ export function Board({ model, map, round, t, reveal = false, called = null, foc
         {you && <circle r="25" className="ring" />}
         <circle r={you ? 18 : 15} className="dot" />
         <text className="initials" dominantBaseline="central" textAnchor="middle">
-          {play.agents[slot]!.replace('/', '').slice(0, 2)}
+          {short(play.agents[slot]!)}
         </text>
+        {you && !reveal && heard.filter((s) => s.own && s.at <= t && t - s.at < HEARD && s.metres > 1).map((s) => (
+          <path key={s.index} d="M34-15A37 37 0 0 1 34 15" className="from-there" transform={`rotate(${((Math.atan2(-s.up, s.right) * 180) / Math.PI).toFixed(1)})`} opacity={1 - (t - s.at) / HEARD} />
+        ))}
         {you && (
           <text className="you-label" y={y - top < 60 ? 46 : -36} textAnchor="middle">
             You
@@ -93,12 +98,20 @@ export function Board({ model, map, round, t, reveal = false, called = null, foc
     return <path key={className} d={d} transform={`translate(${at[0]} ${at[1]})`} className={className} pathLength={1} />
   }
   return (
-    <svg className="board" viewBox={view(map)} role="img" aria-label={label}>
-      <Ground map={map} />
+    <svg className={reveal ? 'board over' : 'board'} viewBox={view(map)} role="img" aria-label={label}>
+      <Ground map={map} name={round.map} />
       {called && circle(called.site, called.sure ? 'called sure' : 'called', 66)}
+      {reveal && play.ways.map(([slot, , way]) => (
+        <g key={slot} className="way">
+          <path d={line(way)} className="under" />
+          <path d={line(way)} />
+          <circle cx={way[0]![0]} cy={way[0]![1]} r="13" />
+          <text x={way[0]![0]} y={way[0]![1]} dominantBaseline="central" textAnchor="middle">{short(play.agents[slot]!)}</text>
+        </g>
+      ))}
       {marks.map(({ index, clue, kind, ink }) => (
         <g key={index} transform={`translate(${clue[5]} ${clue[6]})`} className={t - clue[0] < 0.5 && !reveal ? 'clue fresh' : 'clue'}>
-          <Mark kind={kind} ink={focus === index ? 1 : ink} />
+          <Mark kind={kind} ink={focus === index ? 1 : ink} halo />
         </g>
       ))}
       {reveal && routes.map((r, p) => r.length > 1 && <path key={p} d={line(r)} className="route" pathLength={1} />)}
