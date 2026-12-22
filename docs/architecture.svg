@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" font-family="'Archivo Variable', Archivo, system-ui, sans-serif">
+  <!-- Source of docs/architecture.png. Render: node scripts/diagram.mjs -->
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#16202e" />
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#1d55f0" />
+    </marker>
+    <style>
+      .h { font-size: 17px; font-weight: 680; fill: #16202e; }
+      .m { font-size: 16px; font-weight: 650; fill: #16202e; }
+      .d { font-size: 15px; font-weight: 420; fill: #53606f; }
+      .p { font-size: 17px; font-weight: 680; fill: #1d55f0; }
+      .note { font-size: 15px; font-weight: 520; fill: #16202e; }
+      .rule { stroke: #16202e; stroke-width: 2; }
+      .thin { stroke: #c9d2dc; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="900" height="600" fill="#fff" />
+
+  <!-- Match data -->
+  <text class="h" x="24" y="40">Match data</text>
+  <line class="rule" x1="24" y1="52" x2="196" y2="52" />
+  <text class="m" x="24" y="90">Official GRID feeds</text>
+  <text class="d" x="24" y="111">857 series</text>
+  <text class="d" x="24" y="130">Jan 2025 to Sep 2026</text>
+  <path d="M204 92 H240" stroke="#16202e" stroke-width="2" fill="none" marker-end="url(#head)" />
+
+  <!-- Pipeline -->
+  <text class="h" x="250" y="40">Pipeline · Python</text>
+  <line class="rule" x1="250" y1="52" x2="560" y2="52" />
+  <g>
+    <text class="m" x="250" y="90">grid.py</text><text class="d" x="250" y="110">compact rounds: each event, ten positions</text>
+    <text class="m" x="250" y="142">ground.py</text><text class="d" x="250" y="162">walkable ground, distances on foot</text>
+    <text class="m" x="250" y="194">clues.py</text><text class="d" x="250" y="214">what a living defender could notice</text>
+    <text class="m" x="250" y="246">read.py</text><text class="d" x="250" y="266">points per clue for each site</text>
+    <text class="m" x="250" y="298">repeats.py · study.py</text><text class="d" x="250" y="318">the tests behind every figure</text>
+    <text class="m" x="250" y="350">scout.py</text><text class="d" x="250" y="370">what every team repeats, as totals</text>
+    <text class="m" x="250" y="402">ink.py</text><text class="d" x="250" y="422">maps from 3.1 million short runs</text>
+    <text class="m" x="250" y="454">pack.py</text><text class="d" x="250" y="474">practice rounds</text>
+  </g>
+
+  <!-- Hand-over: static files -->
+  <path d="M572 340 V470" class="thin" fill="none" />
+  <path d="M572 446 H612" stroke="#16202e" stroke-width="2" fill="none" marker-end="url(#head)" />
+  <!-- The same read on both sides -->
+  <path d="M314 241 H540 C578 241 596 212 612 198" stroke="#1d55f0" stroke-width="2" stroke-dasharray="5 5" fill="none" marker-end="url(#blue)" />
+
+  <!-- App -->
+  <text class="h" x="620" y="40">App · TypeScript in the browser</text>
+  <line class="rule" x1="620" y1="52" x2="876" y2="52" />
+  <text class="p" x="620" y="90">Scout</text>
+  <text class="m" x="620" y="111">scout.ts</text>
+  <text class="d" x="620" y="130">set-ups, the Operator, its carrier</text>
+
+  <text class="p" x="620" y="172">Practice</text>
+  <text class="m" x="620" y="193">read.ts · hear.ts · call.ts</text>
+  <text class="d" x="620" y="212">clues heard from their direction</text>
+
+  <text class="p" x="620" y="254">Reveal</text>
+  <text class="m" x="620" y="275">rotation.ts · race.ts</text>
+  <text class="d" x="620" y="294">who the call sends, against</text>
+  <text class="d" x="620" y="312">the defence that really played</text>
+
+  <text class="p" x="620" y="354">Team</text>
+  <text class="m" x="620" y="375">result.ts · agenda.ts · set.ts</text>
+  <text class="d" x="620" y="394">results in a link, the next set</text>
+
+  <text class="note" x="620" y="440">Static files: 20 rounds, the totals</text>
+  <text class="note" x="620" y="459">of 64 teams and 13 maps. No server.</text>
+
+  <text class="d" x="470" y="262" style="fill:#1d55f0">same chances,</text>
+  <text class="d" x="470" y="280" style="fill:#1d55f0">nine decimals</text>
+
+  <!-- JetBrains -->
+  <line class="thin" x1="24" y1="512" x2="876" y2="512" />
+  <text class="m" x="24" y="546">Junie</text>
+  <text class="d" x="24" y="567">9 sessions: reviews, property tests,</text>
+  <text class="d" x="24" y="585">hear.ts and agenda.ts</text>
+  <text class="m" x="330" y="546">PyCharm</text>
+  <text class="d" x="330" y="567">inspection profile on the pipeline</text>
+  <text class="m" x="620" y="546">Qodana</text>
+  <text class="d" x="620" y="567">the same profile on every push</text>
+</svg>

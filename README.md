@@ -1,6 +1,6 @@
 # Could Be B
 
-[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
+[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![427 tests](https://img.shields.io/badge/tests-427-1d55f0)](#tests) [![Decision core: 100% of lines](https://img.shields.io/badge/decision%20core-100%25%20lines-1d55f0)](#tests) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
 
 **VALORANT scouting and practice on the next opponent's real rounds. The coach sees what repeats, and the players train on what doesn't.**
 
@@ -19,6 +19,7 @@ opponent come back from one match to the next, and built the app on the answer:
 | Track | Sky's The Limit 2026, Category 1: VALORANT |
 | Try it | [marc-dvci.github.io/could-be-b](https://marc-dvci.github.io/could-be-b/), or [run it](#run-it) in two commands. No account and no key |
 | Data | Official GRID match data, 857 series from January 2025 to September 2026 |
+| Result | Seven seconds before the attack, the clues had the right site 72.7% of the time. 39% of the living defenders were at that site |
 | Built with | TypeScript, React, Web Audio, Vite, Python, NumPy, SciPy; built and checked with [JetBrains Junie, PyCharm and Qodana](AI_SHOWCASE.md) |
 
 [For judges](#for-judges) · [Scout](#scout-what-repeats) · [Practice](#practise-what-doesnt) · [How good is the read?](#how-good-is-the-read) · [Run it](#run-it) · [Tests](#tests)
@@ -44,7 +45,7 @@ The Scout page counts every round of 64 teams from May to September 2026. Every 
 | Where do they set up? | On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of the 46 rounds their Cypher played: 57% |
 | What would an attack meet? | On Lotus, SEN Otters had a set-up near A in 4 of 28 rounds. They won none of the 7 rounds in which A was attacked |
 | Where is the Operator? | SEN Otters held it in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35. All teams: 59%, then 41% |
-| Who carries it? | On defence, `oasis` in 18 rounds, `battison` and `invert` in 8 each. Across the league, the usual player had it again in 67% of the next match's Operator rounds |
+| Who carries it? | On defence, `oasis` in 18 rounds, `battison` and `invert` in 8 each, `may2` in 1. Across the league, the usual player had it again in 67% of the next match's Operator rounds that they played |
 | What gives their attacks away? | Running steps in 12 of 39 clear attacks, smokes in 9 more. One click opens a set on running steps |
 
 Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can count about you.
@@ -74,7 +75,8 @@ where a clue last placed them, so nobody can follow a rotation to the answer.
 
 I took 4,417 attacks from professional matches and kept only what a living defender could notice: abilities and running steps within 30 metres,
 fights and kills. Between fifteen and seven seconds before the attack arrived, those clues went from 56% right to **73%** right. The share of
-living defenders at that site, meaning closer to it on foot than to any other, went from 38% to **39%**.
+living defenders at that site, meaning closer to it on foot than to any other, went from 38% to **39%**. The defenders' share comes from the 3,723 attacks with a recent
+position for them. On those attacks the clues were right 76.4% of the time.
 
 - **Cloud9 GC.** The clues gave the site away 57 times at least seven seconds early. Most of the team was there in time for 23. The first page
   draws all 57, and the dark lines open the round behind them.
@@ -108,6 +110,10 @@ definition, every game value and its source, the other lead times and how to reb
 
 ## Run it
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Marc-Dvci/could-be-b?quickstart=1)
+
+The codespace starts the app and opens it in a browser tab. On your own machine, with Node 24:
+
 ```sh
 npm ci
 npm run build && npm run preview     # http://127.0.0.1:4173
@@ -128,22 +134,13 @@ npm run dev:full
 
 ## Architecture
 
-```text
-GRID feeds ─ grid.py ─ compact rounds ┬ ground.py ── walkable ground, distances
-                                      ├ ink.py ───── the maps, from the ways players took
-                                      ├ clues.py ─── what a living defender could notice
-                                      ├ read.py ──── chance of each site ── study.py, habits.py (tests and figures)
-                                      ├ scout.py ─── what every team repeats, as totals ── repeats.py (does it come back?)
-                                      └ pack.py ──── practice rounds as JSON
-                                                          │
-                   browser: src/core (read, call, rotation, race, hear, set, result, team, scout) ─ src/sound.ts ─ src/board (SVG) ─ src/views
-```
+![Official GRID feeds go through a Python pipeline (rounds, walkable ground, clues, the read, the repeat tests, scouting totals, maps, practice rounds) into static files that the TypeScript app reads in the browser: Scout, Practice, the reveal and the team page. The read runs on both sides and a test holds them to the same chances.](docs/architecture.png)
 
 There is no server. The app is static files, and results stay in the browser or in the link a player sends.
 
 ## Tests
 
-425 tests: 243 unit tests and 48 browser tests for the app, 134 tests for the pipeline. The app's decision core has 100% line and 94% branch
+427 tests: 243 unit tests and 50 browser tests for the app, 134 tests for the pipeline. The app's decision core has 100% line and 94% branch
 coverage, and the pipeline's modules that decide what a player or a coach sees have 91%.
 
 | Claim | Test that fails if it stops being true |
@@ -167,6 +164,7 @@ coverage, and the pipeline's modules that decide what a player or a coach sees h
 | One answer for every round does not pay | `the same call every round is right four times in ten at most` |
 | The link carries the whole result | `brings back exactly what was sent, whatever the name` |
 | Scouting counts match the attacks the read was tested on | `the shipped totals` |
+| The Scout page lists every way an attack gave itself away | `every way an attack gave itself away is listed, so the counts add up to the attacks` |
 | Result links opened together are all kept | `result links opened all at once are all kept` |
 | Every page passes axe | `has no accessibility violations` |
 
