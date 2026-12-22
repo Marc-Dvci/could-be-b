@@ -72,7 +72,7 @@ h2.big { font-size: clamp(27px, 3vw, 43px); line-height: 1.1; letter-spacing: -0
 .knows .us i { background: var(--us); } .knows .us b { color: var(--us); } .knows .them i { background: var(--them); } .knows .them b { color: var(--them); }
 .arriving { display: grid; gap: 18px; }
 .arriving svg { width: 100%; overflow: visible; margin-top: 12px; }
-.arriving .between { fill: #e8f0f8; } .arriving .base { stroke: var(--faint); stroke-width: 2; }
+.arriving path.on-it { fill: none; stroke: #8fa6dd; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; } .arriving text.on-it { fill: #53699f; } .arriving .base { stroke: var(--faint); stroke-width: 2; }
 .arriving .at { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; } .arriving .hit { stroke: var(--them); stroke-width: 3; }
 .arriving path.clue, .arriving path.us { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 .arriving path.clue { stroke: var(--clue); } .arriving path.us { stroke: var(--us); }
@@ -80,28 +80,19 @@ h2.big { font-size: clamp(27px, 3vw, 43px); line-height: 1.1; letter-spacing: -0
 .arriving circle { stroke: #fff; stroke-width: 3; }
 .arriving .value { font: 680 38px var(--text); letter-spacing: -0.02em; stroke: #fff; stroke-width: 8; paint-order: stroke; }
 .arriving .name { font: 640 22px var(--text); } .arriving .tick { font-size: 18px; fill: var(--soft); } .arriving .tick.red { fill: var(--them); font-weight: 600; }
-.gap { display: grid; gap: 26px; } .gap h2.big { max-width: 34ch; }
+.gap { display: grid; gap: 26px; } .gap h2.big { max-width: 38ch; }
 .gap-chart figcaption { display: flex; flex-wrap: wrap; gap: 6px 26px; color: var(--soft); align-items: center; padding-bottom: 14px; }
 .gap-chart select { min-width: 0; padding: 2px; border-bottom-width: 2px; color: var(--ink); max-width: 200px; }
 .key { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; }
-.key.clue { background: var(--clue); } .key.us { background: var(--us); }
-.waits { display: grid; gap: 20px; }
-.waits-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 30px; align-items: start; }
-.waits-row p { font: 600 19px/1.25 var(--text); padding-top: 2px; } .waits-row p b { display: block; font: 680 56px/1 var(--text); letter-spacing: -0.03em; }
-.waits-row.never p { color: var(--them); } .waits-row.there p { color: var(--us); }
-.waits-row svg { width: 100%; display: block; overflow: visible; }
-.grid line { stroke: var(--faint); stroke-width: 1; } .grid.hit line { stroke: var(--them); stroke-width: 3; }
-.grid text { font-size: 15px; fill: var(--soft); }
-.wait rect { fill: transparent; }
-.wait line, .wait circle { pointer-events: none; }
-.wait line { stroke: #a9bbe9; stroke-width: 2.6; stroke-linecap: round; } .wait.never line { stroke: #efbcb9; }
-.wait line.ahead { stroke: var(--us); }
-.wait .clue { fill: var(--clue); } .wait .us { fill: var(--us); }
-.wait.can { cursor: pointer; } .wait.can line { stroke: var(--ink); }
-.wait.over rect { fill: var(--floor); } .wait.over line { stroke: var(--ink); }
-.waits:focus-visible { outline-offset: 8px; }
-.waits a:focus-visible { outline: none; }
-.waits a:focus-visible rect { fill: var(--floor); stroke: var(--us); stroke-width: 2; }
+.key.clue { background: var(--clue); } .key.us { background: var(--us); } .key.ring { border: 2px solid #8fa6dd; }
+.attacks svg { width: 100%; display: block; overflow: visible; }
+.attack rect { fill: transparent; } .attack circle, .attack line { pointer-events: none; }
+.attack .us { fill: var(--us); } .attack .ring { fill: none; stroke: #a9bbe9; stroke-width: 1.8; }
+.attack line { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; } .attack.can { cursor: pointer; }
+.attack.over rect { fill: var(--floor); } .attack.over .ring { stroke: var(--us); }
+.attacks:focus-visible { outline-offset: 8px; }
+.attacks a:focus-visible { outline: none; }
+.attacks a:focus-visible rect { fill: var(--floor); stroke: var(--us); stroke-width: 2; }
 .gap-read { font-size: 16px; color: var(--soft); min-height: 1.5em; padding-top: 12px; }
 .gap-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 96px; padding-top: 34px; }
 .gap-facts > div { display: grid; gap: 10px; align-content: start; }
@@ -110,6 +101,7 @@ h2.big { font-size: clamp(27px, 3vw, 43px); line-height: 1.1; letter-spacing: -0
 .ladder { width: 100%; max-width: 600px; overflow: visible; }
 .ladder .base { stroke: var(--faint); stroke-width: 2; }
 .ladder .rest { fill: #9fb0c3; opacity: 0.75; } .ladder .us { fill: var(--us); }
+.ladder .ring { fill: #fff; stroke: var(--us); stroke-width: 2.6; }
 .ladder text { font: 600 21px var(--text); fill: var(--us); } .ladder .tick { font-weight: 400; fill: var(--soft); }
 .versus b { font: 680 34px/1.1 var(--text); color: var(--ink); margin-right: 6px; } .versus b.us { color: var(--us); }
 .versus span { font-size: 15px; white-space: nowrap; }
@@ -298,7 +290,7 @@ kbd { font: 700 17px var(--text); border: 2px solid var(--ink); border-bottom-wi
 
 @media (max-width: 900px) {
   .hero, .split, .gap-facts, .finish-cols { grid-template-columns: minmax(0, 1fr); } .home { gap: 64px; } .hero { min-height: 0; }
-  .waits-row { grid-template-columns: 1fr; gap: 8px; } .arriving .name, .arriving .tick { font-size: 42px; } .arriving .value { font-size: 56px; } .arriving svg { margin-top: 30px; }
+  .arriving .name, .arriving .tick { font-size: 42px; } .arriving .value { font-size: 56px; } .arriving svg { margin-top: 30px; }
   .preview { min-height: 0; } .preview .board { max-height: none; height: auto; } .grid text { font-size: 28px; }
   .top { flex-wrap: wrap; gap: 8px 24px; } .top nav { gap: 22px; } .top nav a { white-space: nowrap; }
   .scout { grid-template-columns: minmax(0, 1fr); }

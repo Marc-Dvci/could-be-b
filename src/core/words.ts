@@ -78,14 +78,15 @@ export function standing({ round, score: [us, them] }: Pick<Round, 'round' | 'sc
   return us + them + 1 === round ? `Round ${round} of the map${pistol}, ${score}.` : `${score[0]!.toUpperCase()}${score.slice(1)}.`
 }
 
-/** What the real defence did with the same clues. */
-export function thatDay({ defence, hit, came, arrived, held }: Pick<Round, 'defence' | 'hit' | 'came' | 'arrived' | 'held'>): string {
-  const late = arrived !== null && hit - arrived < 0.05 ? 'only when the attack arrived' : `only ${seconds(hit - (arrived ?? hit))} before the hit`
-  const when = came !== null ? `had most of its players there ${seconds(hit - came)} before the hit` : arrived === null ? 'did not have most of its players there' : `had most of its players there ${late}`
-  return `${defence} ${when} and ${held ? 'held' : 'lost'} the round.`
-}
-
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five']
+
+/** Who the real defence had on the site when the attack arrived. */
+export function thatDay({ defence, site, on, living, held }: Pick<Round, 'defence' | 'site' | 'on' | 'living' | 'held'>): string {
+  const [some, all] = [on, living].map((n) => COUNT[n]!.toLowerCase())
+  const who = living === 0 ? 'had nobody left' : on === 0 ? `had nobody on ${site}`
+    : living === 1 ? `had its last player on ${site}` : on === living ? `had all ${all} of its living players on ${site}` : `had ${some} of its ${all}${living === 5 ? '' : ' living'} players on ${site}`
+  return `When the attack arrived, ${defence} ${who}. It ${held ? 'held' : 'lost'} the round.`
+}
 
 /** What a call was worth, or would have been, in players and seconds. */
 export function worthOf({ site, play }: Pick<Round, 'site' | 'play'>, bought: number, sent: Runner[], made = true): string {

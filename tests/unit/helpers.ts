@@ -24,7 +24,7 @@ export const still = (need = 6): Round['play']['runs'] => [need - 4, need - 2, n
 
 export function round(changes: Partial<Omit<Round, 'play'>> = {}, play: Partial<Round['play']> = {}): Round {
   return {
-    id: 'r1', map: 'flat', date: '2026-08-01', attack: 'Them', defence: 'Us', round: 3, score: [1, 1], site: 'B', hit: 40, tell: 30, bait: null, came: null, arrived: null, held: true,
+    id: 'r1', map: 'flat', date: '2026-08-01', attack: 'Them', defence: 'Us', round: 3, score: [1, 1], site: 'B', hit: 40, tell: 30, bait: null, on: 1, living: 5, could: 3, held: true,
     ...changes,
     play: {
       kind: 'clear', you: 5, stay: false, crowd: 3, from: 15, agents: ['Omen', 'Sova', 'Neon', 'Fade', 'Raze', 'Viper', 'Skye', 'Sage', 'Jett', 'Yoru'],

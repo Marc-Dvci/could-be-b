@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { everyone, ladder, lines, share } from '../../src/core/gap.ts'
+import { average, columns, everyone, ladder } from '../../src/core/gap.ts'
+import type { TeamGap } from '../../src/core/types.ts'
 import { between, clueLine, day, percent, period, plural, seconds, standing, thatDay, worthOf } from '../../src/core/words.ts'
 import { spreadOut, stack } from '../../src/board/Strip.tsx'
 import { link, parse } from '../../src/route.ts'
@@ -7,45 +8,60 @@ import { clue, gaps, model, round, shipped, teams } from './helpers.ts'
 
 describe('the figures on the first page', () => {
   const c9 = gaps.teams['Cloud9 GC']!
-  it('Cloud9 GC had most of its team there in 23 of 57 clear attacks', () => expect([c9.there, c9.clear, c9.hits.length]).toEqual([23, 57, 57]))
-  it('all teams together were there in 43% of clear attacks', () => {
-    const all = everyone(gaps)
-    expect(Math.round((100 * all.there) / all.clear)).toBe(43)
+  const { test } = gaps.all
+  const shares = (lead: number) => test.curve.find((c) => c[0] === lead)!.slice(1).map((v) => Math.round(v * 100))
+  it('at the moment the clues were enough, 3.2 Cloud9 GC players could still get there, and 0.8 were on the site in the end, over 57 attacks', () => {
+    const { clear, could, on } = average(c9)
+    expect([clear, could.toFixed(1), on.toFixed(1), c9.hits.length]).toEqual([57, '3.2', '0.8', 57])
   })
-  it('defences held 27% with at most one player there and 52% with three or more', () => {
-    const h = gaps.all.held
-    expect(percent(h['0']![0] + h['1']![0], h['0']![1] + h['1']![1])).toBe('27%')
-    expect(percent(...h['3']!)).toBe('52%')
+  it('for all teams together it is 3.3 and 0.9', () => {
+    const { could, on } = everyone(gaps)
+    expect([could.toFixed(1), on.toFixed(1)]).toEqual(['3.3', '0.9'])
   })
-  it('ranks only teams with enough attacks, best first', () => {
+  it('the columns of the chart add up to the averages of the headline', () => {
+    const add = (i: 4 | 5) => c9.hits.reduce((sum, h) => sum + h[i], 0)
+    expect([add(4), add(5)]).toEqual([c9.could, c9.on])
+    for (const h of c9.hits) for (const n of [h[4], h[5]]) expect(n >= 0 && n <= 5).toBe(true)
+  })
+  it('defences held 38% with nobody on the site and 51% with three or more, and more players never went with fewer rounds held', () => {
+    const line = ['0', '1', '2', '3'].map((k) => test.held[k]!)
+    expect([percent(...line[0]!), percent(...line[3]!)]).toEqual(['38%', '51%'])
+    const rates = line.map(([kept, of]) => kept / of)
+    expect(rates).toEqual([...rates].sort((a, b) => a - b))
+  })
+  it('ranks only teams with enough attacks, the most players on the site first', () => {
     const l = ladder(gaps)
     expect(l.every((t) => t.clear >= 25)).toBe(true)
-    expect(l.map((t) => t.share)).toEqual(l.map((t) => t.share).sort((a, b) => b - a))
-    expect(l.find((t) => t.team === 'Cloud9 GC')!.share).toBe(share(c9))
+    expect(l.map((t) => t.on)).toEqual(l.map((t) => t.on).sort((a, b) => b - a))
+    expect(l.find((t) => t.team === 'Cloud9 GC')!.on).toBe(average(c9).on)
   })
-  it('the chart draws a team as there for the same 23 attacks as the headline, all three seconds ahead or more', () => {
-    const there = c9.hits.map((h) => h[4]).filter((v) => v !== null)
-    expect(there).toHaveLength(c9.there)
-    expect(Math.min(...there)).toBeGreaterThanOrEqual(3)
+  it('fifteen seconds ahead the clues are 56% right and 84% can still get there, seven seconds ahead 73% and 43%, one second ahead 88% and 21%', () => {
+    expect([shares(15), shares(7), shares(1)].map((v) => v.slice(0, 2))).toEqual([[56, 84], [73, 43], [88, 21]])
+    expect(test.curve.find((c) => c[0] === test.lead)![1]).toBe(test.clues)
   })
-  it('from fifteen seconds to seven, the clues go from 56% to 73% and the defenders from 38% to 39%', () => {
-    const { early, clues, there } = gaps.all.test
-    expect([early.lead, early.clues, clues, early.there, there].map((v) => Math.round(v < 1 ? v * 100 : v))).toEqual([15, 56, 73, 38, 39])
+  it('second by second the clues only get better, fewer can still get there until only those on the site are left, and that share stays at one in five', () => {
+    expect(test.curve.map((c) => c[0])).toEqual([15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1])
+    for (const [i, now] of test.curve.entries()) {
+      const next = test.curve[i + 1]
+      if (next) expect(next[1], `${now[0]} s`).toBeGreaterThan(now[1])
+      if (next && now[0] > 2) expect(next[2], `${now[0]} s`).toBeLessThan(now[2])
+      expect(Math.abs(now[3] - 0.2), `${now[0]} s`).toBeLessThan(0.02)
+      expect(now[2]).toBeGreaterThanOrEqual(now[3])
+    }
+    expect(Math.round(test.arrived * 100)).toBe(21)
   })
-  it('the curve passes through the same figures and ends at 88% and 45%, one second before the hit', () => {
-    const { curve, lead, clues, there, early } = gaps.all.test
-    expect(curve.map((c) => c[0])).toEqual([15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1])
-    expect(curve.find((c) => c[0] === lead)).toEqual([lead, clues, there])
-    expect(curve[0]).toEqual([early.lead, early.clues, early.there])
-    expect(curve.at(-1)!.slice(1).map((v) => Math.round(v * 100))).toEqual([88, 45])
+  it('the favourite site is no better a guess in any kind of round: every interval holds zero', () => {
+    expect(test.situations.map((s) => s.name).toSorted()).toEqual(['ahead', 'behind', 'eco', 'first half', 'full buy', 'half buy', 'level', 'pistol round', 'second half'])
+    for (const { name, gain: [, low, high] } of test.situations) expect(low < 0 && high > 0, name).toBe(true)
   })
-  it('puts the longest wait first and counts never arriving as the whole lead', () => {
-    const l = lines({ clear: 3, there: 1, held: [0, 0], hits: [['a', 'split', 'X', 10, 8, true, true], ['b', 'split', 'X', 9, null, false, true], ['c', 'split', 'X', 7, 12, true, false]] })
-    expect(l.map((x) => [x.row[0], x.late])).toEqual([['b', 9], ['a', 2], ['c', 0]])
+  it('orders the columns from the best guarded attack to the least', () => {
+    const hits: TeamGap['hits'] = [['a', 'split', 'X', 10, 3, 0, true, true], ['b', 'split', 'X', 9, 3, 2, false, true], ['c', 'split', 'X', 7, 5, 0, true, false], ['d', 'split', 'X', 8, 5, 0, true, false]]
+    expect(columns({ hits }).map((h) => h[0])).toEqual(['b', 'd', 'c', 'a'])
   })
-  it('every line marked playable has its round in the pack', () => {
+  it('a team without a clear attack has averages of zero', () => expect(average({ clear: 0, could: 0, on: 0 })).toEqual({ clear: 0, could: 0, on: 0 }))
+  it('every column marked playable has its round in the pack', () => {
     const ids = new Set(shipped.map((r) => r.id))
-    for (const h of c9.hits.filter((x) => x[6])) expect(ids.has(h[0])).toBe(true)
+    for (const h of c9.hits.filter((x) => x[7])) expect(ids.has(h[0])).toBe(true)
   })
   it('the opponent list matches the rounds that ship', () => {
     for (const t of teams) expect(Object.values(t.maps).reduce((a, b) => a + b, 0)).toBe(shipped.filter((r) => r.attack === t.name).length)
@@ -54,12 +70,14 @@ describe('the figures on the first page', () => {
 
 describe('words', () => {
   it.each([
-    [{ came: 10, arrived: 10, held: true }, 'Us had most of its players there 5.0 s before the hit and held the round.'],
-    [{ came: null, arrived: 13.4, held: false }, 'Us had most of its players there only 1.6 s before the hit and lost the round.'],
-    [{ came: null, arrived: 15, held: false }, 'Us had most of its players there only when the attack arrived and lost the round.'],
-    [{ came: null, arrived: null, held: false }, 'Us did not have most of its players there and lost the round.'],
-  ])('says what the real defence did: %j', (did, text) => {
-    expect(thatDay({ defence: 'Us', hit: 15, ...did })).toBe(text)
+    [{ on: 2, living: 5, held: true }, 'When the attack arrived, Us had two of its five players on B. It held the round.'],
+    [{ on: 1, living: 3, held: false }, 'When the attack arrived, Us had one of its three living players on B. It lost the round.'],
+    [{ on: 0, living: 4, held: false }, 'When the attack arrived, Us had nobody on B. It lost the round.'],
+    [{ on: 2, living: 2, held: true }, 'When the attack arrived, Us had all two of its living players on B. It held the round.'],
+    [{ on: 1, living: 1, held: true }, 'When the attack arrived, Us had its last player on B. It held the round.'],
+    [{ on: 0, living: 0, held: false }, 'When the attack arrived, Us had nobody left. It lost the round.'],
+  ])('says who the real defence had on the site: %j', (did, text) => {
+    expect(thatDay({ defence: 'Us', site: 'B', ...did })).toBe(text)
   })
 
   const sent = (...all: [number, number][]) => all.map(([slot, seconds]) => ({ slot, seconds, way: [] }))

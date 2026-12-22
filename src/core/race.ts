@@ -1,4 +1,4 @@
-/** A call against the defence that really played the round. Both are counted up to the hit. */
+/** A call against the defence that really played the round, counted in players on the site when the attack arrived. */
 import type { Verdict } from './call.ts'
 import { needed, rotation, type Runner } from './rotation.ts'
 import type { Round } from './types.ts'
@@ -8,9 +8,7 @@ export interface Race {
   sent: Runner[]
   /** seconds before the hit at which they could be at the site; negative when that is after the hit */
   call: number
-  /** seconds before the hit at which most of the real defence was there; null when it never was */
-  real: number | null
-  /** the call was in time and beat them */
+  /** the call was in time, for more players than the real defence had on the site */
   ahead: boolean
 }
 
@@ -20,9 +18,7 @@ const tenth = (v: number): number => Math.round(v * 10) / 10
 export function race(round: Round, verdict: Verdict, bought: number): Race | null {
   if (verdict !== 'in time' && verdict !== 'late') return null
   const sent = rotation(round, round.hit - bought)
-  const call = tenth(bought - needed(sent))
-  const real = round.arrived === null ? null : tenth(round.hit - round.arrived)
-  return { sent, call, real, ahead: verdict === 'in time' && (real === null || call > real) }
+  return { sent, call: tenth(bought - needed(sent)), ahead: verdict === 'in time' && sent.length > round.on }
 }
 
 /** The rounds of a set in which the player's call beat the real defence. */

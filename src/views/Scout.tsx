@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Ground, view } from '../board/Board.tsx'
 import { Mark, MarkIcon } from '../board/marks.tsx'
-import { apart, beforeHits, held, inside, fewestSetUps, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutMap, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
+import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
 import { between, KIND_NAMES, percent, plural, seconds, whole } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
 import { loadRounds, loadScouting, type Pack } from '../data.ts'
@@ -82,7 +82,6 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
 
       <div className="ways">
         {side === 'attack' ? <Ways pack={pack} team={team} rounds={rounds} /> : <>
-          <Doors name={map.name} here={here} />
           <Placed marks={setUps(here)} picked={layer === 0 ? picked : null} onPick={(k) => { setLayer(0); setPicked(k) }} />
         </>}
       </div>
@@ -182,25 +181,6 @@ function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Rou
         ))}
       </ul>
     </>
-  )
-}
-
-/** What an attack on each site would meet: how often it was set up, and how the attacks on it went. */
-function Doors({ name, here }: { name: string; here: ScoutMap }) {
-  const open = fewestSetUps(here)
-  return (
-    <section className="doors" aria-labelledby="doors">
-      <h2 id="doors">If you attack them on {name}{open && `: fewest set-ups near ${open}`}</h2>
-      <ul>
-        {Object.entries(here.sites).map(([site, [wired, faced, kept]]) => (
-          <li key={site} className={site === open ? 'open' : undefined}>
-            <b className="hand">{site}</b>
-            <span><b>{wired} of {here.defences}</b> rounds with a set-up near it</span>
-            <span>{faced ? <><b>{kept} of {faced}</b> won when attacked there</> : 'no attack yet'}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 

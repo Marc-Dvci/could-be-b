@@ -29,18 +29,17 @@ from .geometry import METRE, Map, Point, maps
 from .grid import CACHE, NO_POSITION, ROOT, Round, index, short_name
 from .ground import GROUND, Ground, ground_of
 from .habits import TEST_FILE
+from .presence import RUN_SPEED, presence, row_at
 from .read import FADES, KINDS, QUIET, REACH, Read, clue_kind, track
 from .study import SPLIT
 from .value import SURE, bait, last_bait, tell
 
 FULL = ROOT / ".cache" / "pack"
 DEMO = ROOT / "public" / "data"
-RUN_SPEED = 6.75  # metres per second, knife out: the ceiling in 120,148 measured casts
 CROWD = 3  # defenders at the site: rounds with three or more were held most often
 LEAD = 5.0  # a practice round is clear at least this long before the hit
 LONGEST = 38.0  # seconds: no practice round runs longer
 CLEAR = 7.0  # the head start used for team figures
-IN_TIME = 3.0  # seconds before the hit at which a team is counted as there or not
 SCALE = 1000  # the minimap is 1000 units wide
 
 SPECIAL = {"frag-ment": "FRAG/ment", "flash-drive": "FLASH/drive", "zero-point": "ZERO/point", "null-cmd": "NULL/cmd", "m-pulse": "M-pulse",
@@ -200,19 +199,6 @@ def to_site(steps: list[list[float]], m: Map, ground: Ground, router: Router, si
     return out
 
 
-def arrival(posts: list[tuple[float, int, int]], by: float) -> float | None:
-    """Since when more than half of the living defenders had been at the site, or ``None`` if they were not there at that time."""
-    since = None
-    for t, there, living in posts:
-        if t > by:
-            break
-        if living and there * 2 > living:
-            since = t if since is None else since
-        else:
-            since = None
-    return since
-
-
 def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -> dict[str, Any] | None:
     """One hit: its team figures, plus everything a practice round needs when it makes a good one."""
     alive = alive_by_row(r)
@@ -223,20 +209,15 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
     tr = track(r, m, ground, alive, found)
     base = {"track": tr, "hit": hit.t, "site": hit.site}
     clear, pulled = tell(base, read), bait(base, read)
-    posts = []
-    for row, moment in enumerate(r.moments):
-        here = [d for d in DEFENDERS if alive[row, d] and r.positions[row, d, 0] != NO_POSITION]
-        near = [min(m.sites, key=lambda s: ground.walk((float(r.positions[row, d, 0]), float(r.positions[row, d, 1])), s)) for d in here]  # noqa: B023
-        posts.append((moment.t, near.count(hit.site), len(here)))
-    came, arrived = arrival(posts, hit.t - IN_TIME), arrival(posts, hit.t)
+    there = presence(r, m, ground, alive, hit.row, hit.site, 0.0)
     out: dict[str, Any] = {
         "id": hashlib.sha1(r.key.encode()).hexdigest()[:8], "map": r.map, "date": r.date[:10], "attack": short_name(r.attack),
         "defence": short_name(r.defence), "round": r.number, "score": [r.score[1], r.score[0]], "site": hit.site, "hit": round(hit.t, 1),
         "tell": None if clear is None else round(clear, 1), "bait": None if pulled is None else round(pulled, 1),
-        "came": None if came is None else round(came, 1), "arrived": None if arrived is None else round(arrived, 1), "held": not r.attack_won,
-        "before": next(((a, b) for t, a, b in reversed(posts) if t <= hit.t - IN_TIME), None),
-        "full": bool(alive[max(int(np.searchsorted(tr.watch_t, hit.t - IN_TIME, side="right")) - 1, 0)].all()),
+        "on": there.on, "living": there.living, "held": not r.attack_won,
     }  # fmt: skip
+    if clear is not None:
+        out["could"] = presence(r, m, ground, alive, row_at(tr.watch_t, clear), hit.site, hit.t - clear).could
     if router is None or clear is None or hit.t - clear < LEAD:
         return out
     kind = "bait" if pulled is not None and pulled < clear - 3 else "clear"
@@ -360,35 +341,27 @@ def write(path: Path, body: Any) -> int:
 
 
 def gaps(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Per defending team: its clear hits, how often most of the team was there, and what followed.
+    """Per defending team: its clear hits, the players who could still be there when the clues were enough, and those on the site at the hit.
 
-    ``hits`` lists ``[id, map, attack, seconds the clues led by, seconds the team led by or null, held, practice round exists]``.
+    ``hits`` lists ``[id, map, attack, seconds the clues led by, could still be there, on the site, held, practice round exists]``.
     """
     teams: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
-        if r["tell"] is not None and r["hit"] - r["tell"] >= CLEAR and r["before"] and r["before"][1]:
+        if r["tell"] is not None and r["hit"] - r["tell"] >= CLEAR and r["living"]:
             teams[r["defence"]].append(r)
-    out = {}
-    for team, hits in teams.items():
-        there = [r["before"][0] * 2 > r["before"][1] for r in hits]
-        out[team] = {
-            "clear": len(hits), "there": sum(there),
-            "held": [sum(r["held"] for r, x in zip(hits, there, strict=True) if x == side) for side in (True, False)],
-            "hits": [[r["id"], r["map"], r["attack"], round(r["hit"] - r["tell"], 1),
-                      None if r["came"] is None else round(r["hit"] - r["came"], 1), r["held"], "play" in r] for r in hits],
-        }  # fmt: skip
-    return out
+    return {
+        team: {
+            "clear": len(hits), "could": sum(r["could"] for r in hits), "on": sum(r["on"] for r in hits),
+            "hits": [[r["id"], r["map"], r["attack"], round(r["hit"] - r["tell"], 1), r["could"], r["on"], r["held"], "play" in r] for r in hits],
+        }
+        for team, hits in teams.items()
+    }  # fmt: skip
 
 
-def crowd(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """All teams together: rounds held by how many defenders were at the site, all ten players alive."""
-    held: dict[int, list[bool]] = defaultdict(list)
+def everyone(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """All teams together, with the test of the read."""
     clear = [r for r in rows if r["tell"] is not None and r["hit"] - r["tell"] >= CLEAR]
-    for r in clear:
-        if r["full"]:
-            held[min(r["before"][0], 3)].append(r["held"])
     return {"hits": len(rows), "clear": len(clear), "since": rows[0]["date"], "until": rows[-1]["date"],
-            "held": {str(k): [sum(v), len(v)] for k, v in sorted(held.items())},
             "test": json.loads(TEST_FILE.read_text(encoding="utf-8"))}  # fmt: skip
 
 
@@ -418,22 +391,33 @@ def pick(plays: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
     return out
 
 
+def shipped() -> dict[str, str]:
+    """The rounds the app ships now, with the team file each one is in."""
+    return {r["id"]: p.stem for p in sorted((DEMO / "rounds").glob("*.json")) for r in json.loads(p.read_text(encoding="utf-8"))}
+
+
 def demo(attack: str, size: int, defence: str, late: int) -> None:
-    """The excerpt that ships with the app: a varied set of one opponent, and a few late rounds of one defence."""
+    """The excerpt that ships with the app: a varied set of one opponent, and rounds one defence was late in.
+
+    Once chosen, the rounds stay the same: the data licence allows a small excerpt, and every new pick would publish more of it.
+    """
 
     def load(name: str) -> Any:
         return json.loads((FULL / name).read_text(encoding="utf-8"))
 
     teams, all_gaps, all_maps, scouting, read = (load(f"{name}.json") for name in ("teams", "gaps", "maps", "scout", "read"))
     by_name = {t["name"]: t for t in teams}
-    chosen = {r["id"]: r for r in pick(load(f"rounds/{by_name[attack]['file']}.json"), size)}
-    waits = sorted(all_gaps["teams"][defence]["hits"], key=lambda h: -(h[3] if h[4] is None else h[3] - h[4]))
-    for hit in waits:
-        if late and hit[6] and hit[0] not in chosen and hit[3] <= 20:
-            r = next(x for x in load(f"rounds/{by_name[hit[2]]['file']}.json") if x["id"] == hit[0])
-            if full_defence(r):
-                chosen[r["id"]] = r
-                late -= 1
+    kept = shipped()
+    chosen = {r["id"]: r for file in sorted(set(kept.values())) for r in load(f"rounds/{file}.json") if r["id"] in kept}
+    if not chosen:
+        chosen = {r["id"]: r for r in pick(load(f"rounds/{by_name[attack]['file']}.json"), size)}
+        # the fewest on the site first, then the earliest clues
+        for hit in sorted(all_gaps["teams"][defence]["hits"], key=lambda h: (h[5], -h[3])):
+            if late and hit[7] and hit[0] not in chosen and hit[3] <= 20:
+                r = next(x for x in load(f"rounds/{by_name[hit[2]]['file']}.json") if x["id"] == hit[0])
+                if full_defence(r):
+                    chosen[r["id"]] = r
+                    late -= 1
     if DEMO.exists():
         shutil.rmtree(DEMO)
     write(DEMO / "scout.json", scouting)
@@ -443,7 +427,7 @@ def demo(attack: str, size: int, defence: str, late: int) -> None:
     for team, plays in by_team.items():
         write(DEMO / "rounds" / f"{file_name(team)}.json", plays)
     for team, g in all_gaps["teams"].items():
-        g["hits"] = [[*h[:6], h[0] in chosen] for h in g["hits"]] if team == defence else []
+        g["hits"] = [[*h[:7], h[0] in chosen] for h in g["hits"]] if team == defence else []
     write(DEMO / "gaps.json", all_gaps)
     write(DEMO / "teams.json", [team_line(t, p) for t, p in by_team.items()])
     write(DEMO / "maps.json", all_maps)
@@ -485,7 +469,7 @@ def main() -> None:
     for team, plays in by_team.items():
         size += write(FULL / "rounds" / f"{file_name(team)}.json", plays)
     write(FULL / "hits.json", [{k: v for k, v in r.items() if k != "play"} for r in rows])
-    size += write(FULL / "gaps.json", {"all": crowd(rows), "teams": gaps(rows)})
+    size += write(FULL / "gaps.json", {"all": everyone(rows), "teams": gaps(rows)})
     size += write(FULL / "teams.json", [team_line(t, p) for t, p in sorted(by_team.items(), key=lambda x: x[0].lower())])
     total = sum(map(len, by_team.values()))
     print(f"{len(rows)} hits, {total} practice rounds from {len(by_team)} teams, {size / 1e6:.1f} MB, {time.perf_counter() - start:.0f} s")

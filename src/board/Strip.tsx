@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Call } from '../core/call.ts'
-import { spoken } from '../core/call.ts'
+import { lastCall, spoken } from '../core/call.ts'
 import { chances, curve, sitesOf } from '../core/read.ts'
 import type { MapInfo, Model, Round } from '../core/types.ts'
 
@@ -53,11 +53,12 @@ export function Strip({ model, map, round, calls, t, onSeek }: Props) {
   const points = useMemo(() => curve(model, round.map, sitesOf(map), round.play, from, to), [model, map, round, from, to])
   const x = (at: number) => ((at - from) / (to - from)) * W
   const said = calls.filter((c) => c.t <= to)
+  const last = useMemo(() => lastCall(round), [round])
   const flags = stack(
     [
       ...said.slice(-3).map((c) => ({ at: x(c.t), text: spoken(c), className: 'you' })),
       ...(round.tell === null ? [] : [{ at: x(Math.max(round.tell, from)), text: 'the clues were enough', className: 'clue' }]),
-      ...(round.came === null ? [] : [{ at: x(Math.max(round.came, from)), text: `${round.defence} there`, className: 'real' }]),
+      ...(last === null ? [] : [{ at: x(last), text: 'last call in time', className: 'real' }]),
     ],
     W,
   )

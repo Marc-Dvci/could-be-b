@@ -1,29 +1,26 @@
-/** How often a team was at the site when the clues had already given it away. */
+/** Attacks the clues had already given away: who could still have been there, and who was on the site when they arrived. */
 import type { GapRow, Gaps, TeamGap } from './types.ts'
 
-export const share = (t: Pick<TeamGap, 'clear' | 'there'>): number => (t.clear ? t.there / t.clear : 0)
+export interface Average {
+  clear: number
+  /** players for each attack */
+  could: number
+  on: number
+}
 
-/** Teams with enough clear hits to compare, best first. */
-export function ladder(gaps: Gaps, least = 25): { team: string; share: number; clear: number }[] {
+export const average = ({ clear, could, on }: Pick<TeamGap, 'clear' | 'could' | 'on'>): Average => ({ clear, could: clear ? could / clear : 0, on: clear ? on / clear : 0 })
+
+/** Teams with enough clear attacks to compare, the most players on the site first. */
+export function ladder(gaps: Gaps, least = 25): ({ team: string } & Average)[] {
   return Object.entries(gaps.teams)
     .filter(([, t]) => t.clear >= least)
-    .map(([team, t]) => ({ team, share: share(t), clear: t.clear }))
-    .sort((a, b) => b.share - a.share)
+    .map(([team, t]) => ({ team, ...average(t) }))
+    .sort((a, b) => b.on - a.on || a.team.localeCompare(b.team))
 }
 
-export function everyone(gaps: Gaps): { clear: number; there: number } {
-  return Object.values(gaps.teams).reduce((a, t) => ({ clear: a.clear + t.clear, there: a.there + t.there }), { clear: 0, there: 0 })
-}
+export const everyone = (gaps: Gaps): Average =>
+  average(Object.values(gaps.teams).reduce((a, t) => ({ clear: a.clear + t.clear, could: a.could + t.could, on: a.on + t.on }), { clear: 0, could: 0, on: 0 }))
 
-export interface GapLine {
-  row: GapRow
-  /** seconds between the clues being enough and most of the team being there; the whole lead when it never was */
-  late: number
-}
-
-/** The longest waits first: these are the rounds worth practising. */
-export function lines(team: TeamGap): GapLine[] {
-  return team.hits
-    .map((row) => ({ row, late: row[4] === null ? row[3] : Math.max(0, row[3] - row[4]) }))
-    .sort((a, b) => b.late - a.late || b.row[3] - a.row[3])
-}
+/** The attacks from the best guarded to the least: by players on the site, then by those who could still have been there. */
+export const columns = (team: Pick<TeamGap, 'hits'>): GapRow[] =>
+  [...team.hits].sort((a, b) => b[5] - a[5] || b[4] - a[4] || b[3] - a[3] || a[0].localeCompare(b[0]))

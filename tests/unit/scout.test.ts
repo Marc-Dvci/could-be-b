@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { apart, beforeHits, held, inside, fewestSetUps, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
+import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
 import { givenAwayBy } from '../../src/core/set.ts'
 import { clue, flat, gaps, maps, model, round, shipped } from './helpers.ts'
 
@@ -50,8 +50,8 @@ const map: ScoutMap = {
   hits: { A: 3, B: 9 },
   casts: [['B', 'Omen', 'Dark Cover', 'smoke', 'B Main', 10, 20, 5], ['A', 'Sova', 'Recon Bolt', 'scan', 'A Main', 1, 2, 2]],
   defences: 20,
-  sites: { A: [6, 5, 1], B: [15, 4, 3] },
-  placed: [['Cypher', 'Trapwire', 'trap', 'B Site', 5, 6, 7, 12]],
+  sites: { A: 6, B: 15 },
+  placed: [['Cypher', 'Trapwire', 'trap', 'B Site', 5, 6, 7, 12, 'B']],
   operator: [4, [['A Site', 1, 1, 3], ['Mid Top', 2, 2, 1]], []],
 }
 
@@ -68,33 +68,51 @@ describe('what the map shows', () => {
   it('opens on the site they hit most', () => expect(sitesHit(map)).toEqual(['B', 'A']))
 })
 
-describe('the site with the fewest set-ups', () => {
-  it('is the one with a set-up in the fewest rounds, when that is a third of them or less', () => {
-    expect(fewestSetUps(map)).toBe('A')
-    expect(fewestSetUps({ ...map, defences: 18 })).toBe('A')
-    expect(fewestSetUps({ ...map, defences: 17 })).toBeNull()
+describe('set-ups near a site', () => {
+  it('never count more rounds than were played, for a team or for all of them', () => {
+    for (const t of teams) for (const m of Object.values(t.maps)) for (const wired of Object.values(m.sites)) expect(wired).toBeLessThanOrEqual(m.defences)
   })
-  it('is not named on fewer than ten rounds', () => expect(fewestSetUps({ ...map, defences: 9, sites: { A: [0, 1, 0], B: [5, 2, 1] } })).toBeNull())
-  it('is A for SEN Otters on Lotus: set up in 4 of 28 rounds, attacked 7 times and never held, as the texts say', () => {
-    const lotus = all.teams['SEN Otters']!.maps['lotus']!
-    expect([fewestSetUps(lotus), lotus.defences, lotus.sites['A']]).toEqual(['A', 28, [4, 7, 0]])
+  it('add up over the teams to the line of all teams', () => {
+    for (const [key, league] of Object.entries(all.maps)) {
+      const played = teams.flatMap((t) => t.maps[key] ?? [])
+      expect(sum(played.map((m) => m.defences)), key).toBe(league.defences)
+      for (const [site, n] of Object.entries(league.sites)) expect(sum(played.map((m) => m.sites[site]!)), `${key} ${site}`).toBe(n)
+    }
   })
-  it('never counts more rounds held than attacks, nor more set-ups than rounds', () => {
-    for (const t of teams) for (const m of Object.values(t.maps)) for (const [wired, faced, kept] of Object.values(m.sites)) {
-      expect(kept).toBeLessThanOrEqual(faced)
-      expect(wired).toBeLessThanOrEqual(m.defences)
+  it('name a site only within 30 m of its centre, and only one of the map', () => {
+    for (const t of teams) for (const [key, m] of Object.entries(t.maps)) for (const [, , , , x, y, , , near] of m.placed) {
+      const map = maps[key]!
+      if (near) expect(Math.hypot(x - map.sites[near]![0], y - map.sites[near]![1]) / map.metre).toBeLessThan(30.5)
+      else expect(near).toBe('')
     }
   })
 })
 
 describe('what repeats', () => {
-  const { own, operator } = all.repeats
+  const { own, operator, attacks, spots, guarded, kept, won } = all.repeats
   it('is a team’s own trap spot in 40% of the next match’s rounds against 22% for the league’s, as the texts say', () => {
     expect([own.again, own.league].map((v) => Math.round(v * 100))).toEqual([40, 22])
     expect([own.cases, own.teams]).toEqual([475, 53])
     expect(own.gain[1]).toBeGreaterThan(0)
   })
   it('is the player who carries the Operator, in 67% of the rounds with one', () => expect(Math.round(operator.share * 100)).toBe(67))
+  it('is not the site a team attacks: by the same test 39% against 45% for the league’s, as the texts say', () => {
+    expect([attacks.again, attacks.league].map((v) => Math.round(v * 100))).toEqual([39, 45])
+    expect([attacks.cases, attacks.teams]).toEqual([122, 35])
+    expect(attacks.gain[2]).toBeLessThan(0)
+  })
+  it('is not the callout the Operator is held from: 15% against 20%', () => {
+    expect([spots.again, spots.league].map((v) => Math.round(v * 100))).toEqual([15, 20])
+    expect(spots.gain[0]).toBeLessThan(0)
+  })
+  it('is how often a site is set up, and not how often it is held once attacked', () => {
+    expect(guarded.from).toBeGreaterThan(0)
+    expect(kept.from < 0 && kept.to > 0).toBe(true)
+  })
+  it('pays: attackers won 65% of attacks on a site with nothing set up near it, 59% otherwise', () => {
+    expect([won.open, won['set up']].map(([n, of]) => Math.round((100 * n) / of))).toEqual([65, 59])
+    expect(won['same site']).toBeGreaterThan(0)
+  })
 })
 
 describe('the headline', () => {

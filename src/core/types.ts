@@ -62,10 +62,12 @@ export interface Round {
   hit: number
   tell: number | null
   bait: number | null
-  /** since when most of the living defenders were at the site, seen three seconds before the hit; null when they were not there then */
-  came: number | null
-  /** the same, seen at the hit itself */
-  arrived: number | null
+  /** defenders on the site when the attack arrived: within 18 m of its centre, like the attack */
+  on: number
+  /** defenders alive at that moment */
+  living: number
+  /** defenders who could still be there when the clues were enough: on the site, or near enough to run to its centre before the hit */
+  could?: number
   held: boolean
   play: Play
 }
@@ -77,14 +79,14 @@ export interface TeamLine {
   last: string
 }
 
-/** id, map, attack, seconds the clues led by, seconds the team led by (null: not there three seconds before the hit), held, can be played */
-export type GapRow = [string, string, string, number, number | null, boolean, boolean]
+/** id, map, attack, seconds the clues led by, defenders who could still be there then, defenders on the site at the hit, held, can be played */
+export type GapRow = [string, string, string, number, number, number, boolean, boolean]
 
 export interface TeamGap {
   clear: number
-  there: number
-  /** rounds held with most of the team there, and without */
-  held: [number, number]
+  /** over those attacks: defenders who could still be there when the clues were enough, and defenders on the site at the hit */
+  could: number
+  on: number
   hits: GapRow[]
 }
 
@@ -97,15 +99,18 @@ export interface Test {
   /** the opponent's favourite site on the map, from their earlier matches */
   own: number
   usual: number
-  /** living defenders already at the right site */
-  there: number
-  /** the same two shares further ahead of the hit */
-  early: { lead: number; clues: number; there: number }
-  /** for every second before the hit: right site from the clues, living defenders at it */
-  curve: [number, number, number][]
+  /** the same two guesses inside one kind of round: a buy, a half, the score */
+  situations: { name: string; hits: number; own: number; usual: number; gain: [number, number, number] }[]
+  /** for every second before the hit: right site from the clues, living defenders who could still be there, living defenders on it */
+  curve: [number, number, number, number][]
+  /** living defenders on the site when the attack arrived */
+  arrived: number
+  /** five against five, by defenders on the site when the attack arrived (3 stands for three or more): rounds held, rounds played */
+  held: Record<string, [number, number]>
+  heldSince: string
 }
 
 export interface Gaps {
-  all: { hits: number; clear: number; since: string; until: string; held: Record<string, [number, number]>; test: Test }
+  all: { hits: number; clear: number; since: string; until: string; test: Test }
   teams: Record<string, TeamGap>
 }

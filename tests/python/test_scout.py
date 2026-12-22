@@ -9,7 +9,22 @@ from pipeline.clues import alive_by_row
 from pipeline.geometry import Map
 from pipeline.ground import Ground
 from pipeline.read import KINDS, N_FEATURES, Read, Track
-from pipeline.scout import Team, ahead, attack, carried_by, defend, held_from, listed, people, place, set_ups, spread, team_file
+from pipeline.scout import (
+    Team,
+    ahead,
+    attack,
+    carried_by,
+    defend,
+    everybody,
+    held_from,
+    listed,
+    near_site,
+    people,
+    place,
+    set_ups,
+    spread,
+    team_file,
+)
 from tests.python.conftest import make_round
 
 OPERATOR = "operator"
@@ -90,21 +105,35 @@ def test_a_defence_round_counts_each_habit_once(field: Map, ground: Ground):
     assert team.played["Sova"] == 3
 
 
-def test_each_site_counts_rounds_with_a_set_up_near_it_attacks_on_it_and_rounds_won_after_one(field: Map, ground: Ground):
-    hit_b = {a: (5900.0, 0.0) for a in (0, 1, 2)}
+def test_each_site_counts_the_rounds_with_a_set_up_near_it(field: Map, ground: Ground):
     moments = [
         (1.0, "cast", 5, -1, "trapwire"),
         (2.0, "cast", 6, -1, "trapwire"),
         (3.0, "cast", 6, -1, "turret"),
-        (30.0, "cast", 9, -1, "flash"),
+        (4.0, "cast", 7, -1, "turret"),
     ]
-    start = {a: (2000.0, 0.0) for a in (0, 1, 2)} | {5: (0, 0), 6: (300, 0)}
+    r = make_round(moments, {5: (0, 0), 6: (300, 0), 7: (6000, 0)})
     team = Team()
-    for attack_won in (False, True, True):
-        r = make_round(moments, start, {3: hit_b})
-        r.attack_won = attack_won
+    for _ in range(3):
         defend(team, r, field, ground, alive_by_row(r), spread(ground, (0.0, 0.0)))
-    assert (dict(team.wired), dict(team.faced), dict(team.kept)) == ({"A": 3}, {"B": 3}, {"B": 1})
+    assert dict(team.wired) == {"A": 3, "B": 3}
+
+
+@pytest.mark.parametrize(("x", "site"), [(0, "A"), (2900, "A"), (3100, "B"), (6000, "B")])
+def test_a_set_up_belongs_to_the_closest_site_within_thirty_metres(field: Map, ground: Ground, x: int, site: str):
+    assert near_site(field, ground, (float(x), 0.0)) == site
+    alone = Map("field", "Field", field.callouts, field.transform, {"A": field.sites["A"]})
+    assert near_site(alone, ground, (float(x), 0.0)) == ("A" if x <= 3000 else None)
+
+
+def test_all_teams_on_a_map_are_the_sum_of_the_teams(monkeypatch: pytest.MonkeyPatch, field: Map, ground: Ground):
+    monkeypatch.setattr("pipeline.scout.maps", lambda: {"field": field})
+    r = make_round([(1.0, "cast", 5, -1, "trapwire")], {5: (6000, 0)})
+    first, second = Team(), Team()
+    for team, times in ((first, 2), (second, 3)):
+        for _ in range(times):
+            defend(team, r, field, ground, alive_by_row(r), spread(ground, (0.0, 0.0)))
+    assert everybody({"Us": {"field": first}, "Them": {"field": second}}) == {"field": {"defences": 5, "sites": {"A": 0, "B": 5}}}
 
 
 def test_what_happened_in_one_round_only_is_no_habit(field: Map, ground: Ground):
@@ -150,6 +179,7 @@ def test_carriers_come_most_frequent_first_with_their_agents():
 
 def test_a_team_file_adds_its_maps_up(monkeypatch: pytest.MonkeyPatch, field: Map, ground: Ground):
     monkeypatch.setattr("pipeline.scout.maps", lambda: {"field": field, "other": field})
+    monkeypatch.setattr("pipeline.scout.ground_of", lambda _: ground)
     r = make_round([(1.0, "cast", 5, -1, "trapwire"), (30.0, "cast", 6, -1, "flash")], {5: (6000, 0), 6: (3000, 0)})
     r.players[6].weapon = OPERATOR
     first, second = Team(), Team()
@@ -162,4 +192,5 @@ def test_a_team_file_adds_its_maps_up(monkeypatch: pytest.MonkeyPatch, field: Ma
     assert body["defence"]["operator"] == [5, [["p6", 5, ["Sova"]]]]
     assert list(body["maps"]) == ["other", "field"]
     assert body["maps"]["field"]["placed"][0][:4] == ["Sova", "Trapwire", "trap", "B Site"]
-    assert body["maps"]["field"]["placed"][0][6:] == [2, 2]
+    assert body["maps"]["field"]["placed"][0][6:] == [2, 2, "B"]
+    assert body["maps"]["field"]["sites"] == {"A": 0, "B": 2}

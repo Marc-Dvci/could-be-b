@@ -8,8 +8,8 @@ in time. A Python pipeline turns GRID event feeds into rounds; a static React ap
 
 | Path | What |
 |---|---|
-| `pipeline/` | Python 3.12: feed reader (`grid.py`), walkable ground (`ground.py`), clues (`clues.py`), the read (`read.py`), its test (`study.py`), figures (`value.py`), the pack (`pack.py`), what every team repeats (`scout.py`) and whether it comes back (`repeats.py`), the drawn maps (`ink.py`) |
-| `src/core/` | TypeScript, no React and no DOM: the read (`read.ts`), a round at a moment (`round.ts`), calls and verdicts (`call.ts`), a practice set (`set.ts`), results and links (`result.ts`), the coach's view (`team.ts`), the first page's figures (`gap.ts`), an opponent's totals (`scout.ts`), the players a call sends (`rotation.ts`), a call against the real defence (`race.ts`), what the player hears (`hear.ts`), wording (`words.ts`) |
+| `pipeline/` | Python 3.12: feed reader (`grid.py`), walkable ground (`ground.py`), clues (`clues.py`), the read (`read.py`), its test (`study.py`), when a site became clear (`value.py`), who is on a site and who could still get there (`presence.py`), the pack (`pack.py`), what every team repeats (`scout.py`) and whether any of it comes back (`repeats.py`), the drawn maps (`ink.py`) |
+| `src/core/` | TypeScript, no React and no DOM: the read (`read.ts`), a round at a moment (`round.ts`), calls and verdicts (`call.ts`), a practice set (`set.ts`), results and links (`result.ts`), the coach's view (`team.ts`), the first page's figures (`gap.ts`), an opponent's totals (`scout.ts`), the game plan built from them (`plan.ts`), the players a call sends (`rotation.ts`), a call against the real defence (`race.ts`), what the player hears (`hear.ts`), wording (`words.ts`) |
 | `src/sound.ts` | Web Audio: one sound for each kind of clue, near or over the radio |
 | `src/board/`, `src/views/` | The SVG board and the pages |
 | `tests/unit/` | vitest; `tests/browser/` Playwright with axe; `tests/python/` pytest on hand-made rounds |
@@ -28,6 +28,9 @@ pytest && ruff check pipeline tests/python && ruff format --check pipeline tests
 ## Rules
 
 - A clue is something a living defender could notice. `pipeline/clues.py` is the only place that decides it.
+- On the site means within 18 m of its centre, the circle that also says when an attack has arrived. Could still get there means on the site already, or
+  near enough to run to its centre in the time left. `pipeline/presence.py` is the only place that decides both.
+- The game plan uses only what came back in the next match (`pipeline/repeats.py`): set-ups, how often a site is set up, the Operator's carrier.
 - Attackers stay hidden until the round is over. Nothing on the live screen may tell the player more than the clues do: a teammate is
   drawn where a clue last placed them, never on the move.
 - An ability is placed where it was cast from. The feed does not say where it landed, and no text may suggest it does.

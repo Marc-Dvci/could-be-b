@@ -7,16 +7,14 @@ import { KIND_NAMES } from './words.ts'
 export type Carrier = [string, number, string[]]
 /** site hit, agent, ability, kind, cast from, x, y, attacks it was noticed in */
 export type CastRow = [Site, string, string, string, string, number, number, number]
-/** agent, ability, kind, cast from, x, y, rounds, rounds on defence with that agent */
-export type PlacedRow = [string, string, string, string, number, number, number, number]
+/** agent, ability, kind, cast from, x, y, rounds, rounds on defence with that agent, the site it is near (within 30 m) or "" */
+export type PlacedRow = [string, string, string, string, number, number, number, number, Site]
 /** callout, x, y, rounds */
 export type Spot = [string, number, number, number]
 /** in front of the site, of all */
 export type Share = [number, number]
-/** defence rounds with a set-up nearest to a site, attacks on it, attacks after which they won the round */
-export type Door = [number, number, number]
 
-/** One group of cases of pipeline/repeats.py: how often a set-up came back in the next match, and how often the league's usual spot was used there. */
+/** One group of cases of pipeline/repeats.py: how often a team's own choice came back in the next match, and how often the league's usual one was made there. */
 export interface Repeat {
   cases: number
   teams: number
@@ -27,11 +25,27 @@ export interface Repeat {
   gain: [number, number, number]
 }
 
+/** Whether a team's share stays above or below the league's from January to April and from May on: a correlation with its 95% interval. */
+export interface Lasting {
+  pairs: number
+  teams: number
+  r: number
+  from: number
+  to: number
+}
+
+/** All teams on one map: rounds on defence, and those with a set-up near each site. */
+export interface League {
+  defences: number
+  sites: Record<Site, number>
+}
+
 export interface ScoutMap {
   hits: Record<Site, number>
   casts: CastRow[]
   defences: number
-  sites: Record<Site, Door>
+  /** defence rounds with a set-up near each site */
+  sites: Record<Site, number>
   placed: PlacedRow[]
   /** rounds with an Operator, then where it was held in the first twenty seconds and in the next twenty */
   operator: [number, Spot[], Spot[]]
@@ -49,8 +63,19 @@ export interface Scouting {
   until: string
   /** all teams together */
   ahead: [Share, Share]
-  /** `own` holds the cases in which a team's spot is not the league's */
-  repeats: { all: Repeat; own: Repeat; operator: { matches: number; teams: number; share: number; from: number; to: number } }
+  maps: Record<string, League>
+  /** `own`, `attacks` and `spots` (of the Operator) hold the cases in which a team's choice is not the league's */
+  repeats: {
+    all: Repeat
+    own: Repeat
+    attacks: Repeat
+    spots: Repeat
+    operator: { matches: number; teams: number; share: number; from: number; to: number }
+    guarded: Lasting
+    kept: Lasting
+    /** rounds the attackers won, of all, by whether the site they hit had a set-up near it */
+    won: { open: Share; 'set up': Share; 'same site': number }
+  }
   teams: Record<string, ScoutTeam>
 }
 
@@ -88,13 +113,6 @@ export function held(map: ScoutMap, stretch: 0 | 1): Spotted[] {
 }
 
 const FEW = 10
-
-/** The site with a set-up in the smallest share of rounds, when that is a third of them or less. */
-export function fewestSetUps({ sites, defences }: ScoutMap): Site | null {
-  if (defences < FEW) return null
-  const [site, [wired]] = Object.entries(sites).sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0]))[0]!
-  return wired * 3 <= defences ? site : null
-}
 
 /** What gave a team away most: the first, or the first two when they tie. Empty with too few attacks to say. */
 export function loudest({ attack: { clear, ways } }: ScoutTeam): string[] {

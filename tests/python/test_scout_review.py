@@ -101,7 +101,10 @@ def test_defence_totals_and_map_files_match_round_by_round_count(specs, field, g
             want["held"][0] += 1
             want["held"][1] += int(not dead)
 
-    with patch("pipeline.scout.maps", return_value={"field": field, "other": field}):
+    with (
+        patch("pipeline.scout.maps", return_value={"field": field, "other": field}),
+        patch("pipeline.scout.ground_of", return_value=ground),
+    ):
         body = team_file("Them", teams)
 
     assert body["defence"]["rounds"] == len(specs)

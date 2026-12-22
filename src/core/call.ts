@@ -34,6 +34,15 @@ export const spoken = (call: Pick<Call, 'site' | 'sure'>): string => `${call.sur
 /** Times are compared as they are shown, to the tenth of a second. */
 const tenths = (v: number): number => Math.round(v * 10)
 
+/** Whether a right call at this time leaves enough seconds for the players it sends. */
+const inTime = (round: Round, at: number): boolean => tenths(round.hit - at) >= tenths(needed(rotation(round, at)))
+
+/** The last moment, to the tenth of a second, at which a right call would still have been in time. Null when it never was. */
+export function lastCall(round: Round): number | null {
+  for (let at = tenths(round.hit); at >= tenths(round.play.from); at--) if (inTime(round, at / 10)) return at / 10
+  return null
+}
+
 export function judge(round: Round, calls: Call[]): Outcome {
   const heard = calls.filter((c) => c.t <= round.hit)
   const last = heard.at(-1) ?? null
@@ -43,8 +52,7 @@ export function judge(round: Round, calls: Call[]): Outcome {
   let i = heard.length - 1
   while (i > 0 && heard[i - 1]!.site === round.site) i--
   const bought = round.hit - heard[i]!.t
-  const need = needed(rotation(round, heard[i]!.t))
-  return { verdict: tenths(bought) >= tenths(need) ? 'in time' : 'late', last, bought, pulled }
+  return { verdict: inTime(round, heard[i]!.t) ? 'in time' : 'late', last, bought, pulled }
 }
 
 /** A right call made more than a second before the clues were enough. */

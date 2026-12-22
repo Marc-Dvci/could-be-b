@@ -23,7 +23,7 @@ function run(play: Play, slot: number, at: number): Runner | null {
   return { slot, seconds: Math.round(seconds * 10) / 10, way: [here, ...(b && k > 0.5 ? b[2] : a[2])] }
 }
 
-/** More than half of the living, the count that also decides when the real defence was there. */
+/** More than half of the living. */
 const most = (living: number): number => Math.floor(living / 2) + 1
 
 /**

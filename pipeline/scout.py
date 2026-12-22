@@ -25,8 +25,8 @@ from scipy import ndimage
 from scipy.sparse.csgraph import dijkstra
 
 from .abilities import ability_type
-from .clues import ATTACKERS, DEFENDERS, alive_by_row, all_clues, find_hit, map_of
-from .geometry import Map, Point, maps
+from .clues import ATTACKERS, DEFENDERS, EARSHOT, alive_by_row, all_clues, find_hit, map_of
+from .geometry import METRE, Map, Point, maps
 from .grid import CACHE, NO_POSITION, Round, index, short_name
 from .ground import GROUND, Ground, ground_of
 from .pack import CLEAR, DEMO, FULL, ability_name, agent_name, file_name, units, write
@@ -68,6 +68,13 @@ def set_ups(r: Round) -> list[tuple[int, str, Point]]:
         for row, m in enumerate(r.moments)
         if m.kind == "cast" and m.actor in DEFENDERS and m.what in PLACED and m.t < SET_UP and r.positions[row, m.actor, 0] != NO_POSITION
     ]
+
+
+def near_site(m: Map, ground: Ground, at: Point) -> str | None:
+    """The site a set-up belongs to: the closest one on foot, when its centre is within 30 m, as far as a player hears."""
+    site = min(m.sites, key=lambda s: ground.walk(at, s))
+    far = float(np.hypot(at[0] - m.sites[site][0], at[1] - m.sites[site][1])) / METRE
+    return site if far <= EARSHOT else None
 
 
 def held_from(r: Round, m: Map, alive: np.ndarray, slot: int, start: int, end: int) -> Point | None:
@@ -151,9 +158,7 @@ class Team:
     held_rounds: int = 0
     spots: list[dict[str, Habit]] = field(default_factory=lambda: [defaultdict(Habit) for _ in WINDOWS])
     in_front: list[list[int]] = field(default_factory=lambda: [[0, 0] for _ in WINDOWS])
-    wired: Counter[str] = field(default_factory=Counter)  # defence rounds with a set-up nearest to each site
-    faced: Counter[str] = field(default_factory=Counter)  # attacks on each site they defended
-    kept: Counter[str] = field(default_factory=Counter)  # and the rounds they won after one
+    wired: Counter[str] = field(default_factory=Counter)  # defence rounds with a set-up near each site
 
 
 def note(into: dict[Any, Habit], found: Iterable[tuple[Any, Point]]) -> None:
@@ -191,11 +196,7 @@ def defend(team: Team, r: Round, m: Map, ground: Ground, alive: np.ndarray, far:
     team.played.update({agent_name(r.players[i].agent) for i in DEFENDERS})
     set_up = set_ups(r)
     note(team.placed, (((agent_name(r.players[who].agent), what, place(m, at)), at) for who, what, at in set_up))
-    team.wired.update({min(m.sites, key=lambda s: ground.walk(at, s)) for _, _, at in set_up})
-    hit = find_hit(r, m, alive)
-    if hit is not None and hit.t >= 15:
-        team.faced[hit.site] += 1
-        team.kept[hit.site] += not r.attack_won
+    team.wired.update({s for _, _, at in set_up if (s := near_site(m, ground, at)) is not None})
     on = [i for i in DEFENDERS if r.players[i].weapon == "operator"]
     team.held_rounds += bool(on)
     team.held.update((r.players[i].name, agent_name(r.players[i].agent)) for i in on)
@@ -266,9 +267,10 @@ def team_file(name: str, by_map: dict[str, Team]) -> dict[str, Any]:
                     for (site, agent, what, where), h in listed(t.casts)
                 ],
                 "defences": t.defences,
-                "sites": {s: [t.wired[s], t.faced[s], t.kept[s]] for s in sorted(maps()[k].sites)},
+                "sites": {s: t.wired[s] for s in sorted(maps()[k].sites)},
                 "placed": [
-                    [agent, ability_name(what), ability_type(what), where, *units(maps()[k], middle(h.at)), h.rounds, t.played[agent]]
+                    [agent, ability_name(what), ability_type(what), where, *units(maps()[k], middle(h.at)), h.rounds, t.played[agent],
+                     near_site(maps()[k], ground_of(k), middle(h.at)) or ""]
                     for (agent, what, where), h in listed(t.placed)
                 ],
                 "operator": [t.held_rounds, *([[where, *units(maps()[k], middle(h.at)), h.rounds] for where, h in
@@ -277,6 +279,18 @@ def team_file(name: str, by_map: dict[str, Team]) -> dict[str, Any]:
             for k, t in zip(order, teams, strict=True)
         },
     }  # fmt: skip
+
+
+def everybody(by_team: dict[str, dict[str, Team]]) -> dict[str, dict[str, Any]]:
+    """All teams together on each map: the rounds on defence, and those with a set-up near each site."""
+    out: dict[str, dict[str, Any]] = {}
+    for by_map in by_team.values():
+        for key, t in by_map.items():
+            line = out.setdefault(key, {"defences": 0, "sites": dict.fromkeys(sorted(maps()[key].sites), 0)})
+            line["defences"] += t.defences
+            for site, n in t.wired.items():
+                line["sites"][site] += n
+    return dict(sorted(out.items()))
 
 
 def main() -> None:
@@ -302,7 +316,7 @@ def main() -> None:
     teams = {t: team_file(t, m) for t, m in sorted(by_team.items(), key=lambda x: x[0].lower())}
     everyone = [[sum(t["defence"]["ahead"][w][i] for t in teams.values()) for i in (0, 1)] for w in range(len(WINDOWS))]
     repeats = json.loads(REPEATS_FILE.read_text(encoding="utf-8"))
-    body = {"since": min(dates), "until": max(dates), "ahead": everyone, "repeats": repeats, "teams": teams}
+    body = {"since": min(dates), "until": max(dates), "ahead": everyone, "maps": everybody(by_team), "repeats": repeats, "teams": teams}
     size = write(FULL / "scout.json", body)
     write(DEMO / "scout.json", body)
     hits, clear = (sum(t["attack"][k] for t in teams.values()) for k in ("hits", "clear"))

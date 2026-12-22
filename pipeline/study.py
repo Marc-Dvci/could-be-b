@@ -15,14 +15,30 @@ from typing import Any
 
 import numpy as np
 
-from .clues import DEFENDERS, alive_by_row, all_clues, find_hit, map_of
-from .grid import CACHE, NO_POSITION, ROOT, index
-from .ground import GROUND, ground_of
+from .clues import Hit, alive_by_row, all_clues, find_hit, map_of
+from .geometry import Map
+from .grid import CACHE, ROOT, Round, index
+from .ground import GROUND, Ground, ground_of
+from .presence import Presence, presence, row_at
 from .read import N_FEATURES, Read, Track, fit, track
 
 SPLIT = "2026-05"
 LEADS = (15, 10, 7, 5, 3)
+COUNTED = range(15, -1, -1)  # every second before the hit at which the defenders are counted
+RECENT = 6.0  # seconds: an older sighting says nothing about where a defender is
 HITS = ROOT / ".cache" / "hits.pkl.gz"
+
+
+def defenders(r: Round, m: Map, g: Ground, alive: np.ndarray, times: np.ndarray, hit: Hit) -> dict[int, Presence]:
+    """The defenders at every counted second, where a recent sighting says where they were."""
+    out = {}
+    for lead in COUNTED:
+        row = row_at(times, hit.t - lead) if lead else hit.row
+        if 0 <= hit.t - lead - times[row] <= RECENT:
+            here = presence(r, m, g, alive, row, hit.site, lead)
+            if here.living:
+                out[lead] = here
+    return out
 
 
 def study_series(args: tuple[str, float]) -> list[dict[str, Any]]:
@@ -44,25 +60,9 @@ def study_series(args: tuple[str, float]) -> list[dict[str, Any]]:
         g = ground_of(r.map)
         found = all_clues(r, m, alive, earshot)
         tr = track(r, m, g, alive, found)
-        share = {}
-        for k in LEADS:
-            i = int(np.searchsorted(tr.watch_t, hit.t - k, side="right")) - 1
-            if i >= 0 and hit.t - k - tr.watch_t[i] <= 6:
-                here = [d for d in DEFENDERS if alive[i, d] and r.positions[i, d, 0] != NO_POSITION]
-                if here:
-                    on = sum(
-                        min(tr.sites, key=lambda s: g.walk((float(r.positions[i, d, 0]), float(r.positions[i, d, 1])), s)) == hit.site
-                        for d in here
-                    )  # noqa: B023
-                    share[k] = (on, len(here))
-        posts = np.zeros((len(r.moments), len(tr.sites)), dtype=np.int8)
-        for i in range(len(r.moments)):
-            for d in DEFENDERS:
-                if alive[i, d] and r.positions[i, d, 0] != NO_POSITION:
-                    walks = [g.walk((float(r.positions[i, d, 0]), float(r.positions[i, d, 1])), s) for s in tr.sites]
-                    posts[i, int(np.argmin(walks))] += 1
-        out.append({"posts": posts, "alive": np.stack([alive[:, :5].sum(1), alive[:, 5:].sum(1)], 1).astype(np.int8), "key": r.key, "series": r.series, "date": r.date, "track": tr, "hit": hit.t, "site": hit.site, "share": share,
-                    "defence": r.defence, "attack": r.attack, "held": not r.attack_won, "clues": len(found)})  # fmt: skip
+        out.append({"key": r.key, "series": r.series, "date": r.date, "round": r.number, "score": r.score, "money": sum(p.loadout for p in r.players[:5]),
+                    "track": tr, "hit": hit.t, "site": hit.site, "defenders": defenders(r, m, g, alive, tr.watch_t, hit),
+                    "full": bool(alive[hit.row].all()), "defence": r.defence, "attack": r.attack, "held": not r.attack_won, "clues": len(found)})  # fmt: skip
     return out
 
 
@@ -102,9 +102,9 @@ def table(rows: list[dict[str, Any]], read: Read | BlackBox, usual: dict[str, st
         q = [(read.chances(r["track"], r["hit"] - k), r) for r in rows if r["hit"] - k > 5]
         right = [r["track"].sites[int(c.argmax())] == r["site"] for c, r in q]
         loss = [-np.log(max(c[r["track"].sites.index(r["site"])], 1e-9)) for c, r in q]
-        share = [r["share"][k] for _, r in q if k in r["share"]]
+        seen = [r["defenders"][k] for _, r in q if k in r["defenders"]]
         out[k] = {"n": len(q), "read": float(np.mean(right)), "usual": float(np.mean([usual.get(r["track"].map) == r["site"] for _, r in q])),
-                  "defenders": float(np.mean([a / b for a, b in share])), "log loss": float(np.mean(loss))}  # fmt: skip
+                  "could": float(np.mean([p.could / p.living for p in seen])), "on": float(np.mean([p.on / p.living for p in seen])), "log loss": float(np.mean(loss))}  # fmt: skip
     return out
 
 
@@ -187,7 +187,7 @@ def usual_sites(rows: list[dict[str, Any]]) -> dict[str, str]:
 
 def show(name: str, t: dict[int, dict[str, float]]) -> None:
     print(name)
-    for row in ("n", "read", "usual", "defenders", "log loss"):
+    for row in ("n", "read", "usual", "could", "on", "log loss"):
         print(f"  {row:10s}" + "".join(f"{t[k][row]:>9.0f}" if row == "n" else f"{t[k][row]:9.3f}" for k in t))
 
 
