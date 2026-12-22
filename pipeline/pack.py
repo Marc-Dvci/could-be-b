@@ -40,6 +40,7 @@ CROWD = 3  # defenders at the site: rounds with three or more were held most oft
 LEAD = 5.0  # a practice round is clear at least this long before the hit
 LONGEST = 38.0  # seconds: no practice round runs longer
 CLEAR = 7.0  # the head start used for team figures
+IN_TIME = 3.0  # seconds before the hit at which a team is counted as there or not
 SCALE = 1000  # the minimap is 1000 units wide
 
 SPECIAL = {"frag-ment": "FRAG/ment", "flash-drive": "FLASH/drive", "zero-point": "ZERO/point", "null-cmd": "NULL/cmd", "m-pulse": "M-pulse",
@@ -180,11 +181,11 @@ def seat(r: Round, m: Map, ground: Ground, alive: np.ndarray, at: float, hit: fl
     return Seat(you, you in home, defenders_needed, round(need, 1), last)
 
 
-def arrival(posts: list[tuple[float, int, int]], hit: float) -> float | None:
-    """When more than half of the living defenders were at the site to stay, by the time of the hit."""
+def arrival(posts: list[tuple[float, int, int]], by: float) -> float | None:
+    """Since when more than half of the living defenders had been at the site, or ``None`` if they were not there at that time."""
     since = None
     for t, there, living in posts:
-        if t > hit:
+        if t > by:
             break
         if living and there * 2 > living:
             since = t if since is None else since
@@ -208,14 +209,14 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
         here = [d for d in DEFENDERS if alive[row, d] and r.positions[row, d, 0] != NO_POSITION]
         near = [min(m.sites, key=lambda s: ground.walk((float(r.positions[row, d, 0]), float(r.positions[row, d, 1])), s)) for d in here]  # noqa: B023
         posts.append((moment.t, near.count(hit.site), len(here)))
-    came = arrival(posts, hit.t)
+    came = arrival(posts, hit.t - IN_TIME)
     out: dict[str, Any] = {
         "id": hashlib.sha1(r.key.encode()).hexdigest()[:8], "map": r.map, "date": r.date[:10], "attack": short_name(r.attack),
         "defence": short_name(r.defence), "round": r.number, "score": [r.score[1], r.score[0]], "site": hit.site, "hit": round(hit.t, 1),
         "tell": None if clear is None else round(clear, 1), "bait": None if pulled is None else round(pulled, 1),
         "came": None if came is None else round(came, 1), "held": not r.attack_won,
-        "before": next(((a, b) for t, a, b in reversed(posts) if t <= hit.t - 3), None),
-        "full": bool(alive[max(int(np.searchsorted(tr.watch_t, hit.t - 3, side="right")) - 1, 0)].all()),
+        "before": next(((a, b) for t, a, b in reversed(posts) if t <= hit.t - IN_TIME), None),
+        "full": bool(alive[max(int(np.searchsorted(tr.watch_t, hit.t - IN_TIME, side="right")) - 1, 0)].all()),
     }  # fmt: skip
     if router is None or clear is None or hit.t - clear < LEAD:
         return out
@@ -399,7 +400,7 @@ def demo(attack: str, size: int, defence: str, late: int) -> None:
     def load(name: str) -> Any:
         return json.loads((FULL / name).read_text(encoding="utf-8"))
 
-    teams, all_gaps, all_maps = load("teams.json"), load("gaps.json"), load("maps.json")
+    teams, all_gaps = load("teams.json"), load("gaps.json")
     by_name = {t["name"]: t for t in teams}
     chosen = {r["id"]: r for r in pick(load(f"rounds/{by_name[attack]['file']}.json"), size)}
     waits = sorted(all_gaps["teams"][defence]["hits"], key=lambda h: -(h[3] if h[4] is None else h[3] - h[4]))
@@ -411,6 +412,7 @@ def demo(attack: str, size: int, defence: str, late: int) -> None:
                 late -= 1
     if DEMO.exists():
         shutil.rmtree(DEMO)
+    write(DEMO / "scout.json", load("scout.json"))
     by_team: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in sorted(chosen.values(), key=lambda r: (r["date"], r["id"])):
         by_team[r["attack"]].append(r)
@@ -420,8 +422,7 @@ def demo(attack: str, size: int, defence: str, late: int) -> None:
         g["hits"] = [[*h[:6], h[0] in chosen] for h in g["hits"]] if team == defence else []
     write(DEMO / "gaps.json", all_gaps)
     write(DEMO / "teams.json", [team_line(t, p) for t, p in by_team.items()])
-    used = {r["map"] for r in chosen.values()} | {h[1] for h in all_gaps["teams"][defence]["hits"]}
-    write(DEMO / "maps.json", {k: v for k, v in all_maps.items() if k in used})
+    write(DEMO / "maps.json", load("maps.json"))
     write(DEMO / "read.json", load("read.json"))
     print(f"excerpt: {len(chosen)} rounds, {sum(p.stat().st_size for p in DEMO.rglob('*.json')) / 1e3:.0f} KB")
 

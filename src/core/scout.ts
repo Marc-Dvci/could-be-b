@@ -1,47 +1,94 @@
-/** What a coach reads before the set: how these rounds gave the site away, the utility behind it and the Operator. */
-import { median } from './result.ts'
+/** What a coach reads about an opponent: totals over all its rounds, counted by pipeline/scout.py. */
 import { givenAwayBy } from './set.ts'
-import type { ClueRow, MapInfo, Model, Round } from './types.ts'
+import type { ClueRow, MapInfo, Model, Round, Site } from './types.ts'
+import { KIND_NAMES } from './words.ts'
 
-const NOT_UTILITY = ['steps', 'fight', 'lost', 'won']
+/** player, rounds, the agents they carried it on */
+export type Carrier = [string, number, string[]]
+/** site hit, agent, ability, kind, cast from, x, y, attacks it was noticed in */
+export type CastRow = [Site, string, string, string, string, number, number, number]
+/** agent, ability, kind, cast from, x, y, rounds, rounds on defence with that agent */
+export type PlacedRow = [string, string, string, string, number, number, number, number]
+/** callout, x, y, rounds */
+export type Spot = [string, number, number, number]
+/** in front of the site, of all */
+export type Share = [number, number]
 
-export interface GiveAway {
+export interface ScoutMap {
+  hits: Record<Site, number>
+  casts: CastRow[]
+  defences: number
+  placed: PlacedRow[]
+  /** rounds with an Operator, then where it was held in the first twenty seconds and in the next twenty */
+  operator: [number, Spot[], Spot[]]
+}
+
+export interface ScoutTeam {
+  file: string
+  attack: { rounds: number; hits: number; clear: number; ways: [string, number, number][]; operator: [number, Carrier[]] }
+  defence: { rounds: number; operator: [number, Carrier[]]; ahead: [Share, Share] }
+  maps: Record<string, ScoutMap>
+}
+
+export interface Scouting {
+  since: string
+  until: string
+  /** all teams together */
+  ahead: [Share, Share]
+  teams: Record<string, ScoutTeam>
+}
+
+/** One mark on the scouting map, with the rounds behind it. */
+export interface Spotted {
+  key: string
   kind: string
-  rounds: Round[]
-  /** median seconds between the moment the clues were enough and the hit */
-  lead: number
+  what: string
+  from: string
+  at: [number, number]
+  n: number
+  of: number
 }
 
-/** The clue that carried each round, the most frequent first. */
-export function giveAways(model: Model, maps: Record<string, MapInfo>, rounds: Round[]): GiveAway[] {
-  const by = new Map<string, Round[]>()
-  for (const r of rounds) {
-    const kind = givenAwayBy(model, maps[r.map]!, r)
-    by.set(kind, [...(by.get(kind) ?? []), r])
-  }
-  return [...by]
-    .map(([kind, all]) => ({ kind, rounds: all, lead: median(all.map((r) => r.hit - (r.tell ?? r.hit)))! }))
-    .sort((a, b) => b.rounds.length - a.rounds.length || b.lead - a.lead || a.kind.localeCompare(b.kind))
+const MOST = 14
+
+/** Utility a defence noticed before the attacks on one site, the most frequent first. */
+export const beforeHits = (map: ScoutMap, site: Site): Spotted[] =>
+  map.casts
+    .filter((c) => c[0] === site)
+    .slice(0, MOST)
+    .map(([, agent, ability, kind, from, x, y, n]) => ({ key: `${agent} ${ability} ${from}`, kind, what: `${agent} ${ability}`, from, at: [x, y], n, of: map.hits[site] ?? 0 }))
+
+/** Utility in place by the twentieth second, counted over the rounds in which its agent played. */
+export const setUps = (map: ScoutMap): Spotted[] =>
+  map.placed
+    .slice(0, MOST)
+    .map(([agent, ability, kind, from, x, y, n, of]) => ({ key: `${agent} ${ability} ${from}`, kind, what: `${agent} ${ability}`, from, at: [x, y], n, of }))
+
+/** Where the Operator was held on defence in one stretch of the round. */
+export function held(map: ScoutMap, stretch: 0 | 1): Spotted[] {
+  const spots = map.operator[stretch === 0 ? 1 : 2]
+  const of = spots.reduce((sum, s) => sum + s[3], 0)
+  return spots.map(([from, x, y, n]) => ({ key: from, kind: 'operator', what: 'Operator', from, at: [x, y], n, of }))
 }
 
-export interface Cast {
-  round: Round
-  clue: ClueRow
-  kind: string
-  /** seconds before the hit */
-  before: number
+const FEW = 10
+
+/** The clues that gave a team away most: the first, or the first two when they tie. Empty with too few attacks to say. */
+export function loudest({ attack: { clear, ways } }: ScoutTeam): string[] {
+  if (clear < FEW) return []
+  const top = ways.filter(([kind, n]) => kind !== 'silence' && n === Math.max(...ways.filter((w) => w[0] !== 'silence').map((w) => w[1])))
+  return top.length > 2 ? [] : top.map(([kind]) => KIND_NAMES[kind] ?? kind)
 }
 
-/** Every ability of the attack that the defence could notice, the earliest first. */
-export const casts = (model: Model, rounds: Round[]): Cast[] =>
-  rounds
-    .flatMap((round) => round.play.clues.map((clue) => ({ round, clue, kind: model.kinds[clue[1]]!, before: round.hit - clue[0] })))
-    .filter((c) => !NOT_UTILITY.includes(c.kind))
-    .sort((a, b) => b.before - a.before)
+/** The sites of a map that were hit, the most often hit first. */
+export const sitesHit = (map: ScoutMap): Site[] => Object.keys(map.hits).sort((a, b) => map.hits[b]! - map.hits[a]! || a.localeCompare(b))
 
-/** Rounds in which an attacker carried an Operator, and the agents who did. */
-export const operators = (rounds: Round[]): { round: Round; on: string[] }[] =>
-  rounds.filter((r) => r.play.operator.length).map((round) => ({ round, on: round.play.operator.map((slot) => round.play.agents[slot]!) }))
+/** The kinds of clue that rounds in the pack can practise. */
+export const practisable = (model: Model, maps: Record<string, MapInfo>, rounds: Round[]): Set<string> => new Set(rounds.map((r) => givenAwayBy(model, maps[r.map]!, r)))
+
+/** A round of the pack in which the marked ability was noticed before a hit on that site. */
+export const roundWith = (rounds: Round[], map: string, site: Site, { what, from }: Pick<Spotted, 'what' | 'from'>): Round | undefined =>
+  rounds.find((r) => r.map === map && r.site === site && r.play.clues.some((c: ClueRow) => c[7] === from && `${r.play.agents[c[3]]} ${c[2]}` === what))
 
 /** Moves marks that overlap just far enough apart to be read and chosen. */
 export function apart(points: [number, number][], gap: number): [number, number][] {

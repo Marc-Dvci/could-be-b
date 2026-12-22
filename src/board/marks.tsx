@@ -13,6 +13,8 @@ const P: Record<string, { d: string; colour: string; dots?: boolean }> = {
   steps: { d: 'M-14 10-8 4M-10 14-4 8M-1-1 5-7M3 3 9-3M11-12 16-17M15-8 20-13', colour: 'var(--ink)' },
   fight: { d: 'M-12-12 12 12M12-12-12 12', colour: 'var(--ink)' },
   lost: { d: 'M-12-12 12 12M12-12-12 12', colour: 'var(--them)' },
+  operator: { d: 'M-18 4H10L18-1M10 4 6-2H-8M-4 4V10M2 4 4 11M-10-6H2', colour: 'var(--us)' },
+  silence: { d: 'M-13 0h.1M0 0h.1M13 0h.1', colour: 'var(--ink)' },
   won: { d: 'M-13 1-4 11 14-11', colour: 'var(--us)' },
 }
 

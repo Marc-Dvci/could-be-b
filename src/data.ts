@@ -1,3 +1,4 @@
+import type { Scouting } from './core/scout.ts'
 import type { Gaps, MapInfo, Model, Round, TeamLine } from './core/types.ts'
 
 export interface Pack {
@@ -28,4 +29,12 @@ export function loadRounds(team: TeamLine): Promise<Round[]> {
   let file = files.get(team.file)
   if (!file) files.set(team.file, (file = get<Round[]>(`rounds/${team.file}.json`)))
   return file
+}
+
+let scouting: Promise<Scouting> | null = null
+
+/** Totals for every team, read only when the Scout page opens. */
+export function loadScouting(): Promise<Scouting> {
+  scouting ??= get<Scouting>('scout.json')
+  return scouting
 }

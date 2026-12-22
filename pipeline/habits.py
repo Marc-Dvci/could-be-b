@@ -18,6 +18,7 @@ from .study import HITS, SPLIT, usual_sites
 from .value import SURE
 
 LEAD = 7
+EARLY = 15
 MEMORY = 240  # days of an opponent's earlier matches
 PULLS = (0, 5, 10, 20, 40)  # how many league rounds the opponent's own are blended with
 TEST_FILE = Path(__file__).parent / "data" / "test.json"
@@ -83,6 +84,13 @@ def noticed(r: dict[str, Any], kind: int) -> bool:
     return bool(now.any() and (t.near[now].argmax(axis=1) == t.sites.index(r["site"])).any())
 
 
+def known(rows: list[dict[str, Any]], read: Read, lead: int) -> dict[str, float]:
+    """How often the clues had the site at one lead, and the share of living defenders who were there."""
+    right = [r["track"].sites[int(read.chances(r["track"], r["hit"] - lead).argmax())] == r["site"] for r in rows if r["hit"] - lead > 5]
+    there = [r["share"][lead][0] / r["share"][lead][1] for r in rows if r["hit"] - lead > 5 and lead in r["share"]]
+    return {"lead": lead, "clues": round(float(np.mean(right)), 4), "there": round(float(np.mean(there)), 4)}
+
+
 def main() -> None:
     with gzip.open(HITS, "rb") as f:
         rows: list[dict[str, Any]] = pickle.load(f)
@@ -112,7 +120,7 @@ def main() -> None:
         if value.mean() >= 0.05:
             print(f"  attacks with this clue: {kind:14s}{carries(year, value)[0]:+.2f}   in {value.mean():.0%} of attacks")
     body = {"hits": len(later), "lead": LEAD, "clues": round(float(clues.mean()), 4), "own": round(float(own.mean()), 4),
-            "usual": round(float(plain.mean()), 4), "there": round(float(there), 4)}  # fmt: skip
+            "usual": round(float(plain.mean()), 4), "there": round(float(there), 4), "early": known(later, read, EARLY)}  # fmt: skip
     TEST_FILE.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
