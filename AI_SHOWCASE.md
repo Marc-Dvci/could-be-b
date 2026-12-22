@@ -55,7 +55,7 @@ Three briefs also asked Junie to plant bugs and confirm that a test turned red. 
 
 In the pipeline, five properties failed because the brief and [the method](docs/METHOD.md) defined things slightly differently, such as "from
 ten seconds" against "after ten seconds". I aligned the tests with the method. Junie also asked what happens when a defender's position is
-unknown. I measured it: 0.08% of the sampled moments, and none of the 4,553 at the moment of the hit, so the published figures stand.
+unknown. I measured it: 0.08% of the sampled moments, and none of the test attacks at the moment of the hit, so the published figures stand.
 
 ## A feature from one page of rules
 
@@ -67,7 +67,7 @@ properties. It is the module the app ships.
 ## PyCharm, then Junie
 
 PyCharm reported 17 names in the pipeline that hid another name or broke Python's naming rules. Junie renamed them and changed no
-calculation. I ran the inspections again: 17 before, none after, and the same 73.1% from the same 4,553 attacks. PyCharm run this way does not
+calculation. I ran the inspections again: 17 before, none after, and the same accuracy on the same attacks. PyCharm run this way does not
 see the project's interpreter, so I left its import findings aside.
 
 ## What worked

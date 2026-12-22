@@ -4,9 +4,9 @@
 
 [![The reveal after a round: three clues gave C away 15.5 seconds before the hit](docs/reveal.png)](docs/reveal.png)
 
-"Could be B" is what a team says on comms when it is not sure. I took 4,553 attacks from professional matches and kept only what a living
+"Could be B" is what a team says on comms when it is not sure. I took 4,417 attacks from professional matches and kept only what a living
 defender could notice: abilities and running steps within 30 metres, fights and kills. Between fifteen and seven seconds before the attack
-arrived, those clues went from 57% right to **73%** right. The share of living defenders at that site went from 38% to **40%**.
+arrived, those clues went from 56% right to **73%** right. The share of living defenders at that site went from 38% to **39%**.
 
 Could Be B trains that gap. A coach scouts the next opponent, then sends the team one link. Each player sits in a defender's chair in ten of
 that opponent's real attacks, with the attackers hidden, and makes the call. The coach sees who misses what.
@@ -24,20 +24,20 @@ that opponent's real attacks, with the attackers hidden, and makes the call. The
 |---|---|
 | Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts). [What Junie and PyCharm did](AI_SHOWCASE.md), session by session |
 | Design | Play one round: one key says "Could be B", the same key again says "It's B" |
-| Potential impact | [The gap](docs/gap.png): Cloud9 GC had most of its team there in time in 23 of 58 attacks that the clues gave away. [Scouting](#scouting-the-opponent): what 64 teams repeat, Cloud9 GC included |
+| Potential impact | [The gap](docs/gap.png): Cloud9 GC had most of its team there in time in 23 of 57 attacks that the clues gave away. [Scouting](#scouting-the-opponent): what 64 teams repeat, Cloud9 GC included |
 | Quality of the idea | [How it works](#how-it-works): the opponent's own rounds become the exercise |
 | Presentation | The first page opens on the finding, and every playable line of its chart opens the round behind it |
 
 ## The finding
 
-![58 attacks on Cloud9 GC: when the clues were enough, and when most of the team was there](docs/gap.png)
+![57 attacks on Cloud9 GC: when the clues were enough, and when most of the team was there](docs/gap.png)
 
 Each line is one attack on Cloud9 GC. It starts when the clues were enough and ends when most of the living defenders were at the site.
 
-- **Every team leaves time on the table.** Three seconds before the hit, most of the team was there in 40% of these attacks for Cloud9 GC, 44%
-  across all teams and 67% for the best team.
-- **Being there goes with holding the round.** With all ten players alive, defences held 24 of 85 rounds with at most one player at the site
-  and 159 of 306 with three or more. This is an association, measured three seconds before the hit.
+- **Every team leaves time on the table.** Three seconds before the hit, most of the team was there in 40% of these attacks for Cloud9 GC, 43%
+  across all teams and 65% for the best team.
+- **Being there goes with holding the round.** With all ten players alive, defences held 23 of 85 rounds with at most one player at the site
+  and 159 of 307 with three or more. This is an association, measured three seconds before the hit.
 
 ## How it works
 
@@ -66,32 +66,32 @@ The Scout page is for the coach. It counts every round of 64 teams from May to S
 | Question | Example from the page |
 |---|---|
 | Where do they set up? | On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of the 46 rounds their Cypher played |
-| Where is the Operator? | SEN Otters held it in front of the site 21 times of 35 in the first 20 seconds, then 12 of 35. All teams: 58%, then 41% |
+| Where is the Operator? | SEN Otters held it in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35. All teams: 59%, then 41% |
 | Who carries it? | On defence, `oasis` in 18 rounds, `battison` and `invert` in 8 each |
 | What do they use before a hit? | Before 14 attacks on Haven's A site, Omen cast Dark Cover from A Lobby in 6 |
-| What gives them away? | Smokes in 11 of 40 clear attacks, running steps in 11 more. One click practises that clue |
+| What gives them away? | Running steps in 12 of 39 clear attacks, smokes in 9 more. One click practises that clue |
 
 Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can count about you.
 
-The page counts and makes no forecast. Guessing the opponent's favourite site on the map was right 47.2% of the time, against 47.0% for the
+The page counts and makes no forecast. Guessing the opponent's favourite site on the map was right 46.7% of the time, against 46.8% for the
 map's usual site. How easy a team was to read from January to April 2026 also told little about May to September.
 [The method](docs/METHOD.md#does-knowing-the-opponents-habits-help) has both tests.
 
 ## How good is the read?
 
-The weights were fitted on 20,803 attacks up to April 2026 and tested on 4,553 later ones. All practice rounds come from the test period.
+The weights were fitted on 20,231 attacks up to April 2026 and tested on 4,417 later ones. All practice rounds come from the test period.
 
 | Seven seconds before the hit | Right site |
 |---|---:|
-| **Clues within 30 m** | **73.1%** (95% interval 71.5 to 74.6) |
-| Clues within 20 m | 65.0% |
-| Clues within 15 m | 62.2% |
-| The opponent's favourite site on the map | 47.2% |
-| The map's usual site | 47.0% |
+| **Clues within 30 m** | **72.7%** (95% interval 71.1 to 74.3) |
+| Clues within 20 m | 64.4% |
+| Clues within 15 m | 61.6% |
+| The opponent's favourite site on the map | 46.7% |
+| The map's usual site | 46.8% |
 | Gradient boosting on the same clues | 74.7% |
 
 The read is a sum of points per clue, which is what lets the app show the worth of each one. [Method](docs/METHOD.md) covers every
-definition, the other lead times and how to rebuild the figures.
+definition, every game value and its source, the other lead times and how to rebuild the figures.
 
 ## Run it
 
@@ -102,7 +102,7 @@ npm run build && npm run preview     # http://127.0.0.1:4173
 
 Or with Docker: `docker compose up`, then the same address.
 
-This runs on the 20 rounds and the scouting totals that ship with the app. With the hackathon's dataset you can build the full pack: 2,056
+This runs on the 20 rounds and the scouting totals that ship with the app. With the hackathon's dataset you can build the full pack: 1,982
 rounds from 64 opponents.
 
 ```sh
@@ -128,17 +128,19 @@ There is no server. The app is static files, and results stay in the browser or 
 
 ## Tests
 
-310 tests: 185 unit tests and 37 browser tests for the app, 88 tests for the pipeline. The app's decision core has 100% line and 93% branch
+333 tests: 188 unit tests and 37 browser tests for the app, 108 tests for the pipeline. The app's decision core has 100% line and 94% branch
 coverage, and the pipeline's modules that decide what a player or a coach sees have 92%.
 
 | Claim | Test that fails if it stops being true |
 |---|---|
+| No call to make once the spike is down | `test_a_hit_after_the_plant_is_no_hit` |
+| Teleporters and the passages players use count as routes | `test_a_teleporter_is_a_one_way_shortcut`, `test_a_gap_opens_once_three_players_ran_across_it` |
 | A clue needs a living defender within 30 m | `test_an_ability_is_a_clue_only_within_earshot_of_a_defender`, `test_a_dead_defender_hears_nothing` |
 | Walking is not heard | `test_running_is_heard_and_walking_or_dashing_is_not` |
 | Browser and pipeline give the same chances | `gives the same chances as the Python pipeline on every shipped round` |
 | Attackers stay hidden during the round | `attackers stay hidden until the round is over` |
 | Teammates give nothing away | `teammates do not move on the live board until a clue places them` |
-| 57% to 73%, 38% to 40%, 23 of 58, 44%, 28% and 52% | `the figures on the first page` |
+| 56% to 73%, 38% to 39%, 23 of 57, 43%, 27% and 52% | `the figures on the first page` |
 | A set mixes moving, staying and false leads | `mixes moving, staying and rounds that first pointed elsewhere` |
 | One answer for every round does not pay | `the same call every round is right four times in ten at most` |
 | The link carries the whole result | `brings back exactly what was sent, whatever the name` |

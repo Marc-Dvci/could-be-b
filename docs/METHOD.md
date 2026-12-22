@@ -17,16 +17,20 @@ fight counts once every two seconds, because the feed logs every bullet. Code: [
 The feed records where an ability was cast from. It does not record where it landed. The app says "from C Long" for that reason, and a smoke
 that lands in front of a defender from far away is left out.
 
+Places carry the names of the game's own map data: the closest callout, and the site itself wherever spikes get planted. In 2026, 96% to 100%
+of the plants on each map fall on ground the app calls by the site's name.
+
 ## What the player sees
 
 The live board shows clues and nothing else. Attackers appear at the reveal. A teammate is drawn at their post, then wherever a fight or a
-kill last placed them. Their real movement would give the site away: on the 2,056 practice rounds, the direction in which the four teammates
-moved pointed to the right site 74.4% of the time at the last moment a call is in time. As drawn, that figure is 49.7%, and chance is 44.8%.
+kill last placed them. Their real movement would give the site away: on the 1,982 practice rounds, the direction in which the four teammates
+moved pointed to the right site 73.8% of the time at the last moment a call is in time. As drawn, that figure is 49.7%, and chance is 44.8%.
 
 ## What counts as a hit
 
 The first moment, after the first ten seconds, when three living attackers stand within 18 m of the same site centre. Site centres are the
-median plant position on each map.
+median plant position on each map. A round where the spike went down before that moment has no hit: once it is planted, everybody knows the
+site.
 
 ## The read
 
@@ -34,54 +38,54 @@ Each clue adds points to each site. The points depend on the kind of clue, on th
 that a defender can hear also loses points for every quiet second. A softmax turns the totals into chances. Because the score is a sum, the
 app can remove one clue and show what it was worth.
 
-The weights were fitted on 20,803 hits from January 2025 to April 2026 and tested on 4,553 hits from May to September 2026. The practice
+The weights were fitted on 20,231 hits from January 2025 to April 2026 and tested on 4,417 hits from May to September 2026. The practice
 rounds all come from the test period.
 
 | Seconds before the hit | 15 | 10 | 7 | 5 | 3 |
 |---|---:|---:|---:|---:|---:|
-| Right site from the clues | 57.1% | 65.5% | **73.1%** | 78.4% | 83.3% |
-| The map's usual site | 47.4% | 47.0% | **47.0%** | 47.0% | 47.0% |
-| Living defenders at that site | 38.1% | 38.7% | **39.7%** | 41.6% | 43.8% |
+| Right site from the clues | 56.5% | 65.1% | **72.7%** | 78.0% | 83.1% |
+| The map's usual site | 47.1% | 46.7% | **46.8%** | 46.8% | 46.8% |
+| Living defenders at that site | 37.6% | 38.1% | **39.0%** | 40.8% | 42.9% |
 
-At seven seconds the 95% interval is 71.5% to 74.6%, resampling whole series. The defenders' share is measured on the 3,836 attacks with a
-recent position for them. On those attacks the clues are right 76.6% of the time.
+At seven seconds the 95% interval is 71.1% to 74.3%, resampling whole series. The defenders' share is measured on the 3,723 attacks with a
+recent position for them. On those attacks the clues are right 76.4% of the time.
 
 | Seven seconds before the hit | Right site |
 |---|---:|
-| Defenders hear 15 m | 62.2% |
-| Defenders hear 20 m | 65.0% |
-| **Defenders hear 30 m** | **73.1%** |
-| Defenders hear 40 m | 77.8% |
-| 30 m, running steps left out | 71.6% |
+| Defenders hear 15 m | 61.6% |
+| Defenders hear 20 m | 64.4% |
+| **Defenders hear 30 m** | **72.7%** |
+| Defenders hear 40 m | 77.4% |
+| 30 m, running steps left out | 71.2% |
 | 30 m, gradient boosting on the same features | 74.7% |
 
-The app uses the additive read. It gives up 1.6 points against gradient boosting and can explain every call. It is also cautious: when it gave
-a site 70% to 80%, that site was right 91% of the time (461 hits).
+The app uses the additive read. It gives up 2.0 points against gradient boosting and can explain every call. It is also cautious: when it gave
+a site 70% to 80%, that site was right 90% of the time (445 hits).
 
 ## Does knowing the opponent's habits help?
 
-Scouting reports often list an opponent's favourite site. I tested that guess on the same 4,553 attacks: for each one, the site that opponent had
+Scouting reports often list an opponent's favourite site. I tested that guess on the same 4,417 attacks: for each one, the site that opponent had
 chosen most on that map in the 240 days before, using earlier days only. Short histories are blended with 20 league rounds, a value chosen on
 January to April 2026.
 
 | Seven seconds before the hit | Right site | 95% interval |
 |---|---:|---:|
-| The clues | 73.1% | 71.5% to 74.6% |
-| The opponent's favourite site on the map | 47.2% | 45.6% to 48.8% |
-| The map's usual site | 47.0% | 45.3% to 48.7% |
+| The clues | 72.7% | 71.1% to 74.3% |
+| The opponent's favourite site on the map | 46.7% | 45.1% to 48.3% |
+| The map's usual site | 46.8% | 45.0% to 48.4% |
 
-The favourite site is 0.2 points better than the map's usual site, with an interval from 1.0 below to 1.5 above. So the app has no list of
+The favourite site does no better than the map's usual site, with an interval from 1.2 points below to 1.2 above. So the app has no list of
 favourite sites, and practises reading the round instead.
 
-Being easy to read does not last either. For the 24 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
-September. The share of a team's attacks that were clear seven seconds ahead has a correlation of 0.16 between the two. By kind of clue, flashes
-(0.53), movement abilities (0.45) and walls (0.44) carried over best; running steps (-0.01), fights (-0.04), scouting (-0.17) and smokes (-0.20)
-did not. With 24 teams, a correlation under 0.4 cannot be told from zero. The Scout page therefore counts what happened and makes no forecast.
+Being easy to read does not last either. For the 22 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
+September. The share of a team's attacks that were clear seven seconds ahead has a correlation of 0.12 between the two. By kind of clue, flashes
+(0.51), movement abilities (0.47) and walls (0.35) carried over best; running steps (0.00), fights (0.03), scouting (-0.14) and smokes (-0.17)
+did not. With 22 teams, a correlation under 0.4 cannot be told from zero. The Scout page therefore counts what happened and makes no forecast.
 Code: [`pipeline/habits.py`](../pipeline/habits.py).
 
 ## What an opponent repeats
 
-The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,553 attacks on a site.
+The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,417 attacks on a site.
 
 - **What gave a site away.** Among the attacks that were clear seven seconds ahead, the clue whose absence would cost the right site most.
   "Silence elsewhere" means that no single clue carried the round.
@@ -90,19 +94,19 @@ The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,55
   the rounds in which that agent played on defence.
 - **The Operator.** Whoever holds one when the barriers drop. Their place in the first twenty seconds, and in the next twenty, is the callout
   where they spent the most seconds. It is in front of the site when it is at least five metres nearer, on foot, to the attackers' spawn than
-  the closest site is.
+  the closest site is. Fracture is left out of this figure, because attackers come from both sides.
 
 A habit is listed from two rounds up. The shipped file holds totals, with one average position for each habit. Code:
 [`pipeline/scout.py`](../pipeline/scout.py).
 
 ## When a round is clear
 
-A round is clear from the moment the right site reaches 60% and stays there until the hit. Of the 4,553 hits, 1,933 were clear at least seven
+A round is clear from the moment the right site reaches 60% and stays there until the hit. Of the 4,417 hits, 1,856 were clear at least seven
 seconds ahead.
 
-- **Being there in time.** In 852 of 1,922 clear hits, more than half of the living defenders were at the site three seconds before the hit.
-  The first page's chart and the reveal use the same rule. Eleven clear hits had no living defender to count.
-- **Holding.** With all ten players alive, defences held 24 of 85 rounds with at most one defender there and 159 of 306 with three or more.
+- **Being there in time.** In 800 of 1,846 clear hits, more than half of the living defenders were at the site three seconds before the hit.
+  The first page's chart and the reveal use the same rule. Ten clear hits had no living defender to count.
+- **Holding.** With all ten players alive, defences held 23 of 85 rounds with at most one defender there and 159 of 307 with three or more.
   This is an association: teams that arrive early may also be better at other things.
 
 ## The verdict on a call
@@ -114,7 +118,23 @@ clear. When a third could not have made it, two are enough. The seconds count fr
 
 Two seasons of positions, counted on a one-metre grid, give the walkable ground, the walking distances and the outlines in the app. The ground
 and the site centres use every match, the test period included. They hold positions only, never which site was hit. Players
-are only located when something happens, so routes between two sightings follow that ground. Code: [`pipeline/ground.py`](../pipeline/ground.py).
+are only located when something happens, so routes between two sightings follow that ground. Bind's two one-way teleporters count as a
+shortcut of seven metres. Where at least three players ran across a gap in the known ground, the gap opens.
+
+I checked the distances against real movement in 2026, for agents without a dash or a teleport of their own. On each of the twelve maps played,
+97% to 100% of their moves over five to nine seconds fit a running speed of 6.75 m/s along this ground. Code: [`pipeline/ground.py`](../pipeline/ground.py).
+
+## Game values
+
+| Value | Used for | Where it comes from |
+|---|---|---|
+| Round of 1:40 | The clock on the board | The feed: 99% of plants come within 98.2 seconds |
+| Pistol rounds 1 and 13, sides swap after round 12 | The line before a round | The feed: mean loadout 831 and 858 credits, against more than 2,000 elsewhere |
+| Knife out, 6.75 m/s | Whether three defenders can still arrive | The feed: the ceiling in 120,148 ability casts |
+| 4.4 to 7.6 m/s | Running steps | Above any walk, which makes no sound, and below a dash |
+| 30 m | Hearing | My choice. The game draws this radius on the minimap, and I found no published figure in metres. The table above shows 15 to 40 m |
+| Agents, abilities, callouts, minimap | Every name and position on screen | The game's data, compared name by name. "Nebula" stands for both ways Astra ends a star |
+| Revives | Who is alive | The feed. Sage and Clove bring players back, and the board shows them again |
 
 ## Rebuild it
 
