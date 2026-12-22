@@ -13,6 +13,7 @@ import json
 import pickle
 import time
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from typing import Any
@@ -55,7 +56,7 @@ class Defence:
     met: bool = False  # one of them was near the site that was hit, and there before the attack
     sites: tuple[str, ...] = ()
     attack: str = ""  # the other team
-    hit: str | None = None  # the site it attacked
+    hit: str = ""  # the site it attacked, empty when it reached none
     won: bool = False  # by the defence
 
 
@@ -151,7 +152,7 @@ def choice_cases(choices: list[Choice], what: str, split: str = SPLIT) -> list[C
     return out
 
 
-def lasts(lines: list[tuple[str, tuple[str, ...], str, float]], least: int, split: str = SPLIT) -> dict[str, Any]:
+def lasts(lines: Sequence[tuple[str, tuple[str, ...], str, float]], least: int, split: str = SPLIT) -> dict[str, Any]:
     """Whether a team's share stays above or below the other teams': the correlation between January to April and May onwards.
 
     Each half of the season has its own baseline, without the team itself.
@@ -272,7 +273,7 @@ def defence_of(r: Round) -> Defence | None:
         held=tuple(place(m, at) for at in stood if at is not None),
         near=frozenset(s for _, _, at in found if (s := near_site(m, ground_of(r.map), at)) is not None), sites=tuple(sorted(m.sites)),
         met=hit is not None and hit.site in before,
-        attack=short_name(r.attack), hit=hit.site if hit is not None and hit.t >= 15 else None, won=not r.attack_won,
+        attack=short_name(r.attack), hit=hit.site if hit is not None and hit.t >= 15 else "", won=not r.attack_won,
     )  # fmt: skip
 
 

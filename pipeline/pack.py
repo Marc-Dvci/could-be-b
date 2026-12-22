@@ -393,7 +393,8 @@ def pick(plays: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
 
 def shipped() -> dict[str, str]:
     """The rounds the app ships now, with the team file each one is in."""
-    return {r["id"]: p.stem for p in sorted((DEMO / "rounds").glob("*.json")) for r in json.loads(p.read_text(encoding="utf-8"))}
+    files: list[Path] = list((DEMO / "rounds").glob("*.json"))
+    return {r["id"]: p.stem for p in files for r in json.loads(p.read_text(encoding="utf-8"))}
 
 
 def demo(attack: str, size: int, defence: str, late: int) -> None:

@@ -88,8 +88,8 @@ def by_situation(rows: list[dict[str, Any]], tested: list[dict[str, Any]], pull:
             if here.sum() < 100:
                 continue
             low, high = interval((own - usual)[here], series[here])
-            out.append({"name": str(name), "hits": int(here.sum()), "own": round(float(own[here].mean()), 4), "usual": round(float(usual[here].mean()), 4),
-                        "gain": [round(float((own - usual)[here].mean()), 4), round(low, 4), round(high, 4)]})  # fmt: skip
+            out.append({"name": str(name), "hits": int(here.sum()), "own": round(float(np.mean(own[here])), 4), "usual": round(float(np.mean(usual[here])), 4),
+                        "gain": [round(float(np.mean((own - usual)[here])), 4), round(low, 4), round(high, 4)]})  # fmt: skip
     return out
 
 
@@ -193,11 +193,12 @@ def main() -> None:
         value = np.array([noticed(r, k) for r in year], float)
         if value.mean() >= 0.05:
             print(f"  attacks with this clue: {kind:14s}{carries(year, value)[0]:+.2f}   in {value.mean():.0%} of attacks")
+    arrived, standing = on_arrival(later), held(rows)
     body = {"hits": len(later), "lead": LEAD, "clues": round(float(clues.mean()), 4), "own": round(float(own.mean()), 4),
-            "usual": round(float(plain.mean()), 4), "situations": situations, "curve": curve(later, read), "arrived": on_arrival(later),
-            "held": held(rows), "heldSince": rows_since(rows)}  # fmt: skip
+            "usual": round(float(plain.mean()), 4), "situations": situations, "curve": curve(later, read), "arrived": arrived,
+            "held": standing, "heldSince": rows_since(rows)}  # fmt: skip
     print(
-        f"on the site when the attack arrived: {body['arrived']:.3f} of the living defenders; held by players on it, five against five: {body['held']}"
+        f"on the site when the attack arrived: {arrived:.3f} of the living defenders; held by players on it, five against five: {standing}"
     )
     TEST_FILE.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
 

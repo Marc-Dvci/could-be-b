@@ -170,7 +170,7 @@ def test_a_tie_between_sites_goes_to_the_first_letter():
     assert usual(choices("Us", "2026-04-01", "CCAAB")) == "A"
 
 
-def fought(team: str, day: str, near: str, hit: str | None, won: bool, held: tuple[str, ...] = ()) -> Defence:
+def fought(team: str, day: str, near: str, hit: str, won: bool, held: tuple[str, ...] = ()) -> Defence:
     return Defence(
         day,
         f"{team}-{day}",
@@ -179,7 +179,7 @@ def fought(team: str, day: str, near: str, hit: str | None, won: bool, held: tup
         frozenset(),
         frozenset(),
         near=frozenset(near),
-        met=hit is not None and hit in near,
+        met=bool(hit) and hit in near,
         sites=("A", "B"),
         attack="Them",
         hit=hit,
@@ -189,7 +189,7 @@ def fought(team: str, day: str, near: str, hit: str | None, won: bool, held: tup
 
 
 def test_an_attack_belongs_to_the_attackers_and_a_round_without_one_to_nobody():
-    rounds = [fought("Us", "2026-06-01", "A", "B", True, ("A Site", "Mid Top")), fought("Us", "2026-06-01", "", None, True)]
+    rounds = [fought("Us", "2026-06-01", "A", "B", True, ("A Site", "Mid Top")), fought("Us", "2026-06-01", "", "", True)]
     assert attacks(rounds) == [Choice("2026-06-01", "Us-2026-06-01", "Them", "haven", "B")]
     assert [c.where for c in operator_spots(rounds)] == ["A Site", "Mid Top"]
 
@@ -197,7 +197,7 @@ def test_an_attack_belongs_to_the_attackers_and_a_round_without_one_to_nobody():
 def test_attackers_are_counted_by_what_stood_near_the_site_they_hit():
     rounds = [
         fought("Us", "2026-06-01", near, hit, won)
-        for near, hit, won in (("A", "A", True), ("A", "B", False), ("A", "B", True), ("AB", "B", False), ("A", None, True))
+        for near, hit, won in (("A", "A", True), ("A", "B", False), ("A", "B", True), ("AB", "B", False), ("A", "", True))
     ]
     assert attackers_won(rounds) == {"open": [1, 2], "set up": [1, 2]}
 
@@ -217,7 +217,7 @@ def test_the_difference_on_one_site_does_not_mix_sites_that_are_easy_with_sites_
 def season(shares: dict[str, tuple[int, int]], hit: bool) -> list[Defence]:
     """Twenty rounds of each team before the split and twenty after, the given number of them with a set-up near A, or held after a hit on A."""
     return [
-        fought(team, day, "" if hit or i >= n else "A", "A" if hit else None, i < n)
+        fought(team, day, "" if hit or i >= n else "A", "A" if hit else "", i < n)
         for team, both in shares.items()
         for day, n in zip(("2026-02-01", "2026-06-01"), both, strict=True)
         for i in range(20)
