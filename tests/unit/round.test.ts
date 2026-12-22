@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alive, clock, hiddenByKill, living, shown, stands, walked, where } from '../../src/core/round.ts'
+import { alive, clock, hiddenByKill, living, reported, shown, stands, walked, where } from '../../src/core/round.ts'
 import { clue, flat, model, round, shipped } from './helpers.ts'
 
 const path: [number, number, number][] = [[0, 0, 0], [10, 100, 0], [20, 100, 50]]
@@ -44,8 +44,27 @@ describe('clues on the board', () => {
 it('names the nearest place for each living defender, and says which one is you', () => {
   const map = { ...flat, callouts: [['A Main', 0, 0], ['B Main', 90, 0]] as [string, number, number][] }
   const { play } = round({}, { deaths: [[12, 6]] })
-  expect(stands(map, play, 5)[0]).toBe('you, Viper, near A Main')
-  expect(stands(map, play, 39)).toEqual(['you, Viper, near A Main', 'Sage near A Main', 'Jett near A Main', 'Yoru near A Main'])
+  expect(stands(model, map, play, 16)[0]).toBe('you, Viper, near A Main')
+  expect(stands(model, map, play, 39)).toEqual(['you, Viper, near A Main', 'Sage near A Main', 'Jett near A Main', 'Yoru near A Main'])
+})
+
+describe('teammates on the live board', () => {
+  const { play } = round({}, { clues: [clue(10, 'fight', [0, 1], { defender: 7 }), clue(20, 'fight', [0, 1], { defender: 7 }), clue(22, 'smoke', [0, 1], { defender: 8 })] })
+  it('stand at their post although they are already on the move', () => {
+    expect(where(play.paths[8]!, 30)).toEqual([30, 0])
+    expect([16, 30].map((t) => reported(model, play, 8, t))).toEqual([[15, 0], [15, 0]])
+  })
+  it('move to where a fight of theirs placed them, and hearing an ability does not place them', () => {
+    expect([19, 20, 39].map((t) => reported(model, play, 7, t))).toEqual([[15, 0], [10, 10], [10, 10]])
+    expect(reported(model, play, 8, 39)).toEqual([15, 0])
+  })
+  it('in every shipped round, stand only at their post or on a clue already on the board', () => {
+    for (const r of shipped) for (let t = r.play.from; t <= r.hit; t += 0.5) for (const slot of [5, 6, 7, 8, 9]) {
+      const at = reported(model, r.play, slot, t)
+      const known = [where(r.play.paths[slot]!, r.play.from), ...r.play.clues.filter((c) => c[0] <= t && c[4] === slot).map((c) => [c[5], c[6]])]
+      expect(known).toContainEqual(at)
+    }
+  })
 })
 
 it.each([[0, '1:40'], [0.5, '1:40'], [40, '1:00'], [40.2, '1:00'], [95, '0:05'], [130, '0:00']])('the clock at %d s reads %s', (t, text) => expect(clock(t)).toBe(text))

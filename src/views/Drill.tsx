@@ -7,7 +7,7 @@ import { sitesOf, worth } from '../core/read.ts'
 import { rep as score, type Rep } from '../core/result.ts'
 import { clock, living, shown, stands } from '../core/round.ts'
 import type { Round } from '../core/types.ts'
-import { clueLine, seconds, thatDay } from '../core/words.ts'
+import { clueLine, seconds, standing, thatDay } from '../core/words.ts'
 import type { Pack } from '../data.ts'
 
 type Phase = 'ready' | 'live' | 'over'
@@ -34,6 +34,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
   const now = useRef(play.from)
   const committed = calls.at(-1)?.sure ?? false
   const next = useRef<HTMLButtonElement>(null)
+  const begin = useRef<HTMLButtonElement>(null)
   const [replay, setReplay] = useState(false)
 
   useEffect(() => {
@@ -91,6 +92,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
     return () => window.removeEventListener('keydown', key)
   }, [phase, map, say])
 
+  useEffect(() => { begin.current?.focus({ preventScroll: true }) }, [])
   useEffect(() => { if (phase === 'over') next.current?.focus({ preventScroll: true }) }, [phase])
 
   const heard = shown(model, play, t).reverse()
@@ -122,10 +124,11 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
         {phase === 'ready' && (
           <div className="brief">
             <h1>You are {you}.</h1>
+            <p className="small">{standing(round)}</p>
             <p>The attackers stay hidden. You get what your team could notice. Say where they are going, early enough to do something about it.</p>
-            <p className="small">Abilities are marked where they were cast from. Running steps and abilities count when a living teammate is within 30 metres.</p>
+            <p className="small">Abilities are marked where they were cast from. Running steps and abilities count when a living teammate is within 30 metres. Teammates are drawn where they last reported from.</p>
             <p className="how"><kbd>{sites[1]}</kbd> once: “Could be {sites[1]}”<br /><kbd>{sites[1]}</kbd> twice: “It’s {sites[1]}”</p>
-            <button className="primary" onClick={() => setPhase('live')} autoFocus>Play the round</button>
+            <button className="primary" ref={begin} onClick={() => setPhase('live')}>Play the round</button>
           </div>
         )}
         {phase === 'live' && (
@@ -140,7 +143,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
               ))}
               {!heard.length && <li className="quiet">Nothing yet.</li>}
             </ol>
-            <p className="sr-only">Your team: {stands(map, play, t).join(', ')}.</p>
+            <p className="sr-only">Your team: {stands(model, map, play, t).join(', ')}.</p>
           </>
         )}
         {phase === 'over' && result && (

@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react'
-import { alive, diedAt, isAttacker, shown, walked, where } from '../core/round.ts'
+import { alive, diedAt, isAttacker, reported, shown, walked, where } from '../core/round.ts'
 import type { MapInfo, Model, Round, Site } from '../core/types.ts'
 import { Mark } from './marks.tsx'
 
@@ -53,7 +53,8 @@ export function Board({ model, map, round, t, reveal = false, called = null, foc
     [play, t],
   )
   const player = (slot: number) => {
-    const at = where(play.paths[slot]!, Math.min(t, diedAt(play, slot) ?? t))
+    const until = Math.min(t, diedAt(play, slot) ?? t)
+    const at = reveal ? where(play.paths[slot]!, until) : reported(model, play, slot, until)
     if (!at) return null
     const [x, y] = at
     const side = isAttacker(slot) ? 'them' : 'us'

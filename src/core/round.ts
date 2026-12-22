@@ -15,6 +15,17 @@ export function where(path: Step[], at: number): [number, number] | null {
   return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 }
 
+const PLACES = ['fight', 'lost', 'won']
+
+/**
+ * Where the team last heard a defender was: their post when the clip starts, then wherever a clue placed them. The live board draws
+ * this and not their real way, because a team-mate already on the move would give the site away.
+ */
+export function reported(model: Model, play: Play, slot: number, at: number): [number, number] | null {
+  const last = play.clues.findLast((c) => c[0] <= at && c[0] > play.from && c[4] === slot && PLACES.includes(model.kinds[c[1]]!))
+  return last ? [last[5], last[6]] : where(play.paths[slot]!, play.from)
+}
+
 /** The part of a path walked between two times, for the marker lines of the reveal. */
 export function walked(path: Step[], from: number, to: number): [number, number][] {
   const start = where(path, from)
@@ -60,10 +71,10 @@ export function hiddenByKill(model: Model, clues: ClueRow[], index: number, at =
   return clues.some((k) => k[0] <= at && k[0] >= c[0] && k[0] - c[0] < 1.5 && ['lost', 'won'].includes(model.kinds[k[1]]!) && k[4] === c[4])
 }
 
-/** Where each living defender stands, in words: the nearest named place on the map. */
-export function stands(map: MapInfo, play: Play, at: number): string[] {
+/** Where the team last heard each living defender was, in words: the nearest named place on the map. */
+export function stands(model: Model, map: MapInfo, play: Play, at: number): string[] {
   return [5, 6, 7, 8, 9].flatMap((slot) => {
-    const here = where(play.paths[slot]!, at)
+    const here = reported(model, play, slot, at)
     if (!here || !alive(play, slot, at)) return []
     const far = (c: [string, number, number]) => Math.hypot(c[1] - here[0], c[2] - here[1])
     const near = map.callouts.reduce((a, b) => (far(b) < far(a) ? b : a))
