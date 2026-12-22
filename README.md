@@ -1,5 +1,7 @@
 # Could Be B
 
+[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
+
 **VALORANT practice on the next opponent's real rounds: hear what the defence could hear, call the site, see the clue you missed.**
 
 [![The reveal after a round: three clues gave C away 15.5 seconds before the hit](docs/reveal.png)](docs/reveal.png)

@@ -200,9 +200,8 @@ def read_series(path: Path, row: dict[str, str]) -> list[Round]:
                 kind = KINDS.get(name)
                 if kind is None and name not in MARKERS:
                     continue
-                if stamp is None:
-                    stamp = parse_time(envelope["occurredAt"])
-                at: float = stamp
+                at = parse_time(envelope["occurredAt"]) if stamp is None else stamp
+                stamp = at
                 if name == "game-started-round":
                     close(current)
                     current = _Open()

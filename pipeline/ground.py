@@ -129,7 +129,8 @@ def detours(ground: Ground, runs: np.ndarray, seconds: np.ndarray) -> np.ndarray
     cells = np.array([[ground.cell((float(x), float(y))) for x, y in run] for run in runs])
     nodes = ids[nearest[0][cells[..., 0], cells[..., 1]], nearest[1][cells[..., 0], cells[..., 1]]]
     starts, at = np.unique(nodes[:, 0], return_inverse=True)
-    far = dijkstra(graph, indices=starts)[at, nodes[:, 1]]
+    table = np.asarray(dijkstra(graph, indices=starts))
+    far = table[at, nodes[:, 1]]
     straight = np.hypot(*(runs[:, 1] - runs[:, 0]).T) / METRE
     return runs[(far > 9 * seconds) & (far > 2 * straight + 8)]
 
