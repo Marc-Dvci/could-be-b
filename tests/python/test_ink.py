@@ -7,7 +7,7 @@ import pytest
 
 from pipeline.geometry import Map
 from pipeline.ground import Ground
-from pipeline.ink import BROAD, FINE, MANY, TONES, lay, pen, shade, strokes, wash
+from pipeline.ink import BROAD, FINE, MANY, TONES, lay, pen, shade, shared, strokes, wash
 from tests.python.conftest import make_round
 
 SIZE = 200
@@ -15,13 +15,13 @@ SIZE = 200
 
 def way(times: int, at: float = 0.0) -> np.ndarray:
     """The same 20 m run, laid ``times`` times over itself."""
-    return np.repeat(np.array([[at, -1000.0, at, 1000.0]], dtype=np.float32), times, axis=0)
+    return np.repeat(np.array([[at, -1000.0, at, 1000.0, 0]], dtype=np.float32), times, axis=0)
 
 
 def test_a_stroke_joins_two_near_sightings_of_a_living_player():
     moments = [(1.0, "cast", 0, -1, "x"), (2.0, "cast", 0, -1, "x"), (2.5, "cast", 0, -1, "x")]
     r = make_round(moments, {0: (0, 0), 5: (900, 0)}, {1: {0: (300, 0)}, 2: {0: (600, 0)}})
-    assert strokes(r).tolist() == [[0, 0, 300, 0], [300, 0, 600, 0]]
+    assert strokes(r).tolist() == [[0, 0, 300, 0, 0], [300, 0, 600, 0, 0]]
 
 
 @pytest.mark.parametrize(
@@ -43,6 +43,14 @@ def test_a_dead_player_leaves_no_stroke():
 def test_one_way_and_two_stay_white_and_the_third_one_shows(field: Map):
     pictures = [shade(lay(field, way(n), SIZE)) for n in (1, 2, 4)]
     assert [(p < 250).any() for p in pictures] == [False, False, True]
+
+
+def test_a_place_needs_three_different_players_however_often_one_of_them_ran_there(field: Map):
+    count = lay(field, way(400), SIZE)
+    for players, shows in ((1, False), (2, False), (3, True)):
+        who = np.arange(400) % players
+        picture = shade(count, only=shared(field, way(400), who, SIZE))
+        assert (picture < 250).any() == shows, players
 
 
 def test_busy_lanes_are_darker(field: Map):
