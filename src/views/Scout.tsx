@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Ground, view } from '../board/Board.tsx'
 import { Mark, MarkIcon } from '../board/marks.tsx'
+import { gamePlan, type Plan } from '../core/plan.ts'
 import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
 import { between, KIND_NAMES, percent, plural, seconds, whole } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
@@ -21,7 +22,7 @@ export function Scout({ pack, query }: { pack: Pack; query: URLSearchParams }) {
   if (!all) return <p className="note">Loading the totals…</p>
   const wanted = query.get('team') ?? FIRST
   const [name, team] = Object.entries(all.teams).find(([, t]) => t.file === wanted) ?? Object.entries(all.teams)[0]!
-  const side: Side = query.get('side') === 'defence' ? 'defence' : 'attack'
+  const side: Side = query.get('side') === 'attack' ? 'attack' : 'defence'
   return <Of key={`${team.file}/${side}`} pack={pack} all={all} name={name} team={team} side={side} wantedMap={query.get('map') ?? ''} />
 }
 
@@ -54,6 +55,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
     setPicked(null)
   }
   const inPlay = side === 'attack' && chosen ? roundWith(rounds, key, on, chosen) : undefined
+  const plan = useMemo(() => gamePlan(here, all.maps[key]!, team.defence.operator), [here, all, key, team])
   const names = Object.entries(all.teams).filter(([n]) => n !== HOME)
   const period = between(all.since, all.until)
 
@@ -61,7 +63,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
     <section className="scout">
      <div className="scout-col">
       <div className="scout-head">
-        <h1>{side === 'attack' ? attackLine(whole(name), team) : layer ? operatorLine(whole(name), team) : defenceLine(whole(name), map.name, setUps(here))}</h1>
+        <h1>{side === 'attack' ? attackLine(whole(name), team) : layer ? operatorLine(whole(name), team) : plan ? planLine(whole(name), map.name, plan) : defenceLine(whole(name), map.name, setUps(here))}</h1>
         <p className="lead">
           {side === 'attack'
             ? `${plural(team.attack.hits, 'attack')} on a site, ${period}. The clues gave ${team.attack.clear} of them away at least seven seconds early.`
@@ -76,12 +78,13 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
           </select>
         </label>
         <div className="sides" role="group" aria-label="Side">
-          {(['attack', 'defence'] as const).map((s) => <button key={s} aria-pressed={side === s} onClick={() => go(link('scout', { team: team.file, side: s, map: key }))}>{s === 'attack' ? 'When they attack' : 'When they defend'}</button>)}
+          {(['defence', 'attack'] as const).map((s) => <button key={s} aria-pressed={side === s} onClick={() => go(link('scout', { team: team.file, side: s, map: key }))}>{s === 'attack' ? 'When they attack' : 'When they defend'}</button>)}
         </div>
       </div>
 
       <div className="ways">
         {side === 'attack' ? <Ways pack={pack} team={team} rounds={rounds} /> : <>
+          {plan && <GamePlan plan={plan} map={map.name} home={name === HOME} won={all.repeats.won} play={line && name !== HOME ? link('practice', { team: team.file, seed: 'plan' }) : ''} onPick={(k) => { setLayer(0); setPicked(k) }} />}
           <Placed marks={setUps(here)} picked={layer === 0 ? picked : null} onPick={(k) => { setLayer(0); setPicked(k) }} />
         </>}
       </div>
@@ -96,7 +99,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
           {side === 'defence' && <span role="group" aria-label="What to show" className="sites">{['Set-ups', 'Operator 0 to 20 s', '20 to 40 s'].map((s, i) => <button key={s} aria-pressed={layer === i} disabled={i > 0 && !here.operator[i as 1 | 2].length} onClick={() => show({ layer: i })}>{s}</button>)}</span>}
         </figcaption>
         <svg className="placed-board" viewBox={view(map)} role="group" aria-label={`${map.name} from above, with ${plural(marks.length, 'mark')}`}>
-          <Ground map={map} name={key} />
+          <Ground map={map} name={key} go={side === 'defence' && layer === 0 && plan?.open ? plan.go : undefined} />
           {marks.map((m, i) => (
             <g key={m.key} transform={`translate(${spots[i]![0].toFixed(1)} ${spots[i]![1].toFixed(1)})`} className={picked === m.key ? 'cast on' : 'cast'} role="button" tabIndex={0} aria-pressed={picked === m.key}
               aria-label={sentence(m, side, on)} onClick={() => setPicked(m.key)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPicked(m.key) } }}>
@@ -146,6 +149,12 @@ function attackLine(name: string, team: ScoutTeam): string {
   return first ? `${first}${second ? ` and ${second.toLowerCase()}` : ''} gave ${name} away most.` : `What gave ${name} away`
 }
 
+/** The decision first, when a site is left open. */
+function planLine(name: string, map: string, { go, open, wired: [n, of] }: Plan): string {
+  return open ? `On ${map}, go ${go}. ${name} had a set-up near it in ${n} of ${plural(of, 'round')}.`
+    : `On ${map}, ${name} leaves no site open. Even ${go} had a set-up near it in ${n} of ${plural(of, 'round')}.`
+}
+
 function defenceLine(name: string, map: string, marks: Spotted[]): string {
   const top = marks.find((m) => m.kind === 'trap') ?? marks[0]
   if (!top) return `${name} on ${map}`
@@ -181,6 +190,59 @@ function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Rou
         ))}
       </ul>
     </>
+  )
+}
+
+const often = (site: string, [n, of]: Share): string => (n * 2 >= of ? `Expect a set-up at ${site}` : n * 3 > of ? `${site} is set up often` : `${site} is left open too`)
+
+/** What to do about it, from nothing but what came back in the next match. */
+function GamePlan({ plan, map, home, won, play, onPick }: { plan: Plan; map: string; home: boolean; won: Scouting['repeats']['won']; play: string; onPick: (key: string) => void }) {
+  const { go, open, wired, league, first, elsewhere, operator } = plan
+  const seen = (m: Spotted) => <button className="plain" onClick={() => onPick(m.key)}>{m.what} from {m.from}</button>
+  const times = (m: Spotted) => <span className="times">{m.n} of {plural(m.of, 'round')}</span>
+  return (
+    <section className="plan" aria-labelledby="plan">
+      <h2 id="plan">{home ? `The plan your opponent can make for ${map}` : `Game plan for ${map}`}</h2>
+      <ol>
+        <li className={open ? 'go open' : 'go'}>
+          <b className="hand" aria-hidden="true">{go}</b>
+          <div>
+            <h3>{open ? `Attack ${go}` : `No site is left open: ${go} is set up least`}</h3>
+            <p>A set-up near it in <b>{wired[0]} of {wired[1]}</b> rounds, {percent(...wired)}. All teams: {percent(...league)}.</p>
+            {first.length
+              ? <ul>{first.map((m, i) => <li key={m.key}>{i ? 'Then: ' : 'Clear first: '}{seen(m)} {times(m)}</li>)}</ul>
+              : <p>No set-up there came back three times.</p>}
+          </div>
+        </li>
+        {elsewhere.map(({ site, wired: w, expect }) => (
+          <li key={site}>
+            <b className="hand" aria-hidden="true">{site}</b>
+            <div>
+              <h3>{often(site, w)}</h3>
+              <p>In <b>{w[0]} of {w[1]}</b> rounds, {percent(...w)}.</p>
+              {expect && <ul><li>Most often: {seen(expect)} {times(expect)}</li></ul>}
+            </div>
+          </li>
+        ))}
+        {operator && (
+          <li>
+            <MarkIcon kind="operator" />
+            <div>
+              <h3>Watch {operator.player}</h3>
+              <p>Had the Operator in <b>{operator.n} of {operator.of}</b> rounds with one, on every map.</p>
+            </div>
+          </li>
+        )}
+        <li>
+          <MarkIcon kind="steps" />
+          <div>
+            <h3>Read the rest live</h3>
+            <p>Which site a team attacks and where its Operator stands did not come back in the next match.{play && <> <a href={play}>Practise their attacks</a></>}</p>
+          </div>
+        </li>
+      </ol>
+      <p className="note">Attackers won {percent(...won.open)} of rounds after a hit on a site with nothing set up near it, {percent(...won['set up'])} otherwise: {(won.open[1] + won['set up'][1]).toLocaleString('en-GB')} attacks since January 2026.</p>
+    </section>
   )
 }
 

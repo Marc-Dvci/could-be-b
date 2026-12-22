@@ -53,12 +53,26 @@ rounds all come from the test period.
 |---|---:|---:|---:|---:|---:|
 | Right site from the clues | 56.5% | 65.1% | **72.7%** | 78.0% | 83.1% |
 | The map's usual site | 47.1% | 46.7% | **46.8%** | 46.8% | 46.8% |
-| Living defenders at that site | 37.6% | 38.1% | **39.0%** | 40.8% | 42.9% |
+| Living defenders who could still get there | 84.5% | 58.6% | **42.7%** | 32.5% | 21.4% |
+| Living defenders on the site | 19.7% | 19.8% | **19.5%** | 19.6% | 20.1% |
 
-A living defender counts as at a site when that site is the closest one to them on foot.
+At seven seconds the 95% interval of the clues is 71.1% to 74.3%, resampling whole series.
 
-At seven seconds the 95% interval is 71.1% to 74.3%, resampling whole series. The defenders' share is measured on the 3,723 attacks with a
-recent position for them. On those attacks the clues are right 76.4% of the time.
+## Who is on the site, and who could still get there
+
+Both counts are made in one place, [`pipeline/presence.py`](../pipeline/presence.py), and everything uses them: the study, the first page, the
+reveal and the team figures.
+
+- **On the site** means within 18 m of its centre. The same circle says when an attack has arrived.
+- **Could still get there** means on the site already, or near enough to run to its centre at 6.75 m/s before the attack arrives. The same run
+  judges a player's call.
+
+Positions come with events, so a defender counts at a given second only when they were seen in the six seconds before. That leaves 3,723 of the
+4,417 attacks at seven seconds. An old sighting changes little: placing each defender between the sighting before and the one after moves the share
+on the site at seven seconds from 19.5% to 19.9%.
+
+The clues and the defenders who can still move cross about eleven seconds before the attack: 63.1% right, 62.9% still able to get there. A call at
+that moment is a "could be".
 
 | Seven seconds before the hit | Right site |
 |---|---:|
@@ -72,7 +86,7 @@ recent position for them. On those attacks the clues are right 76.4% of the time
 The app uses the additive read. It gives up 2.0 points against gradient boosting and can explain every call. It is also cautious: when it gave
 a site 70% to 80%, that site was right 90% of the time (445 hits).
 
-## Does knowing the opponent's habits help?
+## Do attacks repeat?
 
 Scouting reports often list an opponent's favourite site. I tested that guess on the same 4,417 attacks: for each one, the site that opponent had
 chosen most on that map in the 240 days before, using earlier days only. Short histories are blended with 20 league rounds, a value chosen on
@@ -84,8 +98,24 @@ January to April 2026.
 | The opponent's favourite site on the map | 46.7% | 45.1% to 48.3% |
 | The map's usual site | 46.8% | 45.0% to 48.4% |
 
-The favourite site does no better than the map's usual site, with an interval from 1.2 points below to 1.2 above. So the app makes no
-forecast from the favourite site, and practises reading the round instead.
+The favourite site does no better than the map's usual site, with an interval from 1.2 points below to 1.2 above. A team could still favour one site
+in one kind of round, so I ran the test again inside each kind: the opponent's favourite site in such rounds, against everybody's favourite in such
+rounds.
+
+| Kind of round | Attacks | Opponent's favourite | Everybody's favourite | Difference, 95% interval |
+|---|---:|---:|---:|---:|
+| Full buy | 3,176 | 46.2% | 46.7% | -2.0 to +1.1 points |
+| Half buy | 564 | 45.0% | 44.7% | -2.3 to +3.0 |
+| Pistol round | 421 | 47.3% | 48.9% | -4.2 to +0.9 |
+| Eco | 256 | 48.0% | 46.5% | -1.8 to +4.9 |
+| First half | 2,586 | 47.0% | 47.7% | -1.8 to +0.5 |
+| Second half | 1,739 | 46.5% | 45.8% | -0.5 to +2.1 |
+| Ahead | 1,990 | 46.4% | 45.9% | -1.3 to +2.2 |
+| Behind | 1,807 | 48.4% | 47.9% | -1.7 to +2.5 |
+| Level | 620 | 46.0% | 46.9% | -4.0 to +1.8 |
+
+Every interval holds zero. An eco is under 10,000 credits of gear for the team and a full buy starts at 20,000. So the app makes no forecast from the
+favourite site, and practises reading the round instead.
 
 Being easy to read does not last either. For the 22 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
 September. The share of a team's attacks that were clear seven seconds ahead has a correlation of 0.12 between the two. By kind of clue, flashes
@@ -93,7 +123,7 @@ September. The share of a team's attacks that were clear seven seconds ahead has
 did not. With 22 teams, a correlation under 0.4 cannot be told from zero. So the page on attacks counts what happened and makes no forecast.
 Code: [`pipeline/habits.py`](../pipeline/habits.py).
 
-## Do set-ups repeat?
+## What comes back in the next match?
 
 A Scout page is worth reading only if what it counts comes back. [`pipeline/repeats.py`](../pipeline/repeats.py) tests that on 14,713 defence
 rounds since January 2026. A case is one team, one match since May and one agent's placed ability on that map. The team's own spot is the place
@@ -105,12 +135,39 @@ needs 10 earlier rounds with the agent, 8 in the match and 30 in the league.
 | All 972 cases, 53 teams | 49.9% | 41.2% | 5.6 to 11.9 points |
 | **The 475 cases where the two spots differ** | **39.6%** | **21.9%** | 11.7 to 23.6 points |
 
-Each figure is the average of the cases, and the intervals resample whole teams. Two choices could have made the result, so I ran it without
+The same test on two other choices, again where the team's own differs from the league's. A case needs ten earlier attacks, or ten earlier rounds with
+an Operator, and four in the match.
+
+| Share of the next match | The team's own choice | The league's usual one | Gain, 95% interval |
+|---|---:|---:|---:|
+| The site attacked, 122 cases, 35 teams | 38.9% | 45.2% | -12.3 to -0.5 points |
+| The callout the Operator is held from, 58 cases, 19 teams | 15.0% | 20.4% | -12.2 to +0.5 points |
+
+Each figure is the average of the cases, and the intervals resample whole teams. For the set-ups, two choices could have made the result, so I ran it without
 them. With the game's own callouts only, where no plant of a later match can move a name, the gain in the second row is 18.6 points instead of
 17.7. With every team weighing the same in the league's spot, it is 16.8.
 
 The Operator repeats too: in 197 matches of 46 teams, the player who had carried it in most rounds before had it in 66.8% of the rounds with one
 that they played (57.5% to 76.0%). A match counts when that player played three such rounds, after ten in earlier matches.
+
+## What the game plan may use
+
+The plan on the Scout page keeps to what lasts. For two more figures I compared January to April 2026 with May to September, each against the league on
+the same map and site.
+
+| A team's own figure | Pairs of team and site | Correlation, 95% interval | In the plan |
+|---|---:|---:|---|
+| How often a site is set up | 117 | 0.37 (0.22 to 0.53) | Yes: where to attack |
+| Its set-up spots | see above | 40% against 22% | Yes: what to clear first |
+| Who carries the Operator | see above | 67% of the rounds | Yes: whom to watch |
+| How often it holds a site once attacked | 83 | -0.12 (-0.33 to 0.15) | No |
+| Where the Operator stands, and which site it attacks | see above | below the league's usual choice | No: read them live |
+
+Attacking where nothing is set up also paid. Since January 2026 the attackers won 2,667 of 4,074 rounds (65%) after a hit on a site with nothing set up
+near it, and 2,434 of 4,151 (59%) otherwise. Comparing each site of each map only with itself, the difference is 6.3 points. This is an association.
+
+The rules, in [`src/core/plan.ts`](../src/core/plan.ts): attack the site with a set-up near it in the fewest rounds, over at least ten rounds on defence.
+It is called open when that is a third of the rounds or fewer. A set-up is listed from three rounds up.
 
 ## What an opponent repeats
 
@@ -121,9 +178,8 @@ The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,41
 - **Utility before a hit.** An ability the defence could notice, counted once for each attack on that site, whatever the number of casts.
 - **Set-ups.** Trapwires, turrets, sensors, walls and other placed utility, cast by the defence before the twentieth second. The count is over
   the rounds in which that agent played on defence.
-- **If you attack them.** A site is set up in a round when a placed ability was cast nearer to it, on foot, than to any other site before the
-  twentieth second. The last figure is the rounds the defence won after a hit on that site. The page names the site with the fewest set-ups near
-  it when that is a third of the rounds or less, over at least ten rounds.
+- **Set up near a site.** A placed ability was cast within 30 m of the site's centre before the twentieth second. When two sites are that close, it
+  belongs to the closer one on foot. The page shows the same share for all teams beside it.
 - **The Operator.** Whoever holds one when the barriers drop. Their place in the first twenty seconds, and in the next twenty, is the callout
   where they spent the most seconds. It is in front of the site when it is at least five metres nearer, on foot, to the attackers' spawn than
   the closest site is. Fracture is left out of this figure, because attackers come from both sides.
@@ -136,10 +192,11 @@ A habit is listed from two rounds up. The shipped file holds totals, with one av
 A round is clear from the moment the right site reaches 60% and stays there until the hit. Of the 4,417 hits, 1,856 were clear at least seven
 seconds ahead.
 
-- **Being there in time.** In 800 of 1,846 clear hits, more than half of the living defenders were at the site three seconds before the hit.
-  The first page's chart and the reveal use the same rule. Ten clear hits had no living defender to count.
-- **Holding.** With all ten players alive, defences held 23 of 85 rounds with at most one defender there and 159 of 307 with three or more.
-  This is an association: teams that arrive early may also be better at other things.
+- **Being there.** When the clues were enough, 3.3 defenders on average could still get to the site. When the attack arrived, 0.9 were on it. For
+  Cloud9 GC, over 57 attacks, it was 3.2 and 0.8. Eleven clear hits had no living defender to count.
+- **Holding.** Over all attacks since January 2025 with all ten players alive on arrival, defences held 1,051 of 2,776 rounds (38%) with nobody on
+  the site, 46% with one player, 48% with two and 409 of 799 (51%) with three or more. This is an association: teams that arrive early may also be
+  better at other things.
 
 ## The verdict on a call
 
@@ -147,10 +204,12 @@ A call is in time when it leaves enough seconds for the players it sends to reac
 from where they stand at that moment, enough of them to be most of the living defence: three of four or five, two of three. When a third could
 not be there by the hit, two are enough. The seconds count from the first right call that was never taken back. Code: [`src/core/rotation.ts`](../src/core/rotation.ts).
 
+The strip under the reveal marks the last moment at which a call would still have been in time.
+
 The dotted lines of the reveal are those players' ways along the ground. After a wrong call or none, they show what a call at the moment the
-clues were enough would have sent. A call is ahead of the real defence when its players would be at the site before most of the living defenders
-were. Both are timed up to the hit. The call has the harder test: its players run all the way to the centre of the site, and a real defender counts
-as there once that site is the closest one on foot.
+clues were enough would have sent. The reveal also says how many players the real defence had on the site when the attack arrived. A call is ahead of the
+real defence when it is in time for more players than that. The call has the harder test: its players run all the way to the centre of the site, and a
+real defender counts from 18 m.
 
 ## The ground
 
@@ -190,8 +249,8 @@ pip install -r requirements.txt
 python -m pipeline.grid                       # every feed to compact rounds, about 4 minutes on 7 cores
 python -m pipeline.ground                     # ground and site centres
 python -m pipeline.study --save               # fit, test and save the read
-python -m pipeline.habits                     # the opponent's favourite site against the clues, and the curve of the first page
-python -m pipeline.repeats                    # do set-ups and the Operator's carrier come back?
+python -m pipeline.habits                     # the opponent's favourite site in every kind of round, and the curves of the first page
+python -m pipeline.repeats                    # what comes back in the next match
 python -m pipeline.ink                        # the maps
 python -m pipeline.study --earshot 20         # the same test with shorter hearing
 python -m pipeline.study --black-box          # gradient boosting on the same features

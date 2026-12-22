@@ -10,19 +10,21 @@
 opponent come back from one match to the next, and built the app on the answer:
 
 - **Set-ups repeat.** Where a team has its own spot for a trap, turret or wall, it used it again in **40%** of its next match's rounds. The
-  league's usual spot came up in 22%. The **Scout** page counts these.
-- **Attacks don't.** An opponent's favourite site was right 47% of the time, the same as the map's usual site. So the **Practice** page puts
-  each player in a defender's seat in that opponent's real attacks, with the attackers hidden, and trains the read.
+  league's usual spot came up in 22%. The **Scout** page counts them and turns them into a game plan: where to attack, what to clear first, whom to
+  watch.
+- **Attacks don't.** By the same test, a team's own favourite site came back in 39% of its next match's attacks, against 45% for the site everybody
+  attacks most. So the **Practice** page puts each player in a defender's seat in that opponent's real attacks, with the attackers hidden, and trains
+  the read.
 
 | | |
 |---|---|
 | Track | Sky's The Limit 2026, Category 1: VALORANT |
 | Try it | [marc-dvci.github.io/could-be-b](https://marc-dvci.github.io/could-be-b/), or [run it](#run-it) in two commands. No account and no key |
 | Data | Official GRID match data, 857 series from January 2025 to September 2026 |
-| Result | Seven seconds before the attack, the clues had the right site 72.7% of the time. 39% of the living defenders were at that site |
+| Result | Fifteen seconds before the attack, the clues are 56% right and 84% of the defenders can still get to the site. Seven seconds before: 73% and 43% |
 | Built with | TypeScript, React, Web Audio, Vite, Python, NumPy, SciPy; built and checked with [JetBrains Junie, PyCharm and Qodana](AI_SHOWCASE.md) |
 
-[For judges](#for-judges) · [Scout](#scout-what-repeats) · [Practice](#practise-what-doesnt) · [How good is the read?](#how-good-is-the-read) · [Run it](#run-it) · [Tests](#tests)
+[For judges](#for-judges) · [Scout](#scout-what-repeats) · [Practice](#practise-what-doesnt) · [The window it trains](#the-window-it-trains) · [How good is the read?](#how-good-is-the-read) · [Run it](#run-it) · [Tests](#tests)
 
 ## For judges
 
@@ -30,25 +32,31 @@ opponent come back from one match to the next, and built the app on the answer:
 |---|---|
 | Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts); [the maps](pipeline/ink.py), drawn from three million runs; [the sound](src/sound.ts). [What Junie, PyCharm and Qodana did](AI_SHOWCASE.md), session by session |
 | Design | Play one round with headphones: one key says "Could be C", the same key again says "It's C" |
-| Potential impact | [The gap](#the-gap-it-trains): the clues had the site 73% of the time while 39% of the defenders were there. Cloud9 GC's own 57 attacks are on the first page |
-| Quality of the idea | The opponent's own rounds become the exercise, and a [test](docs/METHOD.md#do-set-ups-repeat) decides what is scouted and what is practised |
+| Potential impact | [The window](#the-window-it-trains): the surer the clues, the fewer defenders can still get there. Cloud9 GC's own 57 attacks are on the first page, and every opponent has a [game plan](#scout-what-repeats) |
+| Quality of the idea | The opponent's own rounds become the exercise, and [one test](docs/METHOD.md#what-comes-back-in-the-next-match) decides what goes in the plan and what is practised |
 | Presentation | The first page plays a whole attack before you click anything |
 
 ## Scout what repeats
 
-![SEN Otters on Haven: a Cypher Trapwire from C Site in 57% of rounds, and what an attack on each site would meet](docs/scout.png)
+![The game plan against SEN Otters on Haven: attack A, clear one trapwire first, expect set-ups at B and C, watch their Operator player](docs/scout.png)
 
-The Scout page counts every round of 64 teams from May to September 2026. Every share comes with the rounds behind it.
+The Scout page counts every round of 64 teams from May to September 2026, and starts with what to do about it. Every line comes with the rounds
+behind it.
 
-| Question | Example from the page |
+| The plan says | On Haven, against SEN Otters |
 |---|---|
-| Where do they set up? | On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of the 46 rounds their Cypher played: 57% |
-| What would an attack meet? | On Lotus, SEN Otters had a set-up near A in 4 of 28 rounds. They won none of the 7 rounds in which A was attacked |
-| Where is the Operator? | SEN Otters held it in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35. All teams: 59%, then 41% |
-| Who carries it? | On defence, `oasis` in 18 rounds, `battison` and `invert` in 8 each, `may2` in 1. Across the league, the usual player had it again in 67% of the next match's Operator rounds that they played |
-| What gives their attacks away? | Running steps in 12 of 39 clear attacks, smokes in 9 more. One click opens a set on running steps |
+| Where to attack | A. They had a set-up near it in 6 of 58 rounds, 10%. All teams: 24% |
+| What to clear first | A Cypher Trapwire from A Site, in 5 of the 46 rounds their Cypher played |
+| What to expect elsewhere | B is set up in 42 of 58 rounds, C in 28. From C Site, the Trapwire came in 26 of 46 |
+| Whom to watch | `oasis` had the Operator in 18 of their 33 rounds with one |
+| What to read live | Which site they attack and where their Operator stands: in the test, neither came back in the next match |
 
-Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can count about you.
+A line is in the plan only if it [came back in the next match](docs/METHOD.md#what-the-game-plan-may-use). How often a team holds a site once it is
+attacked did not, so the plan leaves it out. Going where nothing is set up also pays: since January 2026 the attackers won 65% of those rounds, and 59%
+of the others, over 8,225 attacks.
+
+Below the plan are all the set-ups on the map, the Operator's places in the first and the next twenty seconds, and what gives the team's own attacks
+away. Choose Cloud9 GC and the page becomes a self-scout: the plan your next opponent can make.
 
 ## Practise what doesn't
 
@@ -56,8 +64,8 @@ Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can c
    call over the radio. Every clue also appears on the map where it happened, and fades.
 2. **Call it.** Press a site once for "Could be B" and twice for "It's B".
 3. **See it.** The attack is drawn in red. The app lists the clues that gave the site away, with the points each one added.
-4. **Race the real defence.** Dotted lines show the players your call would have sent, from where they stood at that moment. The app
-   compares their arrival with the moment the real team was there.
+4. **Race the real defence.** Dotted lines show the players your call would have sent, from where they stood at that moment. The app compares
+   them with the players the real team had on the site when the attack arrived, and marks the last moment a call would have been in time.
 5. **Send it to the coach.** The result travels inside a link. The team page shows who misses which clue, and how often each player's "could
    be" and "it's" turn out right. One click builds the next set around the clue the team misses most.
 
@@ -69,21 +77,27 @@ A set mixes rounds where moving was right, rounds where staying was right and ro
 round of the demo set is right 4 times in 10. A call made before the clues counts as a guess, and the coach sees it as one. A teammate is drawn
 where a clue last placed them, so nobody can follow a rotation to the answer.
 
-## The gap it trains
+## The window it trains
 
-![From fifteen seconds to one second before the attack: the clues rise from 56% to 88% right, the defenders at the site from 38% to 45%](docs/gap.png)
+![The clues rise from 56% to 88% right over the last fifteen seconds, while the defenders who can still get to the site fall from 84% to 21%. The lines cross eleven seconds before the attack.](docs/gap.png)
 
 I took 4,417 attacks from professional matches and kept only what a living defender could notice: abilities and running steps within 30 metres,
-fights and kills. Between fifteen and seven seconds before the attack arrived, those clues went from 56% right to **73%** right. The share of
-living defenders at that site, meaning closer to it on foot than to any other, went from 38% to **39%**. The defenders' share comes from the 3,723 attacks with a recent
-position for them. On those attacks the clues were right 76.4% of the time.
+fights and kills. The clues get better every second. The number of defenders who can still use them goes down.
 
-- **Cloud9 GC.** The clues gave the site away 57 times at least seven seconds early. Most of the team was there in time for 23. The first page
-  draws all 57, and the dark lines open the round behind them.
-- **Every team leaves time on the table.** Most of the team was there in 40% of these attacks for Cloud9 GC, 43% across all teams and 65% for
-  the best team.
-- **Being there goes with holding the round.** With all ten players alive, defences held 23 of 85 rounds with at most one player at the site
-  and 159 of 307 with three or more. This is an association, measured three seconds before the hit.
+| Before the attack arrives | 15 s | 11 s | 7 s | 3 s |
+|---|---:|---:|---:|---:|
+| The clues have the right site | 56% | 63% | **73%** | 83% |
+| Defenders who can still get there | 84% | 63% | **43%** | 21% |
+| Defenders on the site | 20% | 20% | 20% | 20% |
+
+"On the site" is the 18-metre circle that also says when an attack has arrived. "Can still get there" means on it already, or near enough to run to its
+centre in time, the same run that judges a player's call. Waiting to be sure means arriving late, so the app trains the early call: "could be B".
+
+- **Cloud9 GC.** The clues gave the site away 57 times at least seven seconds early. On average, 3.2 players could still get there, and 0.8 were on the
+  site when the attack arrived. The first page draws all 57, and the underlined columns open the round.
+- **Every team leaves time on the table.** Across all teams it is 3.3 and 0.9. The best team had 1.3 on the site.
+- **Being there goes with holding the round.** Five against five, defences held 38% of 2,776 rounds with nobody on the site and 51% of 799 with three
+  or more. This is an association.
 
 ## The maps
 
@@ -101,9 +115,11 @@ The weights were fitted on 20,231 attacks up to April 2026 and tested on 4,417 l
 | **Clues within 30 m** | **72.7%** (95% interval 71.1 to 74.3) |
 | Clues within 20 m | 64.4% |
 | Clues within 15 m | 61.6% |
-| The opponent's favourite site on the map | 46.7% |
+| The opponent's favourite site on the map, blended with the league's | 46.7% |
 | The map's usual site | 46.8% |
 | Gradient boosting on the same clues | 74.7% |
+
+The favourite site was no better in any kind of round: pistols, ecos, half and full buys, either half, ahead, behind or level.
 
 The read is a sum of points per clue, which is what lets the app show the worth of each one. [Method](docs/METHOD.md) covers every
 definition, every game value and its source, the other lead times and how to rebuild the figures.
@@ -158,9 +174,14 @@ coverage, and the pipeline's modules that decide what a player or a coach sees h
 | Teammates give nothing away | `teammates do not move on the live board until a clue places them` |
 | A call sends the quickest living players, enough to be most of the defence | `agree with a slow count on every shipped round, second by second` |
 | A right call is never late for having come earlier, on every shipped round | `never make a right call late because it came earlier` |
-| "Ahead of" the real defence counts the run to the site | `counts the run to the site, not only the call` |
+| "Ahead of" the real defence means more players than it had on the site | `is ahead when it sends more players than were on the site` |
+| The mark "last call in time" is where the verdict turns | `divides every shipped round: a right call is in time up to it, and late from the next tenth of a second on` |
+| On the site is the circle that says an attack has arrived | `test_on_the_site_is_the_circle_that_says_an_attack_has_arrived` |
 | Sound stops when it is muted, after "It's" and on another page | `what is still sounding stops` |
-| 56% to 73%, 38% to 39%, 23 of 57, 43%, 27% and 52% | `the figures on the first page` |
+| 56%, 73% and 88% right; 84%, 43% and 21% can still get there; 3.2 and 0.8; 38% and 51% | `the figures on the first page` |
+| Attacks don't come back: 39% against 45%, and no better in any kind of round | `is not the site a team attacks`, `the favourite site is no better a guess in any kind of round` |
+| The game plan uses only what comes back | `is how often a site is set up, and not how often it is held once attacked` |
+| The plan agrees with a slow second version on every team and map | `agrees on every shipped team and map, with each site exactly once and bounded counts` |
 | One answer for every round does not pay | `the same call every round is right four times in ten at most` |
 | The link carries the whole result | `brings back exactly what was sent, whatever the name` |
 | Scouting counts match the attacks the read was tested on | `the shipped totals` |

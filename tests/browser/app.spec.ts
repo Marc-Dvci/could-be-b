@@ -20,9 +20,9 @@ async function start(page: Page) {
 test('the first page says what the app does, shows the finding and leads to practice', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scout what repeats. Practise what doesn’t.')
-  await expect(page.locator('.split')).toContainText(/40%.*22%.*47%.*47%/)
-  await expect(page.getByRole('img', { name: /the clues go from 56% to 88% right, and the share of living defenders at the site from 38% to 45%/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'The clues gave the site away 57 times. Cloud9 GC had most of its team there in time for 23.' })).toBeVisible()
+  await expect(page.locator('.split')).toContainText(/40%.*22%.*39%.*45%/)
+  await expect(page.getByRole('img', { name: /the clues go from 56% to 88% right\. The share of living defenders who could still be on the site goes from 84% to 21%, and the share on it from 20% to 21%/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The clues gave the site away 57 times. On average, 3.2 Cloud9 GC players could still get there. 0.8 did.' })).toBeVisible()
   await page.getByRole('link', { name: 'Practise SEN Otters' }).click()
   await expect(page.getByText('Round 1 of 10')).toBeVisible()
 })
@@ -52,9 +52,9 @@ test('a visitor who asked for less motion gets the finished picture', async ({ p
   await expect(page.locator('.preview').getByRole('button', { name: 'Play' })).toBeVisible()
 })
 
-test('a line of the chart opens the round it stands for', async ({ page }) => {
+test('a column of the chart opens the round it stands for', async ({ page }) => {
   await page.goto('/')
-  await page.locator('.wait.can rect').first().click()
+  await page.locator('.attack.can rect').first().click()
   await expect(page.getByText('Round 1 of 1')).toBeVisible()
 })
 
@@ -79,7 +79,7 @@ test('a key once says could be, twice says it’s, and the reveal judges the cal
   await expect(page.locator('.call.its')).toContainText('It’s A')
   await play(page, 10)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('In time, and ahead of Ghost Gaming.')
-  await expect(page.locator('.reveal')).toContainText(/Ghost Gaming (did not have|had) most of its players there/)
+  await expect(page.locator('.reveal')).toContainText('When the attack arrived, Ghost Gaming had one of its two living players on A.')
   await expect(page.locator('.way')).toHaveCount(3)
   await expect(page.getByRole('heading', { name: /What gave A away, 14.0 s before the hit/ })).toBeVisible()
 })
@@ -196,7 +196,7 @@ test('a good link among bad ones is filed, and the bad one stays in the box', as
 })
 
 test('the scout page counts what an opponent repeats on attack, and opens a round with it', async ({ page }) => {
-  await page.goto('/#/scout?team=sen-otters')
+  await page.goto('/#/scout?team=sen-otters&side=attack')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Running steps gave SEN Otters away most.')
   await expect(page.locator('.scout-head .lead')).toContainText('91 attacks on a site, 4 May to 2 September 2026. The clues gave 39 of them away')
   await expect(page.locator('.ways li').first()).toContainText('12 of 39')
@@ -205,13 +205,13 @@ test('the scout page counts what an opponent repeats on attack, and opens a roun
   await page.getByRole('button', { name: 'Omen Dark Cover from C Cubby: 5 of 8 attacks on C' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('.gap-read')).toContainText('Omen Dark Cover from C Cubby: 5 of 8 attacks on C.')
-  await page.goto('/#/scout?team=sen-otters')
+  await page.goto('/#/scout?team=sen-otters&side=attack')
   await page.getByRole('link', { name: 'Practise running steps' }).click()
   await expect(page.getByText('Working on: running steps')).toBeVisible()
 })
 
 test('every way an attack gave itself away is listed, so the counts add up to the attacks', async ({ page }) => {
-  await page.goto('/#/scout?team=sen-otters')
+  await page.goto('/#/scout?team=sen-otters&side=attack')
   await expect(page.locator('.ways li')).toHaveCount(9)
   const counts = await page.locator('.ways li > b').allTextContents()
   expect(counts.map((c) => Number(c.split(' of ')[0])).reduce((a, b) => a + b, 0)).toBe(39)
@@ -225,18 +225,42 @@ test('every Operator carrier is named, and the page says how two in one round co
 })
 
 test('the scout page shows where an opponent sets up and holds the Operator', async ({ page }) => {
-  await page.goto('/#/scout?team=sen-otters')
+  await page.goto('/#/scout?team=sen-otters&side=attack')
   await page.getByRole('button', { name: 'When they defend' }).click()
   await page.getByLabel('Map').selectOption('haven')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of 46 rounds.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, go A. SEN Otters had a set-up near it in 6 of 58 rounds.')
   await page.locator('.ways .pick button').nth(1).click()
   await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Window: 17 of 46 rounds.')
-  await expect(page.getByRole('heading', { name: 'If you attack them on Haven: fewest set-ups near A' })).toBeVisible()
-  await expect(page.locator('.doors li').first()).toContainText('8 of 58 rounds with a set-up near it5 of 12 won when attacked there')
   await expect(page.locator('.cast.on')).toHaveCount(1)
   await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35.')
   await expect(page.getByRole('button', { name: 'Held from C Site in 5 of 16' })).toBeVisible()
+})
+
+test('the game plan says where to attack, what to clear first, what to expect elsewhere and whom to watch', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters&map=haven')
+  const plan = page.getByRole('region', { name: 'Game plan for Haven' })
+  const lines = plan.locator('ol > li')
+  await expect(lines).toHaveCount(5)
+  await expect(lines.nth(0)).toContainText('Attack AA set-up near it in 6 of 58 rounds, 10%. All teams: 24%.Clear first: Cypher Trapwire from A Site 5 of 46 rounds')
+  await expect(lines.nth(1)).toContainText('Expect a set-up at BIn 42 of 58 rounds, 72%.')
+  await expect(lines.nth(2)).toContainText('Most often: Cypher Trapwire from C Site 26 of 46 rounds')
+  await expect(lines.nth(3)).toContainText('Watch oasisHad the Operator in 18 of 33 rounds with one')
+  await expect(page.locator('.site-letter.go')).toHaveText('A')
+  await plan.getByRole('button', { name: 'Cypher Trapwire from C Site' }).click()
+  await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Site: 26 of 46 rounds.')
+  await plan.getByRole('link', { name: 'Practise their attacks' }).click()
+  await expect(page.getByText('Round 1 of 10')).toBeVisible()
+})
+
+test('a map with few rounds on defence has no plan, and your own team reads what others can plan', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters&map=fracture')
+  await expect(page.locator('.placed-board')).toBeVisible()
+  await expect(page.locator('.plan, .site-letter.go')).toHaveCount(0)
+  await page.goto('/#/scout?team=cloud9-gc')
+  await expect(page.getByRole('heading', { name: 'The plan your opponent can make for Lotus' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No site is left open: A is set up least' })).toBeVisible()
+  await expect(page.locator('.site-letter.go')).toHaveCount(0)
 })
 
 test('the scout page follows its address, and never leaves an empty view open', async ({ page }) => {
@@ -342,11 +366,11 @@ test('two players with the same name stay two players', async ({ page }) => {
 
 test('the arrow keys read every attack of the chart, playable or not', async ({ page }) => {
   await page.goto('/')
-  await page.locator('.waits').focus()
+  await page.locator('.attacks').focus()
   const read = new Set<string | null>()
   for (let i = 0; i < 57; i++) {
-    await page.keyboard.press('ArrowDown')
-    await expect(page.locator('.wait').nth(i)).toHaveClass(/over/)
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.attack').nth(i)).toHaveClass(/over/)
     read.add(await page.locator('.gap-read').textContent())
   }
   expect(read.size).toBeGreaterThan(50)
@@ -393,19 +417,18 @@ test('enter on a menu link follows the link and does not start the round', async
   await page.getByRole('button', { name: 'Play the round' }).waitFor()
   await page.getByRole('link', { name: 'Scout', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('away most.')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('On Haven, go A.')
 })
 
 test('the keyboard opens a round from the chart', async ({ page }) => {
   await page.goto('/')
-  const line = page.getByRole('link', { name: /^Play .* clear .* ahead$/ }).first()
-  await line.focus()
+  await page.getByRole('link', { name: /^Play .* clear .* ahead$/ }).first().focus()
   await expect(page.locator('.gap-read')).toContainText('Click to play it')
   await page.keyboard.press('Enter')
   await expect(page.getByText('Round 1 of 1')).toBeVisible()
 })
 
-const PAGES = { gap: '/', scout: '/#/scout', choose: '/#/practice', ready: ROUND, team: '/#/team' }
+const PAGES = { gap: '/', scout: '/#/scout', scoutAttack: '/#/scout?side=attack', choose: '/#/practice', ready: ROUND, team: '/#/team' }
 for (const [name, url] of Object.entries(PAGES)) {
   test(`the ${name} page has no accessibility violations`, async ({ page }) => {
     await page.goto(url)

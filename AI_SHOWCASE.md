@@ -50,8 +50,21 @@ wasn't. A team that arrived two seconds before the hit was filed as never there,
 1,982 practice rounds the real defence came in those last three seconds. The same review found a round where a late call would have sent two
 players who were already dead: the three runners were chosen when the clues were enough, and never again.
 
-Both sides are now timed up to the hit, and both count most of the living defenders, from where they stand at the moment of the call
-([`rotation.ts`](src/core/rotation.ts)). A second, slower count checks them on every shipped round, second by second.
+A call now sends most of the living defenders, from where they stand at that moment ([`rotation.ts`](src/core/rotation.ts)). The reveal sets them
+beside the players the real team had on the site when the attack arrived, a count that is known in every round. A second, slower count checks the
+players a call sends on every shipped round, second by second.
+
+## From a label to a measurement
+
+The ninth session also questioned one word. A defender counted as "there" when the site was the closest one on foot, and Junie found one standing 44
+metres from its centre. "Use a site boundary or label the measure as nearest site", it wrote.
+
+I measured it before choosing. Seven seconds before an attack, 49% of the defenders counted that way stood outside the site. So
+[`presence.py`](pipeline/presence.py) now counts two things in one place: who is on the site, inside the same 18-metre circle that says an attack has
+arrived, and who could still get there, by the same run that judges a player's call.
+
+Drawn beside the clues, the second count became the main chart of the first page. The clues get surer while fewer defenders can still use them, and the
+lines cross eleven seconds before the attack. That is the reason to train "could be B".
 
 ## The fight you die in
 

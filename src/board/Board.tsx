@@ -11,14 +11,14 @@ const HEARD = 1.6
 
 const line = (points: [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 
-/** The map as players' own ways draw it, with the site letters. */
-export const Ground = memo(function Ground({ map, name }: { map: MapInfo; name: string }) {
+/** The map as players' own ways draw it, with the site letters. The site a game plan attacks stands out. */
+export const Ground = memo(function Ground({ map, name, go }: { map: MapInfo; name: string; go?: Site }) {
   return (
     <g>
       <path d={map.outline} className="ground" fillRule="evenodd" />
       <image href={`${import.meta.env.BASE_URL}ink/${name}.webp`} width="1000" height="1000" className="ink" />
       {Object.entries(map.sites).map(([site, [x, y]]) => (
-        <text key={site} x={x} y={y} className="site-letter" dominantBaseline="central" textAnchor="middle">
+        <text key={site} x={x} y={y} className={site === go ? 'site-letter go' : 'site-letter'} dominantBaseline="central" textAnchor="middle">
           {site}
         </text>
       ))}

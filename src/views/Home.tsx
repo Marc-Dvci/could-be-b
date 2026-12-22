@@ -75,6 +75,10 @@ const RIGHT = 1226
 const TOP = 16
 const BASE = 368
 
+/** The last whole second at which at least as many defenders could still get there as clues were right, in words. */
+const CROSS = 'eleven'
+const NAMES = ['The clues point to the right site', 'Defenders who can still get there', 'Defenders on the site: one in five, from start to end']
+
 /** The clues get surer while fewer defenders can still get there, second by second. */
 function Arriving({ gaps: { all: { test } } }: { gaps: Gaps }) {
   const first = test.curve[0]!
@@ -88,9 +92,9 @@ function Arriving({ gaps: { all: { test } } }: { gaps: Gaps }) {
     <section className="arriving">
       <h2 className="big">The surer the clues, the fewer can still get there.</h2>
       <p className="lead">
-        I kept only what a living defender could notice in {test.hits.toLocaleString('en-GB')} professional attacks. {from} seconds before the attack, the clues were {pc(first[1])} right,
-        and {pc(first[2])} of the living defenders could still be on that site in time. {test.lead} seconds before, it was {pc(at[1])} and {pc(at[2])}. When the attack arrived, {pc(test.arrived)} were on the site.
-        So the call worth training is the early one: “could be B”.
+        In {test.hits.toLocaleString('en-GB')} professional attacks, I kept only what a living defender could notice. Fifteen seconds before the attack, those clues were {pc(first[1])} right,
+        and {pc(first[2])} of the living defenders could still be on that site in time. Seven seconds before, it was {pc(at[1])} and {pc(at[2])}. The lines cross {CROSS} seconds out,
+        so the call worth training is the early one: “could be B”.
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`From ${from} seconds to one second before the attack, the clues go from ${pc(first[1])} to ${pc(end[1])} right. The share of living defenders who could still be on the site goes from ${pc(first[2])} to ${pc(end[2])}, and the share on it from ${pc(first[3])} to ${pc(end[3])}.`}>
         <line x1={LEFT} x2={RIGHT} y1={BASE} y2={BASE} className="base" />
@@ -105,13 +109,14 @@ function Arriving({ gaps: { all: { test } } }: { gaps: Gaps }) {
             <text x={c === first ? LEFT : x(c[0])} y={y(c[i]) + down} textAnchor={c === first ? 'start' : 'middle'} className={`value ${i === 1 ? 'clue' : 'us'}`}>{pc(c[i])}</text>
           </g>
         ))}
-        <text x={x(5.6)} y={y(0.985)} textAnchor="end" className="name clue">The clues point to the right site</text>
-        <text x={x(13.6)} y={y(0.9)} className="name us">Defenders who can still get there</text>
-        <text x={x(13.6)} y={y(first[3]) + 32} className="name on-it">Defenders on the site: one in five, from start to end</text>
-        <text x={LEFT} y={BASE + 34} className="tick">{from} s before the attack</text>
+        <text x={x(5.6)} y={y(0.985)} textAnchor="end" className="name clue">{NAMES[0]}</text>
+        <text x={x(13.6)} y={y(0.9)} className="name us">{NAMES[1]}</text>
+        <text x={x(13.6)} y={y(first[3]) + 32} className="name on-it">{NAMES[2]}</text>
+        <text x={LEFT} y={BASE + 34} className="tick">{from} s before</text>
         <text x={x(test.lead)} y={BASE + 34} textAnchor="middle" className="tick">{test.lead} s</text>
         <text x={x(0)} y={BASE + 34} textAnchor="end" className="tick red">they arrive</text>
       </svg>
+      <p className="arriving-key" aria-hidden="true">{NAMES.map((name, i) => <span key={name} className={['clue', 'us', 'on-it'][i]}>{name}</span>)}</p>
     </section>
   )
 }

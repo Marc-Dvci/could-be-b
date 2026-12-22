@@ -50,6 +50,10 @@ describe('the figures on the first page', () => {
     }
     expect(Math.round(test.arrived * 100)).toBe(21)
   })
+  it('the two lines cross eleven seconds out, as the page says', () => {
+    const near = test.curve.toSorted((a, b) => Math.abs(a[1] - a[2]) - Math.abs(b[1] - b[2]))[0]!
+    expect([near[0], shares(12)[1]! > shares(12)[0]!, shares(10)[1]! < shares(10)[0]!]).toEqual([11, true, true])
+  })
   it('the favourite site is no better a guess in any kind of round: every interval holds zero', () => {
     expect(test.situations.map((s) => s.name).toSorted()).toEqual(['ahead', 'behind', 'eco', 'first half', 'full buy', 'half buy', 'level', 'pistol round', 'second half'])
     for (const { name, gain: [, low, high] } of test.situations) expect(low < 0 && high > 0, name).toBe(true)
