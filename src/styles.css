@@ -72,15 +72,21 @@ h2 { font: 640 19px/1.25 var(--text); }
 .wait.over line { stroke: var(--ink); }
 .wait.over rect { fill: var(--floor); }
 .gap-read { font-size: 15px; color: var(--soft); min-height: 1.5em; padding-top: 6px; }
-.gap-facts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; padding-top: 14px; }
+.gap-facts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 48px; padding-top: 14px; }
 .gap-facts > div { display: grid; gap: 10px; align-content: start; }
 .gap-facts p { color: var(--soft); font-size: 16px; }
+.knows { display: grid; gap: 7px; }
+.knows dt { font-size: 15px; color: var(--soft); }
+.knows dd { display: flex; align-items: center; gap: 10px; font: 680 21px/1.2 var(--text); }
+.knows i { height: 12px; background: #9fb0c3; border-radius: 2px; max-width: calc(100% - 60px); }
+.knows .clue i { background: var(--clue); } .knows .clue b { color: var(--clue); }
+.knows .us i { background: var(--us); } .knows .us b { color: var(--us); }
 .ladder { width: 100%; max-width: 600px; overflow: visible; }
 .ladder .base { stroke: var(--faint); stroke-width: 2; }
 .ladder .rest { fill: #9fb0c3; opacity: 0.75; } .ladder .us { fill: var(--us); }
-.ladder text { font: 600 16px var(--text); fill: var(--us); } .ladder .tick { font-weight: 400; fill: var(--soft); }
+.ladder text { font: 600 21px var(--text); fill: var(--us); } .ladder .tick { font-weight: 400; fill: var(--soft); }
 .versus b { font: 680 34px/1.1 var(--text); color: var(--ink); margin-right: 6px; } .versus b.us { color: var(--us); }
-.versus span { font-size: 15px; }
+.versus span { font-size: 15px; white-space: nowrap; }
 
 /* choosing */
 .choose { display: grid; gap: 26px; justify-items: start; padding-top: 28px; }
@@ -190,6 +196,10 @@ kbd { font: 700 17px var(--text); border: 2px solid var(--ink); border-bottom-wi
 .after { display: flex; flex-wrap: wrap; gap: 28px; font-weight: 600; }
 .example-note { color: var(--amber); font-weight: 600; }
 .grid-wrap { overflow-x: auto; }
+.agenda { display: grid; gap: 12px; padding-top: 6px; }
+.agenda li { display: grid; grid-template-columns: 34px minmax(220px, 1.1fr) minmax(200px, 1fr) auto; gap: 6px 16px; align-items: center; padding: 9px 0; border-top: 1.5px solid var(--faint); max-width: 940px; }
+.agenda strong { display: block; font-weight: 640; } .agenda span { color: var(--soft); font-size: 16px; } .agenda strong { color: var(--ink); font-size: 17px; }
+.agenda a { font-weight: 600; }
 .who { border-collapse: collapse; }
 .who th, .who td { text-align: left; padding: 11px 26px 11px 0; vertical-align: middle; white-space: nowrap; }
 .who thead th { font-size: 14px; font-weight: 600; color: var(--soft); vertical-align: bottom; }
@@ -206,6 +216,7 @@ kbd { font: 700 17px var(--text); border: 2px solid var(--ink); border-bottom-wi
   .grid text { font-size: 34px; }
   .top nav { gap: 18px; } .wordmark { font-size: 21px; }
   .missed li { grid-template-columns: 34px 1fr auto; }
+  .agenda li { grid-template-columns: 34px 1fr auto; } .agenda .names { grid-column: 2; grid-row: 2; }
   .brief { padding-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }

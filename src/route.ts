@@ -27,3 +27,15 @@ export const link = (page: string, query: Record<string, string | undefined> = {
 export const go = (to: string): void => {
   window.location.hash = to
 }
+
+/** The full address of a page of the app, for a link to send. */
+export const address = (hash: string): string => `${window.location.origin}${window.location.pathname}${hash}`
+
+export async function copy(hash: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(address(hash))
+    return true
+  } catch {
+    return false
+  }
+}

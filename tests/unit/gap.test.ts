@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { everyone, ladder, lines, share } from '../../src/core/gap.ts'
-import { clueLine, day, percent, period, plural, seconds } from '../../src/core/words.ts'
+import { clueLine, day, percent, period, plural, seconds, thatDay } from '../../src/core/words.ts'
 import { spreadOut, stack } from '../../src/board/Strip.tsx'
 import { link, parse } from '../../src/route.ts'
 import { clue, gaps, model, round, shipped, teams } from './helpers.ts'
@@ -37,6 +37,14 @@ describe('the figures on the first page', () => {
 })
 
 describe('words', () => {
+  it.each([
+    [{ came: 10, held: true }, 'Us had most of its players there 5.0 s before the hit and held the round.'],
+    [{ came: 15, held: false }, 'Us had most of its players there only as the attack arrived and lost the round.'],
+    [{ came: null, held: false }, 'Us never had most of its players there in time and lost the round.'],
+  ])('says what the real defence did: %j', (did, text) => {
+    expect(thatDay({ defence: 'Us', hit: 15, ...did })).toBe(text)
+  })
+
   it('names one day once and two days as a range', () => {
     expect(period(['2026-05-06', '2026-05-06'])).toBe('played on 6 May 2026')
     expect(period(['2026-08-17', '2026-05-13'])).toBe('played between 13 May 2026 and 17 August 2026')

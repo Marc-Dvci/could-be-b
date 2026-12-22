@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { decode, encode, median, missed, rep, summarise, type Rep, type Result } from '../../src/core/result.ts'
 import { addResult, teamView } from '../../src/core/team.ts'
 import { exampleResults } from '../../src/example.ts'
-import { clue, flat, model, round } from './helpers.ts'
+import { clue, flat, maps, model, round, shipped } from './helpers.ts'
 
 const one = (changes: Partial<Rep> = {}): Rep => ({ id: 'a', by: 'smoke', verdict: 'in time', sure: true, bought: 8, behind: 1, pulled: false, ...changes })
 const result = (player: string, reps: Rep[], day = '2026-12-22'): Result => ({ player, team: 'SEN Otters, Split', day, reps })
@@ -56,5 +56,10 @@ describe('the team page', () => {
     expect(addResult(results, result('Bo', results[0]!.reps))).toHaveLength(2)
     expect(addResult(results, result('Bo', results[0]!.reps, '2026-12-23'))).toHaveLength(3)
   })
-  it('has an example with five players', () => expect(teamView(exampleResults()).players).toHaveLength(5))
+  it('has an example with five players on one set of shipped rounds', () => {
+    const example = exampleResults(shipped.filter((r) => r.attack === 'SEN Otters'), model, maps)
+    expect(teamView(example).players).toHaveLength(5)
+    expect(new Set(example.map((r) => r.reps.map((x) => x.id).join())).size).toBe(1)
+    expect(example[0]!.reps.every((x) => shipped.some((r) => r.id === x.id))).toBe(true)
+  })
 })

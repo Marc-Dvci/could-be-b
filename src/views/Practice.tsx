@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { buildSet } from '../core/set.ts'
 import type { Rep } from '../core/result.ts'
 import { KIND_NAMES, plural } from '../core/words.ts'
 import type { Round, TeamLine } from '../core/types.ts'
 import { loadRounds, type Pack } from '../data.ts'
-import { go, link } from '../route.ts'
+import { address, copy, go, link } from '../route.ts'
 import { Drill } from './Drill.tsx'
 import { Finish } from './Finish.tsx'
 
@@ -21,8 +21,10 @@ function Choose({ pack }: { pack: Pack }) {
   const teams = useMemo(() => [...pack.teams].sort((a, b) => total(b) - total(a)), [pack])
   const [file, setFile] = useState(teams[0]?.file ?? '')
   const [map, setMap] = useState('')
+  const [copied, setCopied] = useState('')
   const team = teams.find((t) => t.file === file)
   if (!team) return <p className="note">No practice rounds in this pack.</p>
+  const set = link('practice', { team: file, map, seed: new Date().toISOString().slice(0, 10) })
   const maps = Object.entries(team.maps).sort((a, b) => b[1] - a[1])
   return (
     <section className="choose">
@@ -51,7 +53,11 @@ function Choose({ pack }: { pack: Pack }) {
           </label>
         ))}
       </fieldset>
-      <button className="primary" onClick={() => go(link('practice', { team: file, map, seed: 'first' }))}>Start the set</button>
+      <div className="cta">
+        <button className="primary" onClick={() => go(set)}>Start the set</button>
+        <button className="plain" onClick={() => void copy(set).then((ok) => setCopied(ok ? 'Link copied. Everyone who opens it gets the same rounds.' : address(set)))}>Copy the link for your team</button>
+      </div>
+      <p role="status" className="note">{copied}</p>
     </section>
   )
 }
@@ -59,8 +65,10 @@ function Choose({ pack }: { pack: Pack }) {
 function SetOf({ pack, team, query }: { pack: Pack; team: TeamLine; query: URLSearchParams }) {
   const [rounds, setRounds] = useState<Round[] | null>(null)
   const [error, setError] = useState('')
-  const [reps, setReps] = useState<Rep[]>([])
-  const [at, setAt] = useState(0)
+  // a reload in the middle of a set goes on from the same round
+  const place = `could-be-b/set/${query}`
+  const [reps, setReps] = useState<Rep[]>(() => resume(place))
+  const at = reps.length
   const map = query.get('map') ?? ''
   const focus = query.get('focus') ?? ''
   const seed = query.get('seed') ?? 'first'
@@ -80,6 +88,15 @@ function SetOf({ pack, team, query }: { pack: Pack; team: TeamLine; query: URLSe
     return () => { stale = true }
   }, [team, pack, map, focus, seed, only, size])
 
+  const done = useCallback((rep: Rep) => {
+    setReps((before) => {
+      const all = [...before, rep]
+      keep(place, all)
+      return all
+    })
+  }, [place])
+  useEffect(() => () => { if (rounds && reps.length >= rounds.length) keep(place, []) }, [place, rounds, reps])
+
   if (error) return <p className="note" role="alert">The rounds did not load: {error}</p>
   if (!rounds) return <p className="note">Loading {team.name}’s rounds…</p>
   if (!rounds.length) return <p className="note">No rounds for this choice. <a href={link('practice')}>Choose again</a></p>
@@ -92,7 +109,24 @@ function SetOf({ pack, team, query }: { pack: Pack; team: TeamLine; query: URLSe
       round={round}
       place={{ at, of: rounds.length }}
       note={focus ? `Working on: ${(KIND_NAMES[focus] ?? focus).toLowerCase()}` : ''}
-      onDone={(rep) => { setReps([...reps, rep]); setAt(at + 1) }}
+      onDone={done}
     />
   )
+}
+
+function resume(place: string): Rep[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(place) ?? '[]') as Rep[]
+  } catch {
+    return []
+  }
+}
+
+function keep(place: string, reps: Rep[]): void {
+  try {
+    if (reps.length) sessionStorage.setItem(place, JSON.stringify(reps))
+    else sessionStorage.removeItem(place)
+  } catch {
+    // private windows may refuse storage; the set still works
+  }
 }

@@ -7,11 +7,12 @@ import { sitesOf, worth } from '../core/read.ts'
 import { rep as score, type Rep } from '../core/result.ts'
 import { clock, living, shown } from '../core/round.ts'
 import type { Round } from '../core/types.ts'
-import { clueLine, seconds } from '../core/words.ts'
+import { clueLine, seconds, thatDay } from '../core/words.ts'
 import type { Pack } from '../data.ts'
 
 type Phase = 'ready' | 'live' | 'over'
 const FAST = 5
+const BACK = 2
 
 interface Props {
   pack: Pack
@@ -33,6 +34,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
   const now = useRef(play.from)
   const committed = calls.at(-1)?.sure ?? false
   const next = useRef<HTMLButtonElement>(null)
+  const [replay, setReplay] = useState(false)
 
   useEffect(() => {
     if (phase !== 'live') return
@@ -46,6 +48,32 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
     })
     return () => cancelAnimationFrame(frame)
   }, [phase, committed, round.hit])
+
+  useEffect(() => {
+    if (!replay) return
+    let last = performance.now()
+    let frame = requestAnimationFrame(function tick(at) {
+      now.current = Math.min(round.hit, now.current + ((at - last) / 1000) * BACK)
+      last = at
+      setT(now.current)
+      if (now.current >= round.hit) setReplay(false)
+      else frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [replay, round.hit])
+
+  /** From three seconds before the clues were enough, or from the start of the clip. */
+  const watch = () => {
+    setFocus(null)
+    if (!replay && now.current >= round.hit) now.current = Math.max(play.from, (round.tell ?? round.hit - 10) - 3)
+    setReplay(!replay)
+  }
+  const seek = (at: number, index: number | null = null) => {
+    setReplay(false)
+    setFocus(index)
+    now.current = at
+    setT(at)
+  }
 
   const say = useCallback((site: string) => setCalls((c) => (c.at(-1)?.sure ? c : press(c, site, now.current))), [])
 
@@ -114,13 +142,14 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
           </>
         )}
         {phase === 'over' && result && (
-          <Reveal pack={pack} round={round} outcome={result.outcome} focus={focus} onFocus={(i, at) => { setFocus(i); setT(at) }}>
+          <Reveal pack={pack} round={round} outcome={result.outcome} focus={focus} onFocus={(i, at) => seek(at, i)}>
             <button ref={next} className="primary" onClick={() => onDone(result.rep)}>{place.at + 1 < place.of ? 'Next round' : 'See the set'}</button>
+            <button className="plain" onClick={watch}>{replay ? 'Pause' : t >= round.hit ? 'Watch it back' : 'Play on'}</button>
           </Reveal>
         )}
         <div className="drill-foot">
         {phase === 'over' ? (
-          <Strip model={model} map={map} round={round} calls={calls} t={t} onSeek={(at) => { setFocus(null); setT(at) }} />
+          <Strip model={model} map={map} round={round} calls={calls} t={t} onSeek={seek} />
         ) : (
           <div className="calls" role="group" aria-label="Your call">
             {sites.map((s) => {
@@ -186,13 +215,8 @@ function Reveal({ pack, round, outcome, focus, onFocus, children }: {
       ) : (
         <p>No single clue: the other site stayed silent.</p>
       )}
-      <p className="that-day">
-        {round.came === null
-          ? `${round.defence} never had most of its players there in time`
-          : `${round.defence} had most of its players there ${seconds(Math.max(0, round.hit - round.came))} before the hit`}
-        {round.held ? ' and held the round.' : ' and lost the round.'}
-      </p>
-      {children}
+      <p className="that-day">{thatDay(round)}</p>
+      <div className="cta">{children}</div>
     </div>
   )
 }

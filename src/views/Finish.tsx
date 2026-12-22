@@ -4,7 +4,7 @@ import { encode, summarise, type Rep, type Result } from '../core/result.ts'
 import { KIND_NAMES, period, plural, seconds } from '../core/words.ts'
 import type { Round, TeamLine } from '../core/types.ts'
 import type { Pack } from '../data.ts'
-import { link } from '../route.ts'
+import { address, copy, link } from '../route.ts'
 import { saveResult, setPlayer, useSaved } from '../store.ts'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -17,15 +17,10 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
   const where = map ? `${team.name}, ${pack.maps[map]!.name}` : team.name
 
   const share = async () => {
-    const result: Result = { player: player.trim() || 'Player', team: where, day: today(), reps }
+    const result: Result = { player: player.trim().normalize('NFC') || 'Player', team: where, day: today(), reps }
     saveResult(result)
-    const url = `${window.location.origin}${window.location.pathname}#r=${encode(result)}`
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied('Link copied. Send it to your coach.')
-    } catch {
-      setCopied(url)
-    }
+    const hash = `#r=${encode(result)}`
+    setCopied((await copy(hash)) ? 'Link copied. Send it to your coach.' : address(hash))
   }
 
   return (

@@ -32,6 +32,8 @@ export function Gap({ pack }: { pack: Pack }) {
   const hovered = over === null ? null : rows[over]!
   const next = teams.find((t) => t.name === 'SEN Otters') ?? teams[0]!
   const best = steps[0]
+  const { test } = gaps.all
+  const playable = rows.find((r) => r.row[6] && file(r.row[2]))?.row
 
   return (
     <section className="gap">
@@ -60,7 +62,7 @@ export function Gap({ pack }: { pack: Pack }) {
           {[30, 20, 10, 0].map((s) => (
             <g key={s} className="grid">
               <line x1={x(s)} x2={x(s)} y1={0} y2={rows.length * ROW + 8} />
-              <text x={x(s)} y={rows.length * ROW + 30} textAnchor={s === 30 ? 'start' : s === 0 ? 'end' : 'middle'}>{s === 0 ? 'they arrive' : `${s} s before`}</text>
+              <text x={x(s)} y={rows.length * ROW + 30} textAnchor={s === 30 ? 'start' : s === 0 ? 'end' : 'middle'}>{s === 0 ? 'they arrive' : s === span ? `${s} s or more` : `${s} s before`}</text>
             </g>
           ))}
           {rows.map(({ row }, i) => {
@@ -81,10 +83,20 @@ export function Gap({ pack }: { pack: Pack }) {
           {hovered
             ? `${hovered.row[2]} on ${pack.maps[hovered.row[1]]?.name ?? hovered.row[1]}: clear ${seconds(hovered.row[3])} ahead, ${hovered.row[4] === null ? 'most of the team never there in time' : `team there ${seconds(hovered.row[4])} ahead`}. Round ${hovered.row[5] ? 'held' : 'lost'}.${hovered.row[6] ? ' Click to play it.' : ''}`
             : 'One line per attack, the longest wait first.'}
+          {!hovered && playable && <> <a href={link('practice', { team: file(playable[2]), round: playable[0] })}>Play the longest one in this pack</a></>}
         </p>
       </figure>
 
       <div className="gap-facts">
+        <div>
+          <h2>Who knows the site {test.lead} seconds before the hit?</h2>
+          <dl className="knows">
+            {([['The clues', test.clues, 'clue'], ['Their favourite site on the map', test.own, ''], ['Defenders already there', test.there, 'us']] as const).map(([name, v, tone]) => (
+              <div key={name} className={tone}><dt>{name}</dt><dd><i style={{ width: `${v * 100}%` }} /><b>{Math.round(v * 100)}%</b></dd></div>
+            ))}
+          </dl>
+          <p>{test.hits.toLocaleString('en-GB')} attacks the read was not built on. An opponent’s past choices do no better than the map’s usual site ({Math.round(test.usual * 100)}%).</p>
+        </div>
         <div>
           <h2>Every team leaves time on the table</h2>
           <Ladder steps={steps} team={team} />
@@ -92,8 +104,8 @@ export function Gap({ pack }: { pack: Pack }) {
         </div>
         <div>
           <h2>Being there goes with holding the round</h2>
-          <p className="versus"><b>{percent(few[0], few[1])}</b> held with nobody or one player at the site <span>{few[0]} of {few[1]} rounds</span></p>
-          <p className="versus"><b className="us">{percent(many[0], many[1])}</b> held with three or more <span>{many[0]} of {many[1]} rounds</span></p>
+          <p className="versus"><b>{percent(few[0], few[1])}</b> held with one player or none at the site, <span>{few[0]} of {few[1]} rounds</span></p>
+          <p className="versus"><b className="us">{percent(many[0], many[1])}</b> held with three or more, <span>{many[0]} of {many[1]} rounds</span></p>
           <p>Counted three seconds before the hit, all ten players alive, in every clear attack from {day(gaps.all.since)} to {day(gaps.all.until)}.</p>
         </div>
       </div>
@@ -104,7 +116,7 @@ export function Gap({ pack }: { pack: Pack }) {
 
 function Ladder({ steps, team }: { steps: { team: string; share: number }[]; team: string }) {
   return (
-    <svg className="ladder" viewBox="0 0 600 74" role="img" aria-label={`Share of clear attacks with most of the team there: ${steps.length} teams from ${Math.round((steps.at(-1)?.share ?? 0) * 100)}% to ${Math.round((steps[0]?.share ?? 0) * 100)}%.`}>
+    <svg className="ladder" viewBox="0 0 600 80" role="img" aria-label={`Share of clear attacks with most of the team there: ${steps.length} teams from ${Math.round((steps.at(-1)?.share ?? 0) * 100)}% to ${Math.round((steps[0]?.share ?? 0) * 100)}%.`}>
       <line x1="0" x2="600" y1="44" y2="44" className="base" />
       {steps.map((s) => <circle key={s.team} cx={s.share * 600} cy="44" r={s.team === team ? 9 : 5} className={s.team === team ? 'us' : 'rest'}><title>{`${s.team} ${Math.round(s.share * 100)}%`}</title></circle>)}
       {steps.filter((s) => s.team === team).map((s) => <text key={s.team} x={s.share * 600} y="22" textAnchor="middle">{s.team}</text>)}
