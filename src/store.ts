@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { addResult, sentAs } from './core/team.ts'
+import { addResult, isCopy } from './core/team.ts'
 import { decode, type Result } from './core/result.ts'
 
 const KEY = 'could-be-b/1'
@@ -48,7 +48,7 @@ window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return
   const theirs = parse(e.newValue)
   filed = filed.filter((f) => Date.now() - f.at < RECENT)
-  const lost = filed.filter((f) => !theirs?.results.some((r) => sentAs(r, f.result)))
+  const lost = filed.filter((f) => !theirs?.results.some((r) => isCopy(r, f.result)))
   if (theirs && lost.length) return set({ ...state, ...theirs, results: lost.reduce((all, f) => addResult(all, f.result), theirs.results) })
   state = latest()
   listeners.forEach((f) => f())

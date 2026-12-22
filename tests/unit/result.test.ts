@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { decode, decodeAll, encode, median, missed, rep, summarise, type Rep, type Result } from '../../src/core/result.ts'
-import { addResult, sentAs, teamView } from '../../src/core/team.ts'
+import { addResult, isCopy, sentAs, teamView } from '../../src/core/team.ts'
 import { exampleResults } from '../../src/example.ts'
 import { clue, flat, maps, model, round, shipped } from './helpers.ts'
 
@@ -64,6 +64,7 @@ describe('a result link', () => {
       ['glued together', () => `${url('Al')}${url('Bo')}`],
       ['in angle brackets', () => `<${url('Al')}> <${url('Bo')}>`],
       ['at the end of a sentence', () => `Mine is ${url('Al')}. And hers (${url('Bo')}).`],
+      ['in bold and in code', () => `Here **${url('Al')}** and \`${url('Bo')}\``],
       ['in Markdown', () => `[one](${url('Al')}) and [two](${url('Bo')})`],
     ])('is found %s', (_, text) => {
       expect(names(text())).toEqual(['Al', 'Bo'])
@@ -101,6 +102,15 @@ describe('the team page', () => {
     expect(teamView(all).players.map((p) => [p.player, p.sets.length])).toEqual([['Alex', 2], ['Alex (2)', 2]])
     expect(addResult(all, b!('2026-12-23'))).toHaveLength(4)
     expect([sentAs(all[1]!, b!('2026-12-22')), sentAs(all[0]!, b!('2026-12-22'))]).toEqual([true, false])
+  })
+  it('keeps a player’s name after a namesake is removed', () => {
+    const set = (from: string, id: string): Result => ({ ...result('Alex', [one({ id })]), from })
+    const filed = addResult(addResult([], set('one', 'a')), set('two', 'b')).filter((r) => r.player !== 'Alex')
+    expect(addResult(filed, set('two', 'c')).map((r) => r.player)).toEqual(['Alex (2)', 'Alex (2)'])
+  })
+  it('tells two sets of one player apart, so neither can stand in for the other', () => {
+    const set = (id: string): Result => ({ ...result('Alex', [one({ id })]), from: 'one' })
+    expect([isCopy(set('a'), set('a')), isCopy(set('a'), set('b'))]).toEqual([true, false])
   })
   it('counts the right calls that were guesses', () => {
     expect(summarise([one({ guess: true }), one({ guess: true, verdict: 'wrong' }), one()])).toMatchObject({ right: 2, guesses: 1 })

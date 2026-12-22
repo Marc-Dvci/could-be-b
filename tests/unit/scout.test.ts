@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { apart, beforeHits, held, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
+import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
 import { givenAwayBy } from '../../src/core/set.ts'
 import { clue, flat, gaps, maps, model, round, shipped } from './helpers.ts'
 
@@ -37,7 +37,7 @@ describe('the shipped totals', () => {
   it('have a drawn map for every map a team played', () => {
     for (const t of teams) for (const key of Object.keys(t.maps)) expect(maps[key]?.outline).toBeTruthy()
   })
-  it('SEN Otters on Haven: a Cypher Trapwire at C Site in 26 of 46 rounds, as the texts say', () => {
+  it('SEN Otters on Haven: a Cypher Trapwire from C Site in 26 of 46 rounds, as the texts say', () => {
     const top = setUps(all.teams['SEN Otters']!.maps['haven']!)[0]!
     expect([top.what, top.from, top.n, top.of]).toEqual(['Cypher Trapwire', 'C Site', 26, 46])
   })
@@ -73,7 +73,7 @@ describe('the headline', () => {
     ['names the clear leader', 20, [['steps', 9, 1], ['smoke', 5, 1]], ['Running steps']],
     ['names both when two tie', 20, [['steps', 9, 1], ['smoke', 9, 1], ['scan', 2, 1]], ['Running steps', 'Smokes']],
     ['names none when three tie', 20, [['steps', 5, 1], ['smoke', 5, 1], ['scan', 5, 1]], []],
-    ['never leads with silence', 20, [['silence', 9, 1], ['smoke', 5, 1]], ['Smokes']],
+    ['says so when silence leads', 20, [['silence', 9, 1], ['smoke', 5, 1]], ['Silence elsewhere']],
     ['says nothing on fewer than ten attacks', 9, [['steps', 9, 1]], []],
   ])('%s', (_, clear, ways, names) => expect(loudest(team(clear, ways))).toEqual(names))
 })
@@ -94,6 +94,7 @@ describe('from a total to a round', () => {
 
 describe('marks on the map', () => {
   it('that do not overlap stay where they are', () => expect(apart([[0, 0], [50, 0]], 40)).toEqual([[0, 0], [50, 0]]))
+  it('stay on the drawn map', () => expect([[-5, 50], [120, 130], [40, 60]].map((p) => inside(p as [number, number], [0, 0, 100, 100]))).toEqual([[0, 50], [100, 100], [40, 60]]))
   it('part without changing the original points', () => {
     const points: [number, number][] = [[0, 0], [10, 0]]
     expect(apart(points, 20)).toEqual([[-5, 0], [15, 0]])

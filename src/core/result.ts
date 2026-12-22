@@ -140,7 +140,7 @@ export function decode(text: string): Result | null {
 export function decodeAll(text: string): { results: Result[]; bad: string[] } {
   const results: Result[] = []
   const bad: string[] = []
-  for (const part of text.split(/[\s,;<>()"'[\]]+|(?=https?:\/\/)/)) {
+  for (const part of text.split(/[\s,;<>()"'[\]{}*`|~]+|(?=https?:\/\/)/)) {
     const word = part.replace(/[.!?:]+$/, '')
     const result = decode(word)
     if (result) results.push(result)

@@ -183,13 +183,40 @@ test('the scout page shows where an opponent sets up and holds the Operator', as
   await page.goto('/#/scout?team=sen-otters')
   await page.getByRole('button', { name: 'When they defend' }).click()
   await page.getByLabel('Map').selectOption('haven')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, SEN Otters set a Cypher Trapwire at C Site in 26 of 46 rounds.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of 46 rounds.')
   await page.locator('.ways .pick button').nth(1).click()
   await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Window: 17 of 46 rounds.')
   await expect(page.locator('.cast.on')).toHaveCount(1)
   await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 21 times of 35 in the first 20 seconds, then 12 of 35.')
   await expect(page.getByRole('button', { name: 'Held from C Site in 5 of 16' })).toBeVisible()
+})
+
+test('the scout page follows its address, and never leaves an empty view open', async ({ page }) => {
+  await page.goto('/#/scout?team=ab3-esports&side=defence&map=lotus')
+  await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()
+  await page.getByLabel('Map').selectOption('haven')
+  await expect(page).toHaveURL(/map=haven/)
+  await expect(page.getByRole('button', { name: 'Set-ups' })).toHaveAttribute('aria-pressed', 'true')
+  await page.goBack()
+  await expect(page.getByLabel('Map')).toHaveValue('lotus')
+  await page.reload()
+  await expect(page.getByLabel('Map')).toHaveValue('lotus')
+})
+
+test('a set filed by one player survives another set of theirs written by a second tab', async ({ page }) => {
+  const link = (id: string) => `https://example.test/#r=${Buffer.from(JSON.stringify([1, 'Alex', 'SEN Otters', '2026-12-22', [[id, 'steps', 0, 1, 8.5, 1, 0]], 'one'])).toString('base64url')}`
+  await page.goto('/#/team')
+  await page.getByLabel('Result links').fill(link('x1'))
+  await page.getByRole('button', { name: 'Add results' }).click()
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('could-be-b/1')!) as { results: { reps: { id: string }[] }[] }
+    saved.results[0]!.reps[0]!.id = 'x2'
+    const newValue = JSON.stringify(saved)
+    localStorage.setItem('could-be-b/1', newValue)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'could-be-b/1', newValue }))
+  })
+  await expect(page.getByRole('row', { name: /Alex/ })).toContainText('2 of 2')
 })
 
 test('Cloud9 GC can scout itself, and every team opens', async ({ page }) => {

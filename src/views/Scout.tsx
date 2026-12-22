@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Ground, view } from '../board/Board.tsx'
 import { Mark, MarkIcon } from '../board/marks.tsx'
-import { apart, beforeHits, held, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
+import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
 import { between, KIND_NAMES, percent, plural, seconds, whole } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
 import { loadRounds, loadScouting, type Pack } from '../data.ts'
@@ -27,9 +27,9 @@ export function Scout({ pack, query }: { pack: Pack; query: URLSearchParams }) {
 
 function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scouting; name: string; team: ScoutTeam; side: Side; wantedMap: string }) {
   const maps = Object.keys(team.maps).filter((k) => (side === 'attack' ? sitesHit(team.maps[k]!).length : team.maps[k]!.defences))
-  const [key, setKey] = useState(maps.includes(wantedMap) ? wantedMap : maps[0]!)
+  const key = maps.includes(wantedMap) ? wantedMap : maps[0]!
   const [site, setSite] = useState('')
-  const [layer, setLayer] = useState(0)
+  const [wantedLayer, setLayer] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [rounds, setRounds] = useState<Round[]>([])
   const line = pack.teams.find((t) => t.file === team.file)
@@ -42,12 +42,13 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
 
   const here = team.maps[key]!
   const map = pack.maps[key]!
-  const on = site || sitesHit(here)[0]!
+  const on = here.hits[site] ? site : sitesHit(here)[0]!
+  // a map where nobody held an Operator shows its set-ups
+  const layer = wantedLayer && here.operator[wantedLayer as 1 | 2].length ? wantedLayer : 0
   const marks = useMemo(() => (side === 'attack' ? beforeHits(here, on) : layer === 0 ? setUps(here) : held(here, layer === 1 ? 0 : 1)), [side, here, on, layer])
-  const spots = useMemo(() => apart(marks.map((m) => m.at), 60), [marks])
+  const spots = useMemo(() => apart(marks.map((m) => m.at), 60).map((at) => inside(at, map.box)), [marks, map])
   const chosen = marks.find((m) => m.key === picked)
-  const show = (next: { key?: string; site?: string; layer?: number }) => {
-    if (next.key) { setKey(next.key); setSite('') }
+  const show = (next: { site?: string; layer?: number }) => {
     if (next.site) setSite(next.site)
     if (next.layer !== undefined) setLayer(next.layer)
     setPicked(null)
@@ -91,7 +92,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
         <figcaption>
           <h2>{side === 'attack' ? 'Utility before they hit' : layer === 0 ? 'Set up by 20 seconds' : 'Where the Operator was held'}</h2>
           {side === 'attack' && <span role="group" aria-label="Site they hit" className="sites hand">{sitesHit(here).sort().map((s) => <button key={s} aria-pressed={on === s} onClick={() => show({ site: s })}>{s}</button>)}</span>}
-          <label>Map <select value={key} onChange={(e) => show({ key: e.target.value })}>{maps.map((k) => <option key={k} value={k}>{pack.maps[k]!.name} ({side === 'attack' ? plural(total(team.maps[k]!.hits), 'attack') : plural(team.maps[k]!.defences, 'round')})</option>)}</select></label>
+          <label>Map <select value={key} onChange={(e) => { setPicked(null); go(link('scout', { team: team.file, side, map: e.target.value })) }}>{maps.map((k) => <option key={k} value={k}>{pack.maps[k]!.name} ({side === 'attack' ? plural(total(team.maps[k]!.hits), 'attack') : plural(team.maps[k]!.defences, 'round')})</option>)}</select></label>
           {side === 'defence' && <span role="group" aria-label="What to show" className="sites">{['Set-ups', 'Operator 0 to 20 s', '20 to 40 s'].map((s, i) => <button key={s} aria-pressed={layer === i} disabled={i > 0 && !here.operator[i as 1 | 2].length} onClick={() => show({ layer: i })}>{s}</button>)}</span>}
         </figcaption>
         <svg className="placed-board" viewBox={view(map)} role="group" aria-label={`${map.name} from above, with ${plural(marks.length, 'mark')}`}>
@@ -133,8 +134,8 @@ function attackLine(name: string, team: ScoutTeam): string {
 function defenceLine(name: string, map: string, marks: Spotted[]): string {
   const top = marks.find((m) => m.kind === 'trap') ?? marks[0]
   if (!top) return `${name} on ${map}`
-  const did = top.kind === 'trap' ? `set a ${top.what} at` : `cast ${top.what} from`
-  return `On ${map}, ${name} ${did} ${top.from} in ${top.n} of ${plural(top.of, 'round')}.`
+  const did = top.kind === 'trap' ? `set a ${top.what}` : `cast ${top.what}`
+  return `On ${map}, ${name} ${did} from ${top.from} in ${top.n} of ${plural(top.of, 'round')}.`
 }
 
 function operatorLine(name: string, { defence: { ahead: [[early, of], [later, ofLater]] } }: ScoutTeam): string {

@@ -73,10 +73,10 @@ export function held(map: ScoutMap, stretch: 0 | 1): Spotted[] {
 
 const FEW = 10
 
-/** The clues that gave a team away most: the first, or the first two when they tie. Empty with too few attacks to say. */
+/** What gave a team away most: the first, or the first two when they tie. Empty with too few attacks to say. */
 export function loudest({ attack: { clear, ways } }: ScoutTeam): string[] {
   if (clear < FEW) return []
-  const top = ways.filter(([kind, n]) => kind !== 'silence' && n === Math.max(...ways.filter((w) => w[0] !== 'silence').map((w) => w[1])))
+  const top = ways.filter(([, n]) => n === ways[0]![1])
   return top.length > 2 ? [] : top.map(([kind]) => KIND_NAMES[kind] ?? kind)
 }
 
@@ -89,6 +89,10 @@ export const practisable = (model: Model, maps: Record<string, MapInfo>, rounds:
 /** A round of the pack in which the marked ability was noticed before a hit on that site. */
 export const roundWith = (rounds: Round[], map: string, site: Site, { what, from }: Pick<Spotted, 'what' | 'from'>): Round | undefined =>
   rounds.find((r) => r.map === map && r.site === site && r.play.clues.some((c: ClueRow) => c[7] === from && `${r.play.agents[c[3]]} ${c[2]}` === what))
+
+/** Keeps a mark on the drawn part of the map. */
+export const inside = ([x, y]: [number, number], [left, top, width, height]: MapInfo['box']): [number, number] =>
+  [Math.min(left + width, Math.max(left, x)), Math.min(top + height, Math.max(top, y))]
 
 /** Moves marks that overlap just far enough apart to be read and chosen. */
 export function apart(points: [number, number][], gap: number): [number, number][] {
