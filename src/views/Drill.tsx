@@ -132,7 +132,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
   const you = play.agents[play.you]!
   const result = useMemo(() => (phase === 'over' ? score(model, map, round, calls) : null), [phase, model, map, round, calls])
   // a right call sends players from its own moment, any other shows what a call at the clues would have sent
-  const sent = useMemo(() => (result ? race(round, result.outcome.verdict, result.outcome.bought)?.sent ?? rotation(play, round.tell ?? round.hit) : []), [result, round, play])
+  const sent = useMemo(() => (result ? race(round, result.outcome.verdict, result.outcome.bought)?.sent ?? rotation(round, round.tell ?? round.hit) : []), [result, round])
 
   return (
     <section className={`drill ${phase}`}>
@@ -216,7 +216,7 @@ function Loud({ quiet, onToggle }: { quiet: boolean; onToggle: () => void }) {
 function verdict(round: Round, o: Outcome): { title: string; text: string } {
   const run = race(round, o.verdict, o.bought)
   const left = run ? worthOf(round, o.bought, run.sent) : ''
-  const missed = round.tell === null ? '' : ` ${worthOf(round, round.hit - round.tell, rotation(round.play, round.tell), false)}`
+  const missed = round.tell === null ? '' : ` ${worthOf(round, round.hit - round.tell, rotation(round, round.tell), false)}`
   switch (o.verdict) {
     case 'in time':
       return { title: run?.ahead ? `In time, and ahead of ${whole(round.defence)}.` : 'In time.', text: left }

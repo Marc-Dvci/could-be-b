@@ -55,7 +55,7 @@ Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can c
    call over the radio. Every clue also appears on the map where it happened, and fades.
 2. **Call it.** Press a site once for "Could be B" and twice for "It's B".
 3. **See it.** The attack is drawn in red. The app lists the clues that gave the site away, with the points each one added.
-4. **Race the real defence.** Dotted lines show the three players your call would have sent, from where they stood at that moment. The app
+4. **Race the real defence.** Dotted lines show the players your call would have sent, from where they stood at that moment. The app
    compares their arrival with the moment the real team was there.
 5. **Send it to the coach.** The result travels inside a link. The team page shows who misses which clue, and how often each player's "could
    be" and "it's" turn out right. One click builds the next set around the clue the team misses most.
@@ -143,7 +143,7 @@ There is no server. The app is static files, and results stay in the browser or 
 
 ## Tests
 
-417 tests: 235 unit tests and 48 browser tests for the app, 134 tests for the pipeline. The app's decision core has 100% line and 94% branch
+425 tests: 243 unit tests and 48 browser tests for the app, 134 tests for the pipeline. The app's decision core has 100% line and 94% branch
 coverage, and the pipeline's modules that decide what a player or a coach sees have 91%.
 
 | Claim | Test that fails if it stops being true |
@@ -159,7 +159,8 @@ coverage, and the pipeline's modules that decide what a player or a coach sees h
 | Browser and pipeline give the same chances | `gives the same chances as the Python pipeline on every shipped round` |
 | Attackers stay hidden during the round | `attackers stay hidden until the round is over` |
 | Teammates give nothing away | `teammates do not move on the live board until a clue places them` |
-| A call sends the three quickest living players | `agree with a slow count on every shipped round, second by second` |
+| A call sends the quickest living players, enough to be most of the defence | `agree with a slow count on every shipped round, second by second` |
+| A right call is never late for having come earlier, on every shipped round | `never make a right call late because it came earlier` |
 | "Ahead of" the real defence counts the run to the site | `counts the run to the site, not only the call` |
 | Sound stops when it is muted, after "It's" and on another page | `what is still sounding stops` |
 | 56% to 73%, 38% to 39%, 23 of 57, 43%, 27% and 52% | `the figures on the first page` |

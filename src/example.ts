@@ -28,7 +28,7 @@ export function exampleResults(rounds: Round[], model: Model, maps: Record<strin
       const lead = round.hit - (round.tell ?? round.hit)
       const behind = good ? tenth(next() * Math.min(2.5, lead)) : null
       const bought = behind === null ? 0 : tenth(lead - behind)
-      return { id: round.id, by, verdict: good ? (bought >= needed(rotation(round.play, round.hit - bought)) ? 'in time' : 'late') : 'wrong', sure, bought, behind, pulled: !good && sure }
+      return { id: round.id, by, verdict: good ? (bought >= needed(rotation(round, round.hit - bought)) ? 'in time' : 'late') : 'wrong', sure, bought, behind, pulled: !good && sure }
     }),
   }))
 }

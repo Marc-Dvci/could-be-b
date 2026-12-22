@@ -43,7 +43,7 @@ export function judge(round: Round, calls: Call[]): Outcome {
   let i = heard.length - 1
   while (i > 0 && heard[i - 1]!.site === round.site) i--
   const bought = round.hit - heard[i]!.t
-  const need = needed(rotation(round.play, heard[i]!.t))
+  const need = needed(rotation(round, heard[i]!.t))
   return { verdict: tenths(bought) >= tenths(need) ? 'in time' : 'late', last, bought, pulled }
 }
 

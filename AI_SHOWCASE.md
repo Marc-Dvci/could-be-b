@@ -48,7 +48,7 @@ wasn't. A team that arrived two seconds before the hit was filed as never there,
 1,982 practice rounds the real defence came in those last three seconds. The same review found a round where a late call would have sent two
 players who were already dead: the three runners were chosen when the clues were enough, and never again.
 
-Both sides are now timed up to the hit, and the runners are the quickest living defenders at the moment of the call
+Both sides are now timed up to the hit, and both count most of the living defenders, from where they stand at the moment of the call
 ([`rotation.ts`](src/core/rotation.ts)). A second, slower count checks them on every shipped round, second by second.
 
 ## The fight you die in

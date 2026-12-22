@@ -143,9 +143,9 @@ seconds ahead.
 
 ## The verdict on a call
 
-A call is in time when it leaves enough seconds for the players it sends to reach the site at 6.75 m/s. It sends the three quickest living
-defenders, from where they stand at that moment. In a round where a third could not have made it when the clues were enough, it sends two. The
-seconds count from the first right call that was never taken back. Code: [`src/core/rotation.ts`](../src/core/rotation.ts).
+A call is in time when it leaves enough seconds for the players it sends to reach the site at 6.75 m/s. It sends the quickest living defenders
+from where they stand at that moment, enough of them to be most of the living defence: three of four or five, two of three. When a third could
+not be there by the hit, two are enough. The seconds count from the first right call that was never taken back. Code: [`src/core/rotation.ts`](../src/core/rotation.ts).
 
 The dotted lines of the reveal are those players' ways along the ground. After a wrong call or none, they show what a call at the moment the
 clues were enough would have sent. A call is ahead of the real defence when its players would be at the site before most of the living defenders

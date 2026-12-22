@@ -18,13 +18,14 @@ describe('pressing a site', () => {
 
 describe('the verdict', () => {
   it('is in time when the seconds shown are the seconds needed, whatever the binary fraction', () => {
-    const r = round({ hit: 41.9 }, { runs: still(6.4) }) // 41.9 - 35.5 is 6.3999999... in floating point
+    const r = round({ hit: 41.9 }, { runs: still(8.4) }) // two need 6.4 s, and 41.9 - 35.5 is 6.3999999... in floating point
     expect(judge(r, [said(35.5, 'B')]).verdict).toBe('in time')
   })
-  const r = round() // B is hit at 40 s, clear at 30 s, three players need 6 s
+  const r = round() // B is hit at 40 s, clear at 30 s, three players need 6 s and two need 4 s
   it.each([
-    ['in time with exactly enough seconds', [said(34, 'B')], 'in time', 6],
-    ['late one tenth of a second after that', [said(34.1, 'B')], 'late', 5.9],
+    ['in time with exactly enough seconds for three', [said(34, 'B')], 'in time', 6],
+    ['in time with exactly enough seconds for two', [said(36, 'B')], 'in time', 4],
+    ['late one tenth of a second after that', [said(36.1, 'B')], 'late', 3.9],
     ['wrong when the last call is another site', [said(20, 'B'), said(35, 'A')], 'wrong', 0],
     ['no call when nothing was said', [], 'no call', 0],
     ['no call when the only call came after the hit', [said(41, 'B')], 'no call', 0],

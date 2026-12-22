@@ -41,8 +41,10 @@ function slowNeed(r: Round, at: number): number {
     const [a, b] = [steps[i]!, steps[i + 1]]
     seconds.push(b && at >= a[0] ? a[1] + ((b[1] - a[1]) * (at - a[0])) / (b[0] - a[0]) : a[1])
   }
-  const sorted = seconds.map((s) => Math.round(s * 10) / 10).sort((a, b) => a - b).slice(0, r.play.crowd)
-  return sorted.length ? sorted.at(-1)! : Infinity
+  const sorted = seconds.map((s) => Math.round(s * 10) / 10).sort((a, b) => a - b)
+  if (!sorted.length) return Infinity
+  const left = r.hit - at, last = [0, 0, 1, 1, 2, 2][sorted.length]!
+  return last === 2 && sorted[2]! > left && sorted[2]!.toFixed(1) !== left.toFixed(1) ? sorted[1]! : sorted[last]!
 }
 
 function oracle(r: Round, keys: Key[]): { calls: Call[]; outcome: Outcome } {
@@ -87,7 +89,7 @@ describe('the decision core properties', () => {
   it('counts the first press of a standing run, including at the exact deadline', () => {
     fc.assert(fc.property(fc.integer({ min: 300, max: 900 }), fc.integer({ min: 41, max: 150 }), (hit, tenths) => {
       const need = tenths / 10
-      const r = round({ hit: hit / 10 }, { runs: still(need) })
+      const r = round({ hit: hit / 10 }, { runs: still(need + 2) }) // the second player needs `need`, the third cannot make it
       const keys = [{ t: r.hit - need, site: r.site }, { t: r.hit, site: r.site }]
       const calls = keys.reduce((said, key) => press(said, key.site, key.t), [] as Call[])
       expect(judge(r, calls)).toEqual(oracle(r, keys).outcome)

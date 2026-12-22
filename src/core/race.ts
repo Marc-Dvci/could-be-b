@@ -19,7 +19,7 @@ const tenth = (v: number): number => Math.round(v * 10) / 10
 /** `bought` is what the call left before the hit. A wrong call, or none, runs no race. */
 export function race(round: Round, verdict: Verdict, bought: number): Race | null {
   if (verdict !== 'in time' && verdict !== 'late') return null
-  const sent = rotation(round.play, round.hit - bought)
+  const sent = rotation(round, round.hit - bought)
   const call = tenth(bought - needed(sent))
   const real = round.arrived === null ? null : tenth(round.hit - round.arrived)
   return { sent, call, real, ahead: verdict === 'in time' && (real === null || call > real) }

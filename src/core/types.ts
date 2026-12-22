@@ -34,7 +34,7 @@ export interface Play {
   /** The player's seat: a defender, 5 to 9. */
   you: number
   stay: boolean
-  /** how many defenders could be at the site in time: three, or two when a third could not make it */
+  /** how many defenders could be at the site in time from the moment it became clear: three, or two when a third could not make it */
   crowd: number
   from: number
   agents: string[]
