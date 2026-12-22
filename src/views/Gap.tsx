@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { everyone, ladder, lines, share } from '../core/gap.ts'
-import { day, percent, seconds } from '../core/words.ts'
+import { day, percent, seconds, whole } from '../core/words.ts'
 import type { Pack } from '../data.ts'
 import { link } from '../route.ts'
 
@@ -8,6 +8,7 @@ const HOME = 'Cloud9 GC'
 const W = 1000
 const ROW = 9
 const LEFT = 20
+const pc = (share: number) => `${Math.round(share * 100)}%`
 
 export function Gap({ pack }: { pack: Pack }) {
   const { gaps, teams } = pack
@@ -40,7 +41,7 @@ export function Gap({ pack }: { pack: Pack }) {
   return (
     <section className="gap">
       <div className="gap-head">
-        <h1>The clues gave the site away {data.clear} times. {team} had most of its team there for {data.there}.</h1>
+        <h1>The clues gave the site away {data.clear} times. {whole(team)} had most of its team there in time for {data.there}.</h1>
         <p className="lead">
           Smokes, scouting, running steps, fights: what a defender could notice pointed to the right site at least seven seconds early.
           Practise reading them on your next opponent’s real rounds.
@@ -55,7 +56,7 @@ export function Gap({ pack }: { pack: Pack }) {
         <figcaption>
           <span><i className="key clue" /> the clues were enough</span>
           <span><i className="key us" /> most of the team was there</span>
-          <span><i className="key never" /> never in time</span>
+          <span><i className="key never" /> not there three seconds before the hit</span>
           {named.length > 1 && (
             <label>Team <select value={team} onChange={(e) => { setTeam(e.target.value); setOver(null) }}>{named.map((t) => <option key={t}>{t}</option>)}</select></label>
           )}
@@ -89,7 +90,7 @@ export function Gap({ pack }: { pack: Pack }) {
         <p id="gap-keys" className="sr-only">Use the up and down arrows to read each attack.</p>
         <p className="gap-read" aria-live="polite">
           {hovered
-            ? `${hovered.row[2]} on ${pack.maps[hovered.row[1]]?.name ?? hovered.row[1]}: clear ${seconds(hovered.row[3])} ahead, ${hovered.row[4] === null ? 'most of the team never there in time' : `team there ${seconds(hovered.row[4])} ahead`}. Round ${hovered.row[5] ? 'held' : 'lost'}.${hovered.row[6] ? ' Click to play it.' : ''}`
+            ? `${hovered.row[2]} on ${pack.maps[hovered.row[1]]?.name ?? hovered.row[1]}: clear ${seconds(hovered.row[3])} ahead, ${hovered.row[4] === null ? 'most of the team not there in time' : `team there ${seconds(hovered.row[4])} ahead`}. Round ${hovered.row[5] ? 'held' : 'lost'}.${hovered.row[6] ? ' Click to play it.' : ''}`
             : 'One line per attack, the longest wait first.'}
           {!hovered && playable && <> <a href={link('practice', { team: file(playable[2]), round: playable[0] })}>Play the longest one in this pack</a></>}
         </p>
@@ -100,10 +101,10 @@ export function Gap({ pack }: { pack: Pack }) {
           <h2>Who knows the site {test.lead} seconds before the hit?</h2>
           <dl className="knows">
             {([['The clues', test.clues, 'clue'], ['Their favourite site on the map', test.own, ''], ['Defenders already there', test.there, 'us']] as const).map(([name, v, tone]) => (
-              <div key={name} className={tone}><dt>{name}</dt><dd><i style={{ width: `${v * 100}%` }} /><b>{Math.round(v * 100)}%</b></dd></div>
+              <div key={name} className={tone}><dt>{name}</dt><dd><i style={{ width: `${v * 100}%` }} /><b>{pc(v)}</b></dd></div>
             ))}
           </dl>
-          <p>{test.hits.toLocaleString('en-GB')} attacks the read was not built on. An opponent’s past choices do no better than the map’s usual site ({Math.round(test.usual * 100)}%).</p>
+          <p>{test.early.lead} seconds before, it was {pc(test.early.clues)} and {pc(test.early.there)}: the clues kept coming and the defence barely moved. {test.hits.toLocaleString('en-GB')} attacks the read was not built on. Their favourite site does no better than the map’s usual one ({pc(test.usual)}).</p>
         </div>
         <div>
           <h2>Every team leaves time on the table</h2>

@@ -1,19 +1,23 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { decode, encode, median, missed, rep, summarise, type Rep, type Result } from '../../src/core/result.ts'
-import { addResult, teamView } from '../../src/core/team.ts'
+import { decode, decodeAll, encode, median, missed, rep, summarise, type Rep, type Result } from '../../src/core/result.ts'
+import { addResult, sentAs, teamView } from '../../src/core/team.ts'
 import { exampleResults } from '../../src/example.ts'
 import { clue, flat, maps, model, round, shipped } from './helpers.ts'
 
 const one = (changes: Partial<Rep> = {}): Rep => ({ id: 'a', by: 'smoke', verdict: 'in time', sure: true, bought: 8, behind: 1, pulled: false, ...changes })
 const result = (player: string, reps: Rep[], day = '2026-12-22'): Result => ({ player, team: 'SEN Otters, Split', day, reps })
 
-it.each([[9, 0], [1, 7], [true, 0]])('a link with a flag of %s and %s is refused', (sure, pulled) => {
+it.each([[9, 0], [1, 7], [1, 4], [true, 0]])('a link with a flag of %s and %s is refused', (sure, pulled) => {
   const code = Buffer.from(JSON.stringify([1, 'Marina', 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, sure, 8.5, 1, pulled]]])).toString('base64url')
   expect(decode(code)).toBeNull()
 })
 
 describe('one finished round', () => {
+  it('marks a right call made before the clues as a guess', () => {
+    expect(rep(model, flat, round(), [{ t: 20, site: 'B', sure: true }]).rep.guess).toBe(true)
+    expect(rep(model, flat, round(), [{ t: 31, site: 'B', sure: true }]).rep).not.toHaveProperty('guess')
+  })
   it('files a call 3.04 s after the clues as missed, not as 3 s', () => {
     const late = rep(model, flat, round(), [{ t: 33.04, site: 'B', sure: false }]).rep
     expect(late.behind).toBe(3.1)
@@ -47,6 +51,29 @@ describe('a result link', () => {
       expect(decode(`https://example.test/#r=${encode(r)}`)).toEqual(r)
     }))
   })
+  it('says who sent it and which calls were guesses', () => {
+    const r: Result = { ...result('Alex', [one({ guess: true }), one({ pulled: true, verdict: 'wrong', behind: null }), one({ guess: true, pulled: true })]), from: 'k3x9' }
+    expect(decode(encode(r))).toEqual(r)
+  })
+  describe('among other text', () => {
+    const url = (name: string) => `https://example.test/#r=${encode(result(name, [one()]))}`
+    const names = (text: string) => decodeAll(text).results.map((r) => r.player)
+    it.each([
+      ['on its own line', () => `${url('Al')}\n${url('Bo')}`],
+      ['with commas', () => `${url('Al')},${url('Bo')}`],
+      ['glued together', () => `${url('Al')}${url('Bo')}`],
+      ['in angle brackets', () => `<${url('Al')}> <${url('Bo')}>`],
+      ['at the end of a sentence', () => `Mine is ${url('Al')}. And hers (${url('Bo')}).`],
+      ['in Markdown', () => `[one](${url('Al')}) and [two](${url('Bo')})`],
+    ])('is found %s', (_, text) => {
+      expect(names(text())).toEqual(['Al', 'Bo'])
+      expect(decodeAll(text()).bad).toEqual([])
+    })
+    it('is the only thing reported: chat words are not broken links', () => {
+      expect(decodeAll(`gg here is my set ${url('Al')} good luck everyone tomorrow`).bad).toEqual([])
+      expect(decodeAll(`${url('Al')} https://example.test/nothing`).bad).toEqual(['https://example.test/nothing'])
+    })
+  })
   it.each(['', 'hello', 'https://example.test/', '#r=AAAAAAAAAAAAAAAAAAAAAAAAAA', `#r=${btoa('{"a":1,"b":"xxxxxxxxxxxxxxxx"}')}`, `#r=${btoa('[1,"P","T","2026-01-01",[["id","smoke",9,1,1,1,0]]]').replace(/=+$/, '')}`])(
     'that holds something else is refused: %s', (text) => expect(decode(text)).toBeNull())
 })
@@ -65,6 +92,18 @@ describe('the team page', () => {
   it('replaces the same set sent twice and keeps a new one', () => {
     expect(addResult(results, result('Bo', results[0]!.reps))).toHaveLength(2)
     expect(addResult(results, result('Bo', results[0]!.reps, '2026-12-23'))).toHaveLength(3)
+  })
+  it('keeps two players with the same name apart, and each one’s next set with their first', () => {
+    const [a, b] = ['one', 'two'].map((from) => (day: string, n = 1): Result => ({ ...result('Alex', Array.from({ length: n }, () => one()), day), from }))
+    let all = addResult(addResult([], a!('2026-12-22')), b!('2026-12-22'))
+    expect(all.map((r) => r.player)).toEqual(['Alex', 'Alex (2)'])
+    all = addResult(addResult(all, b!('2026-12-23')), a!('2026-12-23'))
+    expect(teamView(all).players.map((p) => [p.player, p.sets.length])).toEqual([['Alex', 2], ['Alex (2)', 2]])
+    expect(addResult(all, b!('2026-12-23'))).toHaveLength(4)
+    expect([sentAs(all[1]!, b!('2026-12-22')), sentAs(all[0]!, b!('2026-12-22'))]).toEqual([true, false])
+  })
+  it('counts the right calls that were guesses', () => {
+    expect(summarise([one({ guess: true }), one({ guess: true, verdict: 'wrong' }), one()])).toMatchObject({ right: 2, guesses: 1 })
   })
   it('has an example with five players on one set of shipped rounds', () => {
     const example = exampleResults(shipped.filter((r) => r.attack === 'SEN Otters'), model, maps)

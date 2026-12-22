@@ -14,11 +14,12 @@ export const KIND_NAMES: Record<string, string> = {
   decoy: 'Decoys',
   steps: 'Running steps',
   fight: 'Fights',
-  lost: 'A teammate killed',
+  lost: 'A teammate down',
+  silence: 'Silence elsewhere',
   won: 'A kill for us',
 }
 
-/** One line of comms for a clue. The agent is named only when the ability gives it away. */
+/** One line of comms for a clue. An ability is placed where it was cast from: the feed does not say where it landed. */
 export function clueLine(model: Model, clue: ClueRow, agents: string[]): string {
   const [, kind, ability, attacker, defender, , , callout] = clue
   switch (model.kinds[kind]) {
@@ -31,13 +32,16 @@ export function clueLine(model: Model, clue: ClueRow, agents: string[]): string 
     case 'won':
       return `${agents[defender]} gets a kill, ${callout}`
     default:
-      return `${agents[attacker]} ${ability}, ${callout}`
+      return `${agents[attacker]} ${ability} from ${callout}`
   }
 }
 
 export const seconds = (v: number): string => `${v.toFixed(1)} s`
 
 export const percent = (part: number, whole: number): string => (whole ? `${Math.round((100 * part) / whole)}%` : 'none')
+
+/** A name that stays on one line of a headline. */
+export const whole = (name: string): string => name.replaceAll(' ', '\u00a0')
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
@@ -52,16 +56,28 @@ export function day(iso: string): string {
   return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`
 }
 
+/** "4 May to 2 September 2026" */
+export function between(from: string, to: string): string {
+  const [a, b] = [day(from), day(to)]
+  return `${a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a} to ${b}`
+}
+
 /** "played on 6 May 2026", or "played between 6 May 2026 and 17 August 2026" */
 export function period(dates: readonly string[]): string {
   const [first, last] = [dates.toSorted()[0]!, dates.toSorted().at(-1)!].map(day)
   return first === last ? `played on ${first}` : `played between ${first} and ${last}`
 }
 
+/** What a player knows before the barriers drop. */
+export function standing({ round, score: [us, them] }: Pick<Round, 'round' | 'score'>): string {
+  const pistol = round === 1 || round === 13 ? ', a pistol round' : ''
+  const score = us === them ? `level at ${us}` : `your team ${us > them ? 'leads' : 'trails'} ${us} to ${them}`
+  return `Round ${round} of the map${pistol}, ${score}.`
+}
+
 /** What the real defence did with the same clues. */
 export function thatDay(round: Pick<Round, 'defence' | 'hit' | 'came' | 'held'>): string {
   const { defence, hit, came, held } = round
-  const early = came === null ? null : hit - came
-  const when = early === null ? 'never had most of its players there in time' : early < 0.5 ? 'had most of its players there only as the attack arrived' : `had most of its players there ${seconds(early)} before the hit`
+  const when = came === null ? 'did not have most of its players there in time' : `had most of its players there ${seconds(hit - came)} before the hit`
   return `${defence} ${when} and ${held ? 'held' : 'lost'} the round.`
 }

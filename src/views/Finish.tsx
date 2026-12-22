@@ -10,14 +10,16 @@ import { saveResult, setPlayer, useSaved } from '../store.ts'
 const today = () => new Date().toISOString().slice(0, 10)
 
 export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; team: TeamLine; rounds: Round[]; reps: Rep[]; map: string; seed: string }) {
-  const { player } = useSaved()
+  const { player, id } = useSaved()
   const [copied, setCopied] = useState('')
   const s = summarise(reps)
   const worst = s.missed.find((m) => m.missed > 0)
   const where = map ? `${team.name}, ${pack.maps[map]!.name}` : team.name
 
   const share = async () => {
-    const result: Result = { player: player.trim().normalize('NFC') || 'Player', team: where, day: today(), reps }
+    const name = player.trim().normalize('NFC')
+    if (!name) return setCopied('Write your name first, so your coach knows whose result it is.')
+    const result: Result = { player: name, from: id, team: where, day: today(), reps }
     saveResult(result)
     const hash = `#r=${encode(result)}`
     setCopied((await copy(hash)) ? 'Link copied. Send it to your coach.' : address(hash))
@@ -26,7 +28,7 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
   return (
     <section className="finish">
       <h1>{s.right} of {s.reps} right, {s.inTime} in time.</h1>
-      <p className="lead">{where}. {s.bought === null ? 'No right call to time yet.' : s.right === 1 ? `Your right call came ${seconds(s.bought)} before the hit.` : `Your right calls came ${seconds(s.bought)} before the hit, at the median.`}</p>
+      <p className="lead">{where}. {s.bought === null ? 'No right call to time yet.' : s.right === 1 ? `Your right call came ${seconds(s.bought)} before the hit.` : `Your right calls came ${seconds(s.bought)} before the hit, at the median.`}{s.guesses > 0 && ` ${s.guesses === 1 ? 'One came' : `${s.guesses} came`} before the clues, so count ${s.guesses === 1 ? 'it' : 'them'} as ${s.guesses === 1 ? 'a guess' : 'guesses'}.`}</p>
 
       <div className="finish-cols">
         <div>
@@ -52,7 +54,7 @@ export function Finish({ pack, team, rounds, reps, map, seed }: { pack: Pack; te
       </div>
 
       <form className="share" onSubmit={(e) => { e.preventDefault(); void share() }}>
-        <label className="field"><span>Your name</span><input value={player} maxLength={40} placeholder="Player" onChange={(e) => setPlayer(e.target.value)} /></label>
+        <label className="field"><span>Your name</span><input value={player} maxLength={40} autoComplete="nickname" onChange={(e) => setPlayer(e.target.value)} /></label>
         <button className="primary">Copy the link for your coach</button>
         <p role="status" className="note">{copied}</p>
       </form>

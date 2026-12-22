@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { everyone, ladder, lines, share } from '../../src/core/gap.ts'
-import { clueLine, day, percent, period, plural, seconds, thatDay } from '../../src/core/words.ts'
+import { between, clueLine, day, percent, period, plural, seconds, standing, thatDay } from '../../src/core/words.ts'
 import { spreadOut, stack } from '../../src/board/Strip.tsx'
 import { link, parse } from '../../src/route.ts'
 import { clue, gaps, model, round, shipped, teams } from './helpers.ts'
@@ -23,6 +23,15 @@ describe('the figures on the first page', () => {
     expect(l.map((t) => t.share)).toEqual(l.map((t) => t.share).sort((a, b) => b - a))
     expect(l.find((t) => t.team === 'Cloud9 GC')!.share).toBe(share(c9))
   })
+  it('the chart draws a team as there for the same 23 attacks as the headline, all three seconds ahead or more', () => {
+    const there = c9.hits.map((h) => h[4]).filter((v) => v !== null)
+    expect(there).toHaveLength(c9.there)
+    expect(Math.min(...there)).toBeGreaterThanOrEqual(3)
+  })
+  it('from fifteen seconds to seven, the clues go from 57% to 73% and the defenders from 38% to 40%', () => {
+    const { early, clues, there } = gaps.all.test
+    expect([early.lead, early.clues, clues, early.there, there].map((v) => Math.round(v < 1 ? v * 100 : v))).toEqual([15, 57, 73, 38, 40])
+  })
   it('puts the longest wait first and counts never arriving as the whole lead', () => {
     const l = lines({ clear: 3, there: 1, held: [0, 0], hits: [['a', 'split', 'X', 10, 8, true, true], ['b', 'split', 'X', 9, null, false, true], ['c', 'split', 'X', 7, 12, true, false]] })
     expect(l.map((x) => [x.row[0], x.late])).toEqual([['b', 9], ['a', 2], ['c', 0]])
@@ -39,10 +48,19 @@ describe('the figures on the first page', () => {
 describe('words', () => {
   it.each([
     [{ came: 10, held: true }, 'Us had most of its players there 5.0 s before the hit and held the round.'],
-    [{ came: 15, held: false }, 'Us had most of its players there only as the attack arrived and lost the round.'],
-    [{ came: null, held: false }, 'Us never had most of its players there in time and lost the round.'],
+    [{ came: null, held: false }, 'Us did not have most of its players there in time and lost the round.'],
   ])('says what the real defence did: %j', (did, text) => {
     expect(thatDay({ defence: 'Us', hit: 15, ...did })).toBe(text)
+  })
+
+  it.each([
+    [{ round: 1, score: [0, 0] as [number, number] }, 'Round 1 of the map, a pistol round, level at 0.'],
+    [{ round: 14, score: [5, 8] as [number, number] }, 'Round 14 of the map, your team trails 5 to 8.'],
+    [{ round: 20, score: [11, 8] as [number, number] }, 'Round 20 of the map, your team leads 11 to 8.'],
+  ])('says where the match stands: %j', (r, text) => expect(standing(r)).toBe(text))
+  it('writes a stretch of one year with the year once', () => {
+    expect(between('2026-05-04', '2026-09-02')).toBe('4 May to 2 September 2026')
+    expect(between('2025-12-30', '2026-01-02')).toBe('30 December 2025 to 2 January 2026')
   })
 
   it('names one day once and two days as a range', () => {
@@ -52,7 +70,7 @@ describe('words', () => {
 
   const { agents } = round().play
   it.each([
-    [clue(1, 'smoke', [0, 1], { ability: 'Dark Cover', attacker: 0 }), 'Omen Dark Cover, B Main'],
+    [clue(1, 'smoke', [0, 1], { ability: 'Dark Cover', attacker: 0 }), 'Omen Dark Cover from B Main'],
     [clue(1, 'steps', [0, 1], { attacker: 2 }), 'Running steps, B Main'],
     [clue(1, 'fight', [0, 1], { defender: 5 }), 'Viper is in a fight, B Main'],
     [clue(1, 'lost', [0, 1], { defender: 5 }), 'Viper is down, B Main'],

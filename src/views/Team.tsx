@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MarkIcon } from '../board/marks.tsx'
 import { agenda, opponentIn } from '../core/agenda.ts'
-import { decode, type Result } from '../core/result.ts'
+import { decodeAll, type Result } from '../core/result.ts'
 import { teamView } from '../core/team.ts'
 import { KIND_NAMES, percent, plural, seconds } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
@@ -19,11 +19,9 @@ export function Team({ pack }: { pack: Pack }) {
   const [known, setKnown] = useState<Record<string, Round>>({})
 
   const add = () => {
-    const links = text.split(/\s+/).filter(Boolean)
-    const good = links.map(decode).filter((r): r is Result => r !== null)
-    const bad = links.filter((l) => decode(l) === null)
+    const { results: good, bad } = decodeAll(text)
     const added = good.map(saveResult).join(' ')
-    const left = !bad.length ? '' : good.length ? `${plural(bad.length, 'link')} left in the box: no result inside.` : NOT_A_RESULT
+    const left = !bad.length && good.length ? '' : good.length ? `${plural(bad.length, 'link')} left in the box: no result inside.` : NOT_A_RESULT
     setSaid([added, left].filter(Boolean).join(' '))
     setText(bad.length && good.length ? bad.join('\n') : good.length ? '' : text)
   }
@@ -55,7 +53,7 @@ export function Team({ pack }: { pack: Pack }) {
           ? `${view.next.missed} of ${view.next.of} rounds that ${(KIND_NAMES[view.next.kind] ?? 'silence').toLowerCase()} gave away were called wrong, not at all, or more than three seconds after the clues.`
           : 'Each player finishes a set and sends you a link. Paste the links here: they hold the results, and nothing goes through a server.'}
       </p>
-      {example && <p className="example-note">Example results for five made-up players. <button className="plain" onClick={() => setExample(null)}>Clear the example</button></p>}
+      {example && <p className="example-note">Example results for five players. <button className="plain" onClick={() => setExample(null)}>Clear the example</button></p>}
       {view.next && <p className="cta"><a className="primary" href={link('practice', { team: opponent.file, focus: view.next.kind, seed: `after-${latest?.day}` })}>Build the next set around it</a><button className="plain" onClick={() => window.print()}>Print this page</button></p>}
 
       {shown.length > 0 && (
@@ -63,14 +61,14 @@ export function Team({ pack }: { pack: Pack }) {
           <table className="who">
             <caption className="sr-only">Rounds missed, by player and by the clue that gave the site away</caption>
             <thead>
-              <tr><th scope="col">Player</th>{view.kinds.map((k) => <th key={k} scope="col"><MarkIcon kind={k} />{KIND_NAMES[k] ?? 'Silence'}</th>)}<th scope="col">Right</th>{several && <th scope="col">Set by set</th>}<th scope="col">“Could be”</th><th scope="col">“It’s”</th><th scope="col">Before the hit</th>{!example && <th scope="col"><span className="sr-only">Remove</span></th>}</tr>
+              <tr><th scope="col">Player</th>{view.kinds.map((k) => <th key={k} scope="col"><MarkIcon kind={k} />{KIND_NAMES[k] ?? k}</th>)}<th scope="col">Right</th>{several && <th scope="col">Set by set</th>}<th scope="col">“Could be”</th><th scope="col">“It’s”</th><th scope="col">Before the hit</th>{!example && <th scope="col"><span className="sr-only">Remove</span></th>}</tr>
             </thead>
             <tbody>
               {view.players.map(({ player, summary: s, sets, cells }) => (
                 <tr key={player}>
                   <th scope="row">{player}</th>
                   {view.kinds.map((k) => <td key={k}>{cells[k]!.of ? <Dots {...cells[k]!} /> : null}</td>)}
-                  <td>{s.right} of {s.reps}</td>
+                  <td>{s.right} of {s.reps}{s.guesses > 0 && <span className="guess">{plural(s.guesses, 'guess', 'guesses')}</span>}</td>
                   {several && <td>{sets.slice(-4).map((x) => x.right).join(', ')}</td>}
                   <td>{s.couldBe.said ? percent(s.couldBe.right, s.couldBe.said) : ''}</td>
                   <td>{s.its.said ? percent(s.its.right, s.its.said) : ''}</td>

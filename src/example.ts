@@ -1,4 +1,4 @@
-/** Five made-up players on real rounds, so a coach can see the team page before anyone has played. Labelled as an example on screen. */
+/** Example results of five players on real rounds, so a coach can see the team page before anyone has played. Labelled as an example on screen. */
 import type { Rep, Result } from './core/result.ts'
 import { buildSet, givenAwayBy, rng } from './core/set.ts'
 import type { MapInfo, Model, Round } from './core/types.ts'

@@ -1,22 +1,25 @@
 import { useSyncExternalStore } from 'react'
-import { addResult } from './core/team.ts'
+import { addResult, sentAs } from './core/team.ts'
 import { decode, type Result } from './core/result.ts'
 
 const KEY = 'could-be-b/1'
 
 interface Saved {
   player: string
+  /** tells this browser's results from another player's with the same name */
+  id: string
   results: Result[]
   /** what the last result link did, for the team page */
   notice?: string
 }
 
-const empty: Saved = { player: '', results: [] }
+const newId = () => crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36)
+const empty = (): Saved => ({ player: '', id: newId(), results: [] })
 
 function parse(text: string | null): Saved | null {
   try {
     const raw = JSON.parse(text ?? 'null') as Partial<Saved> | null
-    return raw && { player: raw.player ?? '', results: Array.isArray(raw.results) ? raw.results : [] }
+    return raw && { player: raw.player ?? '', id: raw.id ?? newId(), results: Array.isArray(raw.results) ? raw.results : [] }
   } catch {
     return null
   }
@@ -31,7 +34,7 @@ function read(): Saved | null {
   }
 }
 
-let state = read() ?? empty
+let state = read() ?? empty()
 const listeners = new Set<() => void>()
 
 /** Another tab may have filed a result since this one last looked. */
@@ -45,7 +48,7 @@ window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return
   const theirs = parse(e.newValue)
   filed = filed.filter((f) => Date.now() - f.at < RECENT)
-  const lost = filed.filter((f) => !theirs?.results.some((r) => r.player === f.result.player))
+  const lost = filed.filter((f) => !theirs?.results.some((r) => sentAs(r, f.result)))
   if (theirs && lost.length) return set({ ...state, ...theirs, results: lost.reduce((all, f) => addResult(all, f.result), theirs.results) })
   state = latest()
   listeners.forEach((f) => f())
@@ -54,7 +57,7 @@ window.addEventListener('storage', (e) => {
 function set(next: Saved): void {
   state = next
   try {
-    localStorage.setItem(KEY, JSON.stringify({ player: state.player, results: state.results }))
+    localStorage.setItem(KEY, JSON.stringify({ player: state.player, id: state.id, results: state.results }))
   } catch {
     // private windows may refuse storage; the session still works
   }
@@ -67,7 +70,8 @@ export function saveResult(r: Result): string {
   const next = addResult(results, r)
   filed.push({ result: r, at: Date.now() })
   set({ ...latest(), results: next })
-  return next.length > results.length ? `Added ${r.player}.` : `Replaced ${r.player}’s earlier result for the same rounds.`
+  const { player } = next.at(-1)!
+  return next.length > results.length ? `Added ${player}.` : `Replaced ${player}’s earlier result for the same rounds.`
 }
 export const setPlayer = (player: string): void => set({ ...latest(), player })
 export function removePlayer(player: string): void {

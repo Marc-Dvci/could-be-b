@@ -74,7 +74,7 @@ export interface TeamLine {
   last: string
 }
 
-/** id, map, attack, seconds the clues led by, seconds the team led by, held, can be played */
+/** id, map, attack, seconds the clues led by, seconds the team led by (null: not there three seconds before the hit), held, can be played */
 export type GapRow = [string, string, string, number, number | null, boolean, boolean]
 
 export interface TeamGap {
@@ -96,6 +96,8 @@ export interface Test {
   usual: number
   /** living defenders already at the right site */
   there: number
+  /** the same two shares further ahead of the hit */
+  early: { lead: number; clues: number; there: number }
 }
 
 export interface Gaps {

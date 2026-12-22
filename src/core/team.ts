@@ -43,8 +43,22 @@ export function teamView(results: Result[]): TeamView {
   return { players, kinds: all.missed.map((k) => k.kind), all, next: all.missed.find((k) => k.of >= 3 && k.missed > 0) ?? null }
 }
 
+/** The name a result is filed under: a second player with the same name, on another browser, becomes "Alex (2)". */
+function nameFor(results: Result[], { player, from }: Result): string {
+  const names = (n: number) => (n === 1 ? player : `${player} (${n})`)
+  for (let n = 1; ; n++) {
+    const taken = results.filter((r) => r.player === names(n))
+    if (taken.every((r) => r.from === from)) return names(n)
+  }
+}
+
+/** Whether a filed result is the one that was sent, whatever name it was filed under. */
+export const sentAs = (filed: Result, sent: Result): boolean =>
+  filed.from === sent.from && (filed.player === sent.player || filed.player.replace(/ \(\d+\)$/, '') === sent.player)
+
 /** Adds a result, replacing the same player's earlier copy of the same set. */
 export function addResult(results: Result[], next: Result): Result[] {
-  const same = (r: Result) => r.player === next.player && r.day === next.day && r.reps.map((x) => x.id).join() === next.reps.map((x) => x.id).join()
-  return [...results.filter((r) => !same(r)), next]
+  const named = { ...next, player: nameFor(results, next) }
+  const same = (r: Result) => r.player === named.player && r.day === next.day && r.reps.map((x) => x.id).join() === next.reps.map((x) => x.id).join()
+  return [...results.filter((r) => !same(r)), named]
 }

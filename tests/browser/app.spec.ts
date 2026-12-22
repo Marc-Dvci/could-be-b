@@ -18,7 +18,7 @@ async function start(page: Page) {
 
 test('the first page opens on the finding and leads to practice', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The clues gave the site away 58 times. Cloud9 GC had most of its team there for 23.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The clues gave the site away 58 times. Cloud9 GC had most of its team there in time for 23.')
   await page.getByRole('link', { name: 'Practise SEN Otters' }).click()
   await expect(page.getByText('Round 1 of 10')).toBeVisible()
 })
@@ -143,7 +143,7 @@ test('the coach gets the rounds most players missed, ready to open', async ({ pa
   await page.getByRole('button', { name: 'See it with example results' }).click()
   const list = page.getByRole('region', { name: 'Go over these together' }).getByRole('listitem')
   await expect(list).toHaveCount(5)
-  await expect(list.first()).toContainText('All 5 missed it')
+  await expect(list.first()).toContainText('4 of 5 missed it')
   await list.first().getByRole('link', { name: /Play it/ }).click()
   await expect(page.getByText('Round 1 of 1')).toBeVisible()
 })
@@ -164,32 +164,106 @@ test('a good link among bad ones is filed, and the bad one stays in the box', as
   await expect(page.getByLabel('Result links')).toHaveValue('https://example.test/nothing')
 })
 
-test('the scout page ties every count and every mark to a round', async ({ page }) => {
+test('the scout page counts what an opponent repeats on attack, and opens a round with it', async ({ page }) => {
   await page.goto('/#/scout?team=sen-otters')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Running steps gave SEN Otters away most.')
-  const counts = await page.locator('.ways li b').allTextContents()
-  expect(counts.reduce((n, c) => n + Number(c.split(' of ')[0]), 0)).toBe(14)
-  await page.getByLabel('Map').selectOption('split')
-  await page.getByRole('button', { name: 'A', exact: true }).click()
-  const mark = page.getByRole('button', { name: /before the hit on A$/ }).first()
-  await mark.focus()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Smokes and running steps gave SEN Otters away most.')
+  await expect(page.locator('.scout-head .lead')).toContainText('92 attacks on a site, 4 May to 2 September 2026. The clues gave 40 of them away')
+  await expect(page.locator('.ways li').first()).toContainText('11 of 40')
+  await page.getByLabel('Map').selectOption('haven')
+  await page.getByRole('button', { name: 'C', exact: true }).click()
+  await page.getByRole('button', { name: 'Omen Dark Cover from C Cubby: 5 of 8 attacks on C' }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('.gap-read')).toContainText(/before the hit on A\. Play this round/)
-  await page.getByRole('link', { name: 'Play this round' }).click()
-  await expect(page.getByText('SEN Otters attack Split')).toBeVisible()
+  await expect(page.locator('.gap-read')).toContainText('Omen Dark Cover from C Cubby: 5 of 8 attacks on C.')
+  await page.goto('/#/scout?team=sen-otters')
+  await page.getByRole('link', { name: 'Practise running steps' }).click()
+  await expect(page.getByText('Working on: running steps')).toBeVisible()
+})
+
+test('the scout page shows where an opponent sets up and holds the Operator', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters')
+  await page.getByRole('button', { name: 'When they defend' }).click()
+  await page.getByLabel('Map').selectOption('haven')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, SEN Otters set a Cypher Trapwire at C Site in 26 of 46 rounds.')
+  await page.locator('.ways .pick button').nth(1).click()
+  await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Window: 17 of 46 rounds.')
+  await expect(page.locator('.cast.on')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 21 times of 35 in the first 20 seconds, then 12 of 35.')
+  await expect(page.getByRole('button', { name: 'Held from C Site in 5 of 16' })).toBeVisible()
+})
+
+test('Cloud9 GC can scout itself, and every team opens', async ({ page }) => {
+  await page.goto('/#/scout?team=cloud9-gc&side=defence')
+  await expect(page.locator('.scout-head .lead')).toContainText('This is what your next opponent can count about you.')
+  const team = page.locator('.scout-head select')
+  const files = await team.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))
+  expect(files).toHaveLength(64)
+  for (const file of files) for (const side of ['attack', 'defence']) {
+    await page.goto(`/#/scout?team=${file}&side=${side}`)
+    await expect(team).toHaveValue(file)
+    await expect(page.locator('.placed-board')).toBeVisible()
+  }
 })
 
 test('every mark on every scouting map can be clicked', async ({ page }) => {
-  await page.goto('/#/scout?team=sen-otters')
-  const maps = page.getByLabel('Map')
-  for (const key of await maps.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
-    await maps.selectOption(key)
-    const marks = page.locator('.cast')
-    for (let i = 0; i < (await marks.count()); i++) {
-      await marks.nth(i).click({ timeout: 2000 })
-      await expect(marks.nth(i)).toHaveAttribute('aria-pressed', 'true')
+  for (const side of ['attack', 'defence']) {
+    await page.goto(`/#/scout?team=sen-otters&side=${side}`)
+    const maps = page.getByLabel('Map')
+    for (const key of await maps.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
+      await maps.selectOption(key)
+      const marks = page.locator('.cast')
+      for (let i = 0; i < (await marks.count()); i++) {
+        await marks.nth(i).click({ timeout: 2000 })
+        await expect(marks.nth(i)).toHaveAttribute('aria-pressed', 'true')
+      }
     }
   }
+})
+
+test('teammates do not move on the live board until a clue places them', async ({ page }) => {
+  await page.goto(ROUND)
+  await start(page)
+  const spots = () => page.locator('.player.us').evaluateAll((all) => all.map((g) => g.getAttribute('transform')))
+  const marks = () => page.locator('.board .clue').evaluateAll((all) => all.map((g) => g.getAttribute('transform')))
+  const posts = await spots()
+  for (let i = 0; i < 8; i++) {
+    await play(page, 2)
+    if (await page.locator('.reveal').count()) break
+    const seen = await marks()
+    for (const at of await spots()) expect([...posts, ...seen]).toContain(at)
+  }
+})
+
+test('the same call every round is right four times in ten at most', async ({ page }) => {
+  await page.goto('/#/practice?team=sen-otters&seed=first')
+  for (let i = 0; i < 10; i++) {
+    await start(page)
+    await play(page, 0.1)
+    await page.keyboard.press('a')
+    await page.keyboard.press('a')
+    await play(page, 10)
+    await page.getByRole('button', { name: i < 9 ? 'Next round' : 'See the set' }).click()
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 of 10 right, 4 in time.')
+  await expect(page.locator('.finish .lead')).toContainText('4 came before the clues, so count them as guesses.')
+})
+
+test('a result needs a name before it can be sent', async ({ page }) => {
+  await page.goto('/#/practice?team=sen-otters&seed=first&size=1')
+  await start(page)
+  await play(page, 45)
+  await page.getByRole('button', { name: 'See the set' }).click()
+  await page.getByRole('button', { name: 'Copy the link for your coach' }).click()
+  await expect(page.getByRole('status')).toHaveText('Write your name first, so your coach knows whose result it is.')
+})
+
+test('two players with the same name stay two players', async ({ page }) => {
+  const code = (from: string) => Buffer.from(JSON.stringify([1, 'Alex', 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, 1, 8.5, 1, 0]], from])).toString('base64url')
+  await page.goto('/#/team')
+  await page.getByLabel('Result links').fill(`<https://example.test/#r=${code('aa')}>, https://example.test/#r=${code('bb')}.`)
+  await page.getByRole('button', { name: 'Add results' }).click()
+  await expect(page.getByRole('status')).toHaveText('Added Alex. Added Alex (2).')
+  await expect(page.getByRole('row', { name: /Alex/ })).toHaveCount(2)
 })
 
 test('the arrow keys read every attack of the chart, playable or not', async ({ page }) => {

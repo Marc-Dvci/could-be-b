@@ -8,11 +8,11 @@ in time. A Python pipeline turns GRID event feeds into rounds; a static React ap
 
 | Path | What |
 |---|---|
-| `pipeline/` | Python 3.12: feed reader (`grid.py`), walkable ground (`ground.py`), clues (`clues.py`), the read (`read.py`), its test (`study.py`), figures (`value.py`), the pack (`pack.py`) |
-| `src/core/` | TypeScript, no React and no DOM: the read (`read.ts`), a round at a moment (`round.ts`), calls and verdicts (`call.ts`), a practice set (`set.ts`), results and links (`result.ts`), the coach's view (`team.ts`), the first page's figures (`gap.ts`), wording (`words.ts`) |
+| `pipeline/` | Python 3.12: feed reader (`grid.py`), walkable ground (`ground.py`), clues (`clues.py`), the read (`read.py`), its test (`study.py`), figures (`value.py`), the pack (`pack.py`), what every team repeats (`scout.py`) |
+| `src/core/` | TypeScript, no React and no DOM: the read (`read.ts`), a round at a moment (`round.ts`), calls and verdicts (`call.ts`), a practice set (`set.ts`), results and links (`result.ts`), the coach's view (`team.ts`), the first page's figures (`gap.ts`), an opponent's totals (`scout.ts`), wording (`words.ts`) |
 | `src/board/`, `src/views/` | The SVG board and the pages |
 | `tests/unit/` | vitest; `tests/browser/` Playwright with axe; `tests/python/` pytest on hand-made rounds |
-| `public/data/` | The 20-round excerpt. Generated: never edit by hand |
+| `public/data/` | The 20-round excerpt and `scout.json`, totals over every round. Generated: never edit by hand |
 
 ## Commands
 
@@ -27,7 +27,10 @@ pytest && ruff check pipeline tests/python && ruff format --check pipeline tests
 ## Rules
 
 - A clue is something a living defender could notice. `pipeline/clues.py` is the only place that decides it.
-- Attackers stay hidden until the round is over. Nothing on the live screen may tell the player more than the clues do.
+- Attackers stay hidden until the round is over. Nothing on the live screen may tell the player more than the clues do: a teammate is
+  drawn where a clue last placed them, never on the move.
+- An ability is placed where it was cast from. The feed does not say where it landed, and no text may suggest it does.
+- No site gets more than its share of a practice set.
 - `src/core/read.ts` is the browser twin of `pipeline/read.py`. `tests/unit/read.test.ts` holds both to the same chances to nine decimals.
 - Never change `public/data/`, `pipeline/data/` or `tests/fixtures/` by hand. Every number in `README.md` and `docs/` comes from a run.
 - Result links already sent must keep opening: a change to the format needs a new version number and a reader for the old one.

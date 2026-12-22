@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { chances, curve, sitesOf, softmax, worth } from '../../src/core/read.ts'
+import { givenAwayBy } from '../../src/core/set.ts'
 import { clue, flat, maps, model, round, shipped } from './helpers.ts'
 
-interface Case { id: string; at: number[]; p: number[][] }
+interface Case { id: string; at: number[]; p: number[][]; by: string }
 const cases = JSON.parse(readFileSync(join(import.meta.dirname, '../fixtures/parity.json'), 'utf8')) as Case[]
 
 describe('the read', () => {
@@ -16,6 +17,13 @@ describe('the read', () => {
       c.at.forEach((at, i) => {
         chances(model, r.map, sitesOf(maps[r.map]!), r.play, at).forEach((p, s) => expect(p).toBeCloseTo(c.p[i]![s]!, 9))
       })
+    }
+  })
+
+  it('names the same clue as the Python pipeline for every shipped round', () => {
+    for (const c of cases) {
+      const r = shipped.find((x) => x.id === c.id)!
+      expect(givenAwayBy(model, maps[r.map]!, r)).toBe(c.by)
     }
   })
 
