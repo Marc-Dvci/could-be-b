@@ -40,6 +40,7 @@ PLACED = frozenset(
 SET_UP = 20.0  # seconds after the barriers drop
 WINDOWS = ((0, 20), (20, 40))
 AHEAD = 5.0  # metres closer to the attackers' spawn than the site is
+BOTH_SIDES = {"fracture"}  # attackers reach the sites from two sides: nothing is in front
 TWICE = 2  # a habit needs two rounds to be listed
 
 
@@ -108,7 +109,7 @@ def spread(ground: Ground, start: Point) -> np.ndarray:
     nearest = ndimage.distance_transform_edt(~ground.mask, return_indices=True)[1]
     i, j = ground.cell(start)
     far = np.full(ground.mask.shape, np.inf)
-    far[ground.mask] = dijkstra(graph, directed=False, indices=int(ids[nearest[0][i, j], nearest[1][i, j]]))
+    far[ground.mask] = dijkstra(graph, indices=int(ids[nearest[0][i, j], nearest[1][i, j]]))
     return far[nearest[0], nearest[1]]
 
 
@@ -187,10 +188,11 @@ def defend(team: Team, r: Round, m: Map, ground: Ground, alive: np.ndarray, far:
     team.held_rounds += bool(on)
     team.held.update((r.players[i].name, agent_name(r.players[i].agent)) for i in on)
     for w, (start, end) in enumerate(WINDOWS):
-        stood = [at for i in on if (at := held_from(r, m, alive, i, start, end))]
+        stood = [at for at in (held_from(r, m, alive, i, start, end) for i in on) if at is not None]
         note(team.spots[w], ((place(m, at), at) for at in stood))
-        team.in_front[w][0] += sum(ahead(m, ground, far, at) for at in stood)
-        team.in_front[w][1] += len(stood)
+        if m.key not in BOTH_SIDES:
+            team.in_front[w][0] += sum(ahead(m, ground, far, at) for at in stood)
+            team.in_front[w][1] += len(stood)
 
 
 def one_map(job: tuple[str, list[str]]) -> tuple[str, dict[str, Team]]:
@@ -294,6 +296,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # noinspection PyUnresolvedReferences
     from pipeline.scout import main as run
 
     run()

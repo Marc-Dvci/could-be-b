@@ -55,7 +55,7 @@ class Track:
         for f, fade in enumerate(FADES):
             pull = self.near[past] * np.exp((self.t[past] - at) / fade)[:, None]
             for k in np.unique(self.kind[past]):
-                out[:, k * len(FADES) + f] = pull[self.kind[past] == k].sum(axis=0)
+                out[:, k * len(FADES) + f] = np.sum(pull[self.kind[past] == k], axis=0)
         row = int(np.searchsorted(self.watch_t, at, side="right")) - 1
         if row >= 0:
             for s in range(len(self.sites)):

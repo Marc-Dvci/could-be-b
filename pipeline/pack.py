@@ -44,7 +44,7 @@ IN_TIME = 3.0  # seconds before the hit at which a team is counted as there or n
 SCALE = 1000  # the minimap is 1000 units wide
 
 SPECIAL = {"frag-ment": "FRAG/ment", "flash-drive": "FLASH/drive", "zero-point": "ZERO/point", "null-cmd": "NULL/cmd", "m-pulse": "M-pulse",
-           "stars": "Star", "pick-me-up": "Pick-me-up", "light-speed": "Lightspeed", "tour-de-force": "Tour De Force"}  # fmt: skip
+           "stars": "Star", "nebula-dissipate": "Nebula", "pick-me-up": "Pick-me-up", "light-speed": "Lightspeed", "tour-de-force": "Tour De Force"}  # fmt: skip
 
 
 def ability_name(slug: str) -> str:
@@ -73,7 +73,7 @@ class Router:
         graph, self.ids = ground.graph()
         self.cells = np.argwhere(ground.mask)
         self.nearest = ndimage.distance_transform_edt(~ground.mask, return_indices=True)[1]
-        self.back = dijkstra(graph, directed=False, return_predecessors=True)[1].astype(np.int32)
+        self.back = dijkstra(graph, return_predecessors=True)[1].astype(np.int32)
 
     def node(self, at: Point) -> int:
         i, j = self.ground.cell(at)
@@ -108,12 +108,14 @@ def units(m: Map, at: Point) -> list[int]:
 
 
 def path_of(r: Round, m: Map, router: Router, slot: int, alive: np.ndarray, until: float) -> list[list[float]]:
-    """``[time, x, y]`` along the way a player took, from the barriers to ``until`` or their death."""
+    """``[time, x, y]`` along the way a player took, from the barriers to ``until`` or their last death."""
     seen: list[tuple[float, Point]] = []
     for row, moment in enumerate(r.moments):
         x, y = r.positions[row, slot]
-        if moment.t > until or (row and not alive[row - 1, slot]):
+        if moment.t > until:
             break
+        if row and not alive[row - 1, slot] and not alive[row, slot]:
+            continue  # dead: the way goes on from where a revive puts them back
         if x == NO_POSITION:
             continue
         here = (float(x), float(y))
@@ -227,13 +229,15 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
     key_moment = (last_bait(base, read, clear) if kind == "bait" else None) or clear
     lead_in = 10 + int(out["id"][2:4], 16) % 7
     end = hit.t + 4
-    deaths = []
+    deaths, revived = [], []
     for row, moment in enumerate(r.moments):
         if moment.t > end:
             break
         for p in range(10):
             if not alive[row, p] and (alive[row - 1, p] if row else True):
                 deaths.append([round(max(moment.t, 0.0), 1), p])
+            elif row and alive[row, p] and not alive[row - 1, p]:
+                revived.append([round(moment.t, 1), p])
     out["play"] = {
         "kind": kind,
         "you": chosen.you,
@@ -246,6 +250,7 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
         "operator": [i for i in ATTACKERS if r.players[i].weapon == "operator"],
         "paths": [path_of(r, m, router, p, alive, end) for p in range(10)],
         "deaths": deaths,
+        "revived": revived,
         "clues": [
             [round(c.t, 2), KINDS.index(clue_kind(c)), ability_name(c.what) if c.kind == "cast" else "", c.actor, c.witness,
              *units(m, c.at), place(c), [round(float(v), 4) for v in tr.near[i]]]
@@ -281,7 +286,7 @@ def outline(m: Map, ground: Ground) -> str:
         if len(ring) < 20 or np.ptp(cells, axis=0).max() < 2.2:
             continue
         pts = [m.to_minimap(((i + ground.origin[0]) * METRE, (j + ground.origin[1]) * METRE)) for i, j in cells]
-        line = simplify(np.array(pts) * SCALE, 0.9)
+        line = simplify(np.multiply(np.array(pts, dtype=float), SCALE), 0.9)
         parts.append("M" + "L".join(f"{x:.0f} {y:.0f}" for x, y in line[:-1]) + "Z")
     return "".join(parts)
 
@@ -389,7 +394,8 @@ def pick(plays: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
         maps_used, sites_used = [r["map"] for r in out], [r["site"] for r in out]
         left = [r for r in left if maps_used.count(r["map"]) < 3]
         if left:
-            best = min(range(len(left)), key=lambda i: (sites_used.count(left[i]["site"]), i))
+            turns = [sites_used.count(str(r["site"])) for r in left]
+            best = turns.index(min(turns))
             out.append(left.pop(best))
     return out
 
@@ -400,7 +406,7 @@ def demo(attack: str, size: int, defence: str, late: int) -> None:
     def load(name: str) -> Any:
         return json.loads((FULL / name).read_text(encoding="utf-8"))
 
-    teams, all_gaps = load("teams.json"), load("gaps.json")
+    teams, all_gaps, all_maps, scouting, read = (load(f"{name}.json") for name in ("teams", "gaps", "maps", "scout", "read"))
     by_name = {t["name"]: t for t in teams}
     chosen = {r["id"]: r for r in pick(load(f"rounds/{by_name[attack]['file']}.json"), size)}
     waits = sorted(all_gaps["teams"][defence]["hits"], key=lambda h: -(h[3] if h[4] is None else h[3] - h[4]))
@@ -412,7 +418,7 @@ def demo(attack: str, size: int, defence: str, late: int) -> None:
                 late -= 1
     if DEMO.exists():
         shutil.rmtree(DEMO)
-    write(DEMO / "scout.json", load("scout.json"))
+    write(DEMO / "scout.json", scouting)
     by_team: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in sorted(chosen.values(), key=lambda r: (r["date"], r["id"])):
         by_team[r["attack"]].append(r)
@@ -422,8 +428,8 @@ def demo(attack: str, size: int, defence: str, late: int) -> None:
         g["hits"] = [[*h[:6], h[0] in chosen] for h in g["hits"]] if team == defence else []
     write(DEMO / "gaps.json", all_gaps)
     write(DEMO / "teams.json", [team_line(t, p) for t, p in by_team.items()])
-    write(DEMO / "maps.json", load("maps.json"))
-    write(DEMO / "read.json", load("read.json"))
+    write(DEMO / "maps.json", all_maps)
+    write(DEMO / "read.json", read)
     print(f"excerpt: {len(chosen)} rounds, {sum(p.stat().st_size for p in DEMO.rglob('*.json')) / 1e3:.0f} KB")
 
 
@@ -451,8 +457,8 @@ def main() -> None:
     with ProcessPoolExecutor(args.workers) as pool:
         rows = [x for part in pool.map(one_map, jobs) for x in part]
     rows.sort(key=lambda hit: (hit["date"], hit["id"]))
-    if FULL.exists():
-        shutil.rmtree(FULL)
+    if (FULL / "rounds").exists():
+        shutil.rmtree(FULL / "rounds")
     size = write(FULL / "maps.json", map_file(sorted(wanted))) + write(FULL / "read.json", model_file(Read.load()))
     by_team: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
@@ -468,6 +474,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # noinspection PyUnresolvedReferences
     from pipeline.pack import main as run
 
     run()

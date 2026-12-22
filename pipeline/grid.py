@@ -140,8 +140,11 @@ def _positions(game: dict[str, Any], slot_by_id: dict[str, int]) -> np.ndarray:
     for team in game.get("teams") or []:
         for p in (team or {}).get("players") or []:
             at, slot = p.get("position"), slot_by_id.get(p["id"])
-            if at and slot is not None and max(abs(at["x"]), abs(at["y"])) < OFF_MAP:
-                row[slot] = (round(at["x"]), round(at["y"]))
+            if not at or slot is None:
+                continue
+            x, y = float(at["x"]), float(at["y"])
+            if abs(x) < OFF_MAP and abs(y) < OFF_MAP:
+                row[slot] = (round(x), round(y))
     return row
 
 
@@ -188,7 +191,7 @@ def read_series(path: Path, row: dict[str, str]) -> list[Round]:
     with zstandard.open(path, "rb") as raw, io.BufferedReader(raw, 1 << 20) as lines:
         for line in lines:
             envelope = orjson.loads(line)
-            at: float | None = None
+            stamp: float | None = None  # read once, and only when an event of the line matters
             for event in envelope["events"]:
                 name = event["type"]
                 if name == "series-!started-game":
@@ -197,15 +200,18 @@ def read_series(path: Path, row: dict[str, str]) -> list[Round]:
                 kind = KINDS.get(name)
                 if kind is None and name not in MARKERS:
                     continue
-                at = at if at is not None else parse_time(envelope["occurredAt"])
-                games = (event.get("seriesState") or {}).get("games") or []
-                game = games[-1] if games else None
+                if stamp is None:
+                    stamp = parse_time(envelope["occurredAt"])
+                at: float = stamp
                 if name == "game-started-round":
                     close(current)
                     current = _Open()
-                elif current is None or game is None:
                     continue
-                elif name == "round-ended-freezetime":
+                games: list[dict[str, Any]] = (event.get("seriesState") or {}).get("games") or []
+                if current is None or not games:
+                    continue
+                game = games[-1]
+                if name == "round-ended-freezetime":
                     if event["includesFullState"]:
                         current.live = at
                         current.players = _roster(game)
@@ -280,6 +286,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # noinspection PyUnresolvedReferences
     from pipeline.grid import main as run  # so cached rounds carry the package name, not __main__
 
     run()

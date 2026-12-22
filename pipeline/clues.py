@@ -66,7 +66,10 @@ def alive_by_row(r: Round) -> np.ndarray:
 
 
 def find_hit(r: Round, m: Map, alive: np.ndarray, earliest: float = 10.0) -> Hit | None:
-    """The first moment three living attackers stand within 18 m of the same site centre."""
+    """The first moment three living attackers stand within 18 m of the same site centre, unless the spike was down before.
+
+    Once it is planted, everybody knows the site and there is nothing left to call.
+    """
     for row, moment in enumerate(r.moments):
         if moment.t <= earliest:
             continue
@@ -78,6 +81,8 @@ def find_hit(r: Round, m: Map, alive: np.ndarray, earliest: float = 10.0) -> Hit
                 near[site] += away < SITE_RADIUS
         if near and near.most_common(1)[0][1] >= HIT_SIZE:
             return Hit(moment.t, near.most_common(1)[0][0], row)
+        if moment.kind == "plant":
+            return None
     return None
 
 

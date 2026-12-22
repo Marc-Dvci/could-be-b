@@ -125,6 +125,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # noinspection PyUnresolvedReferences
     from pipeline.habits import main as run
 
     run()

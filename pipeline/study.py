@@ -50,7 +50,10 @@ def study_series(args: tuple[str, float]) -> list[dict[str, Any]]:
             if i >= 0 and hit.t - k - tr.watch_t[i] <= 6:
                 here = [d for d in DEFENDERS if alive[i, d] and r.positions[i, d, 0] != NO_POSITION]
                 if here:
-                    on = sum(min(tr.sites, key=lambda s: g.walk(tuple(r.positions[i, d].astype(float)), s)) == hit.site for d in here)  # noqa: B023
+                    on = sum(
+                        min(tr.sites, key=lambda s: g.walk((float(r.positions[i, d, 0]), float(r.positions[i, d, 1])), s)) == hit.site
+                        for d in here
+                    )  # noqa: B023
                     share[k] = (on, len(here))
         posts = np.zeros((len(r.moments), len(tr.sites)), dtype=np.int8)
         for i in range(len(r.moments)):
@@ -224,6 +227,7 @@ def json_names() -> list[str]:
 
 
 if __name__ == "__main__":
+    # noinspection PyUnresolvedReferences
     from pipeline.study import main as run
 
     run()

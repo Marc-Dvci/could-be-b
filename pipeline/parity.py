@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -29,7 +30,8 @@ def main() -> None:
     maps = json.loads((DEMO / "maps.json").read_text(encoding="utf-8"))
     read = Read(np.array(model["weights"]), model["usual"])
     cases = []
-    for path in sorted((DEMO / "rounds").glob("*.json")):
+    paths: list[Path] = sorted((DEMO / "rounds").glob("*.json"))
+    for path in paths:
         for r in json.loads(path.read_text(encoding="utf-8")):
             t = rebuilt(r, tuple(sorted(maps[r["map"]]["sites"])))
             times = np.linspace(6, r["hit"], 7).round(2)

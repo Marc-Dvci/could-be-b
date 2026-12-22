@@ -66,7 +66,7 @@ def main() -> None:
         r["lead"] = r["hit"] - r["tell"] if r["tell"] else 0.0
     lead = np.array([r["lead"] for r in rows])
     print(f"{len(rows)} hits; clear 5 s ahead {np.mean(lead >= 5):.3f}, 7 s {np.mean(lead >= 7):.3f}, 10 s {np.mean(lead >= 10):.3f}; "
-          f"median lead when clear {np.median(lead[lead >= 5]):.1f} s; pointed elsewhere at some time {np.mean([r['bait'] is not None for r in rows]):.3f}")  # fmt: skip
+          f"median lead when clear {float(np.median(lead[lead >= 5])):.1f} s; pointed elsewhere at some time {np.mean([r['bait'] is not None for r in rows]):.3f}")  # fmt: skip
     clear = [r for r in rows if r["lead"] >= 7]
     full = [r for r in clear if there(r, r["hit"] - 3)[1:] == (5, 5)]
     by = defaultdict(list)
