@@ -5,6 +5,7 @@ const ROUND = '/#/practice?team=sen-otters&round=cab7713a' // Pearl, A is hit 14
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T10:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-22T10:00:01Z')) // time passes only when a test says so, however slow the machine
   page.on('pageerror', (e) => { throw e })
 })
 

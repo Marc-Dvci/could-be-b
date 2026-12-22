@@ -104,6 +104,7 @@ test('the round is heard as it plays, and M turns the sound off and on', async (
   })
   const near = () => page.evaluate(() => (window as unknown as { near: number }).near)
   await page.clock.install({ time: new Date('2026-12-22T10:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-22T10:00:01Z'))
   await page.goto(ROUND)
   await expect(page.getByRole('button', { name: 'Play the round' })).toBeVisible()
   expect(await near()).toBe(0)
@@ -156,6 +157,7 @@ test.describe('what is still sounding stops', () => {
       })
       // the page clock stops the round just after a run of seven steps has begun; the sound itself goes on in real time
       await page.clock.install({ time: new Date('2026-12-22T10:00:00Z') })
+      await page.clock.pauseAt(new Date('2026-12-22T10:00:01Z'))
       await page.goto('/#/practice?team=roso-gc&round=6f7daba1')
       await page.getByRole('button', { name: 'Play the round' }).click()
       await page.clock.runFor(15_750)
