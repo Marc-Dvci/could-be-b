@@ -21,6 +21,18 @@ describe('a practice set', () => {
     expect(set.filter((r) => r.play.kind !== 'bait' && r.play.stay)).toHaveLength(3)
     expect(new Set(set.map((r) => r.site)).size).toBe(2)
   })
+  it('gives no site more than its share, so the same call every round is right four times in ten at most', () => {
+    const otters = shipped.filter((r) => r.attack === 'SEN Otters')
+    for (let i = 0; i < 200; i++) {
+      const set = buildSet(otters, model, all, { seed: `seed ${i}` })
+      expect(set).toHaveLength(10)
+      for (const site of ['A', 'B', 'C']) expect(set.filter((r) => r.site === site).length).toBeLessThanOrEqual(4)
+    }
+  })
+  it('still fills a set when almost every round goes to one site', () => {
+    const lopsided = pool.map((r, i) => ({ ...r, site: i < 2 ? 'B' : 'A' }))
+    expect(buildSet(lopsided, model, all, { seed: 'x' })).toHaveLength(10)
+  })
   it('puts rounds given away by the chosen clue first', () => {
     const set = buildSet(pool, model, all, { seed: 'one', focus: 'smoke' })
     expect(set.filter((r) => givenAwayBy(model, flat, r) === 'smoke').length).toBeGreaterThanOrEqual(8)

@@ -42,9 +42,9 @@ export interface Wish {
 }
 
 /**
- * A set mixes rounds where moving was right, rounds where staying was right and rounds that first pointed elsewhere,
- * so no single answer pays. Within each group the sites alternate and recent rounds come first. With a clue to work
- * on, rounds that clue gave away come before the mix.
+ * A set mixes rounds where moving was right, rounds where staying was right and rounds that first pointed elsewhere.
+ * No site gets more than its share of the set, so the same call every round does not pay. Within each group the sites
+ * alternate and recent rounds come first. With a clue to work on, rounds that clue gave away come before the mix.
  */
 export function buildSet(rounds: Round[], model: Model, maps: Record<string, MapInfo>, wish: Wish): Round[] {
   const size = wish.size ?? SET_SIZE
@@ -60,13 +60,25 @@ export function buildSet(rounds: Round[], model: Model, maps: Record<string, Map
     go: spread(mixed.filter((r) => r.play.kind !== 'bait' && !r.play.stay)),
     stay: spread(mixed.filter((r) => r.play.kind !== 'bait' && r.play.stay)),
   }
-  const picked = [
-    ...groups.bait.slice(0, Math.round(size * 0.2)),
-    ...groups.stay.slice(0, Math.round(size * 0.3)),
-    ...groups.go.slice(0, Math.round(size * 0.5)),
-  ]
-  for (const r of ranked) if (picked.length < size && !picked.includes(r)) picked.push(r)
-  return shuffle(picked.slice(0, size), next)
+  const share = Math.ceil(size / Math.max(1, new Set(usable.map((r) => r.site)).size))
+  const picked: Round[] = []
+  const take = (from: Round[], most: number, each = share) => {
+    let left = Math.min(most, size - picked.length)
+    for (const r of from) {
+      if (left <= 0) return
+      if (picked.includes(r) || picked.filter((p) => p.site === r.site).length >= each) continue
+      picked.push(r)
+      left--
+    }
+  }
+  take(groups.bait, Math.round(size * 0.2))
+  take(groups.stay, Math.round(size * 0.3))
+  take(groups.go, Math.round(size * 0.5))
+  take(mixed, size)
+  take(ranked, size)
+  // a pack with too few rounds of one site still fills the set
+  take(ranked, size, size)
+  return shuffle(picked, next)
 }
 
 /** Alternates sites while keeping the order inside each site. */
