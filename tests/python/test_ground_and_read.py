@@ -8,7 +8,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from pipeline.clues import alive_by_row, all_clues
-from pipeline.pack import Router, ability_name, agent_name, file_name, path_of, simplify, spans, team_name
+from pipeline.grid import short_name
+from pipeline.pack import Router, ability_name, agent_name, file_name, path_of, simplify, spans
 from pipeline.read import KINDS, N_FEATURES, Read, fit, track
 from pipeline.value import bait, last_bait, tell
 from tests.python.conftest import make_round
@@ -122,6 +123,6 @@ def test_abilities_are_named_as_in_the_game(slug, name):
 
 def test_names_and_files():
     assert (agent_name("kay/o"), agent_name("omen")) == ("KAY/O", "Omen")
-    assert team_name("GIANTX (2)") == "GIANTX"
+    assert short_name("GIANTX (2)") == "GIANTX"
     assert file_name("VISA KRÜ Blaze") == "visa-kr-blaze"
     assert file_name("(!)").startswith("team-")

@@ -13,6 +13,7 @@ import gzip
 import io
 import os
 import pickle
+import re
 import time
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -242,6 +243,11 @@ def _cache_one(row: dict[str, str]) -> tuple[str, int]:
 def index(since: str = "", until: str = "9") -> list[dict[str, str]]:
     with open(DATA_DIR / "val" / "series.csv", encoding="utf-8", newline="") as f:
         return [r for r in csv.DictReader(f) if since <= r["scheduled_start"] < until]
+
+
+def short_name(team: str) -> str:
+    """A team name without the "(1)" or "(2)" the feed adds to some of them."""
+    return re.sub(r" \(\d+\)$", "", team)
 
 
 def load(since: str = "", until: str = "9") -> Iterator[Round]:

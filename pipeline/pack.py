@@ -26,8 +26,9 @@ from scipy.sparse.csgraph import dijkstra
 
 from .clues import ATTACKERS, DEFENDERS, Clue, alive_by_row, all_clues, find_hit, map_of
 from .geometry import METRE, Map, Point, maps
-from .grid import CACHE, NO_POSITION, ROOT, Round, index
+from .grid import CACHE, NO_POSITION, ROOT, Round, index, short_name
 from .ground import GROUND, Ground, ground_of
+from .habits import TEST_FILE
 from .read import FADES, KINDS, QUIET, REACH, Read, clue_kind, track
 from .study import SPLIT
 from .value import SURE, bait, last_bait, tell
@@ -51,10 +52,6 @@ def ability_name(slug: str) -> str:
 
 def agent_name(slug: str) -> str:
     return "KAY/O" if slug == "kay/o" else slug[:1].upper() + slug[1:]
-
-
-def team_name(name: str) -> str:
-    return re.sub(r" \(\d+\)$", "", name)
 
 
 def file_name(team: str) -> str:
@@ -213,8 +210,8 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
         posts.append((moment.t, near.count(hit.site), len(here)))
     came = arrival(posts, hit.t)
     out: dict[str, Any] = {
-        "id": hashlib.sha1(r.key.encode()).hexdigest()[:8], "map": r.map, "date": r.date[:10], "attack": team_name(r.attack),
-        "defence": team_name(r.defence), "round": r.number, "score": [r.score[1], r.score[0]], "site": hit.site, "hit": round(hit.t, 1),
+        "id": hashlib.sha1(r.key.encode()).hexdigest()[:8], "map": r.map, "date": r.date[:10], "attack": short_name(r.attack),
+        "defence": short_name(r.defence), "round": r.number, "score": [r.score[1], r.score[0]], "site": hit.site, "hit": round(hit.t, 1),
         "tell": None if clear is None else round(clear, 1), "bait": None if pulled is None else round(pulled, 1),
         "came": None if came is None else round(came, 1), "held": not r.attack_won,
         "before": next(((a, b) for t, a, b in reversed(posts) if t <= hit.t - 3), None),
@@ -367,7 +364,8 @@ def crowd(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if r["full"]:
             held[min(r["before"][0], 3)].append(r["held"])
     return {"hits": len(rows), "clear": len(clear), "since": rows[0]["date"], "until": rows[-1]["date"],
-            "held": {str(k): [sum(v), len(v)] for k, v in sorted(held.items())}}  # fmt: skip
+            "held": {str(k): [sum(v), len(v)] for k, v in sorted(held.items())},
+            "test": json.loads(TEST_FILE.read_text(encoding="utf-8"))}  # fmt: skip
 
 
 def team_line(team: str, plays: list[dict[str, Any]]) -> dict[str, Any]:

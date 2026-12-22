@@ -85,7 +85,20 @@ export interface TeamGap {
   hits: GapRow[]
 }
 
+/** The read against two guesses made without it, on rounds it was not fitted on. Shares from 0 to 1. */
+export interface Test {
+  hits: number
+  /** seconds before the hit */
+  lead: number
+  clues: number
+  /** the opponent's favourite site on the map, from their earlier matches */
+  own: number
+  usual: number
+  /** living defenders already at the right site */
+  there: number
+}
+
 export interface Gaps {
-  all: { hits: number; clear: number; since: string; until: string; held: Record<string, [number, number]> }
+  all: { hits: number; clear: number; since: string; until: string; held: Record<string, [number, number]>; test: Test }
   teams: Record<string, TeamGap>
 }

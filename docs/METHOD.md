@@ -51,6 +51,21 @@ At seven seconds the 95% interval is 71.5% to 74.6%, resampling whole series.
 The app uses the additive read. It gives up 1.6 points against gradient boosting and can explain every call. It is also cautious: when it gave
 a site 70% to 80%, that site was right 91% of the time (461 hits).
 
+## Does knowing the opponent's habits help?
+
+Scouting reports often list an opponent's favourite site. I tested that guess on the same 4,553 attacks: for each one, the site that opponent had
+chosen most on that map in the 240 days before, using earlier days only. Short histories are blended with 20 league rounds, a value chosen on
+January to April 2026.
+
+| Seven seconds before the hit | Right site | 95% interval |
+|---|---:|---:|
+| The clues | 73.1% | 71.5% to 74.6% |
+| The opponent's favourite site on the map | 47.2% | 45.6% to 48.8% |
+| The map's usual site | 47.0% | 45.3% to 48.7% |
+
+The favourite site is 0.2 points better than the map's usual site, with an interval from 1.0 below to 1.5 above. So the app has no list of
+favourite sites, and practises reading the round instead. Code: [`pipeline/habits.py`](../pipeline/habits.py).
+
 ## When a round is clear
 
 A round is clear from the moment the right site reaches 60% and stays there until the hit. Of the 4,553 hits, 1,933 were clear at least seven
@@ -80,6 +95,7 @@ pip install -r requirements.txt
 python -m pipeline.grid                       # every feed to compact rounds, about 4 minutes on 7 cores
 python -m pipeline.ground                     # ground and site centres
 python -m pipeline.study --save               # fit, test and save the read
+python -m pipeline.habits                     # the opponent's favourite site against the clues
 python -m pipeline.study --earshot 20         # the same test with shorter hearing
 python -m pipeline.study --black-box          # gradient boosting on the same features
 python -m pipeline.pack                       # the full practice pack, kept in .cache/
