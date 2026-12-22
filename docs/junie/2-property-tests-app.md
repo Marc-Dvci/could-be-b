@@ -27,3 +27,22 @@ each, restore the code after each, and check that `git diff --stat src` is empty
 
 Finish with a short summary: the properties with their run counts, the mutation results, and any property that failed on the real code, with the smallest
 counterexample. If a property fails on the real code, leave that test in place as it is and report it; do not change the source.
+
+# Junie's answer
+
+As written at the end of the session. Line numbers are those of the code it was given.
+
+Added fixed-seed decision-core property tests; four properties expose discrepancies in the existing code.
+
+#### Changes
+- Added 14 properties covering calls, results, summaries, teams and set selection.
+
+#### Verification
+- Ten properties passed 200 cases each; the four failures stopped after 1, 7, 1 and 1 cases respectively. The full suite had 104 passes; lint and TypeScript passed.
+- All five requested mutations were caught and restored; the source diff is empty.
+
+#### Notes
+- With `tell: null`, site B hit at 40 and called at 20, `behindClues` returns null for a right call.
+- Player `😀aaaa😀😀aaaaa😀😀😀aa😀😀😀😀😀a😀a😀😀` is truncated during decoding.
+- A team name of `"a".repeat(61)` is truncated to 60 characters.
+- Empty results for players `e\u0301` and `é` change table order when their arrival order is reversed.

@@ -28,3 +28,23 @@ Do not change any existing file. The new file should run in under 40 seconds. Ru
 real code, leave the test in place, and report the smallest example.
 
 Finish with a short summary: the properties with their example counts, the failures, and the review findings, most serious first.
+
+# Junie's answer
+
+As written at the end of the session. Line numbers are those of the code it was given.
+
+Added deterministic property tests and reviewed the pipeline with hand-made rounds.
+
+#### Changes
+- Tested clues, deduplication, hits, reads, tells and paths: passing properties ran 80 examples each, or 60 for path speed.
+- Failing properties stopped early: lingering damage 0/10 passing; hit boundaries 8/10; generated hits 2/9; sightings 8/10; radius failed its explicit example.
+
+#### Verification
+- Full pytest: 61 passed, five failed; new file: 3.54 seconds. Ruff check, format check and mypy passed.
+
+#### Notes
+- Later rounds affect habit-baseline tuning and the shared ground/site centres used for earlier training and evaluation.
+- A teleport can produce an inferred running clue; closely spaced events can suppress audible steps, and a kill with no defender position is omitted. A future kill can also hide an earlier fight on screen.
+- The published “being there” calculation counts located living defenders: two at B plus three unlocated gives 2/2, not 2/5.
+- Hit tests fail with three attackers at the centre at 10s, or exactly 18m away at 11s. The method says *after* ten seconds; the requested property says *from* ten seconds.
+- A 0.1s intermediate sighting at x=6 is skipped between sightings at x=0. Damage at 1s from an attacker killed at 0s also fails the requested dead-attacker property; observable lingering damage and the unconditional kill-feed rule make that requirement ambiguous.

@@ -18,3 +18,18 @@ Use this interpreter, which has every dependency: `venv/Scripts/python.exe`, wit
 pipeline tests/python, ruff format --check pipeline tests/python, and mypy. All must pass.
 
 Only change files in pipeline/. Finish with a short list: each finding, and what you did about it.
+
+# Junie's answer
+
+As written at the end of the session. Line numbers are those of the code it was given.
+
+Cleared the naming and shadowing findings without changing the calculations.
+
+#### Changes
+- `grid.py`: renamed the shadowing roster, index and event locals.
+- `pack.py`: renamed the shadowing crowd and sort-key locals.
+- `study.py`: renamed the uppercase training variables.
+- Return warnings in `ground.py`, `grid.py` and `study.py` were false alarms: their context managers do not suppress exceptions, so the functions return or raise.
+
+#### Verification
+- All 55 Python tests passed; Ruff lint, Ruff format check and mypy passed with the specified interpreter.

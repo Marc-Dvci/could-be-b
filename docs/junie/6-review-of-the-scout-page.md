@@ -17,3 +17,23 @@ them. For Python use `venv/Scripts/python.exe` with PYTHONUTF8=1. For browsers P
 on port 4177 and stop your server when you are done.
 
 Report only what you confirmed: file and line, how to reproduce it, what happens, what should happen. Then list what you checked and found sound.
+
+# Junie's answer
+
+As written at the end of the session. Line numbers are those of the code it was given.
+
+Review found six reproducible defects; production code was not changed.
+
+#### Changes
+- `src/store.ts:49–52`: Submit different results simultaneously in two Team tabs. Both report success, but only one persists; both should remain.
+- `src/core/round.ts:57–60`: With kills at 10 and 12 seconds and a fight at 11, the earlier kill hides the fight. It should remain visible until 12 seconds.
+- `src/board/Strip.tsx:55,62,101`: In round `06961a18`, move the reveal slider to 19.0 seconds. It announces A 49%, B 51%; the actual read is A 32%, B 68%. `src/views/Gap.tsx:69–78`: Tab cannot reach 47 non-playable chart lines whose details appear on hover; keyboard users should reach them too.
+- `pipeline/habits.py:75`: Give three teams identical 8/40 averages before and after the split. `carries()` returns correlation 1.0 instead of undefined.
+- `src/core/scout.ts:49`: `apart()` on 50 points `[i, 0]` with gap 40 leaves marks 13.23 apart instead of approximately 40. Added `tests/unit/scout.review.test.ts`.
+
+#### Verification
+- Scout figures, labels, links and filters matched independent calculations across all shipped opponents at desktop and mobile widths. Earlier-fix checks included 61 unit and five browser tests.
+- The new tests have four passes and one failure: the dense-layout regression above.
+
+#### Notes
+- The historical claim covering 24 teams could not be independently verified from the shipped excerpt.
