@@ -14,15 +14,16 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
 | [Property tests for the pipeline](docs/junie/4-property-tests-pipeline.md) | Junie | 8.7 min | USD 0.52 | 10 properties and a review |
 | [PyCharm's naming findings](docs/junie/5-pycharm-findings.md) | Junie | 1.6 min | USD 0.09 | 17 fixed, every result unchanged |
 | [Review of the Scout page](docs/junie/6-review-of-the-scout-page.md) | Junie | 7.8 min | USD 0.75 | 6 findings, all fixed |
+| [Review of the scouting totals](docs/junie/7-review-of-the-scouting-totals.md) | Junie | 15.0 min | USD 0.93 | 7 findings, all acted on, 2 properties, 3 of 3 planted bugs caught |
 | Inspections of the Python pipeline | PyCharm 2026.3 | | | Naming and shadowing findings from 17 to 0 |
-| **Six Junie sessions** | | **40.9 min** | **USD 2.84** | |
+| **Seven Junie sessions** | | **55.9 min** | **USD 3.76** | |
 
 ## The setup
 
 - [`.junie/AGENTS.md`](.junie/AGENTS.md) holds the rules Junie reads first: attackers stay hidden until the round is over, one file decides
   what counts as a clue, generated data is never edited by hand.
-- Each session ran in its own clone with a written brief, linked in the table. The clones held only the 20-round excerpt, and Junie's
-  statistics sharing was off, because the full dataset must stay private.
+- Each session ran in its own clone with a written brief. The table links each brief, with Junie's answer below it. The clones held only the
+  shipped excerpt, and Junie's statistics sharing was off, because the full dataset must stay private.
 - PyCharm's inspections ran from the command line with [the profile in the repository](.idea/inspectionProfiles/CouldBeB.xml).
 
 ## The coach who opens five links at once
@@ -30,9 +31,18 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
 Players send their results as links, and the coach opens them. In its first review, Junie opened the team page in two tabs, added a different
 result in each, and lost one. I fixed it by reading what was stored before each write, and wrote a test.
 
-In the last session I asked Junie to check that its earlier findings were really gone. This one wasn't: two results filed at the same moment
+In the sixth session I asked Junie to check that its earlier findings were really gone. This one wasn't: two results filed at the same moment
 could still overwrite each other. I wrote the case a coach would hit, eight result links opened together. It lost results in 8 of 12 runs.
 Each tab now puts back what it filed if another tab writes over it, and the same test passed 12 times out of 12.
+
+The seventh session went after that fix. When one player sent two sets, the page took either set as proof that the other one was there. Now it
+compares the rounds as well, and that case has its own test.
+
+## A word that said too much
+
+The match feed records where an ability was cast from. It does not record where it landed. The new Scout page wrote "set a Shear at C Site",
+and Junie compared the sentence with the data behind it: Vyse stood at C Site when she cast it, and nothing says where the Shear went. Every
+line of the app now says "from". A coach plans an attack around that word.
 
 ## Tests that could prove me wrong
 
@@ -41,7 +51,7 @@ out a second way. Four of the 14 failed on my code. Two were bugs: a right call 
 long name could be cut through the middle of an emoji. One was the order of two names that look the same and are spelled with different
 characters, which I fixed too. The last was a length limit that is meant to be there.
 
-This brief and the next one also asked Junie to plant bugs and confirm that a test turned red. All nine were caught.
+Three briefs also asked Junie to plant bugs and confirm that a test turned red. All twelve were caught.
 
 In the pipeline, five properties failed because the brief and [the method](docs/METHOD.md) defined things slightly differently, such as "from
 ten seconds" against "after ten seconds". I aligned the tests with the method. Junie also asked what happens when a defender's position is

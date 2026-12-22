@@ -30,7 +30,7 @@ pytest && ruff check pipeline tests/python && ruff format --check pipeline tests
 - Attackers stay hidden until the round is over. Nothing on the live screen may tell the player more than the clues do: a teammate is
   drawn where a clue last placed them, never on the move.
 - An ability is placed where it was cast from. The feed does not say where it landed, and no text may suggest it does.
-- No site gets more than its share of a practice set.
+- No site gets more than its share of a practice set, unless the pack has too few rounds to fill it.
 - `src/core/read.ts` is the browser twin of `pipeline/read.py`. `tests/unit/read.test.ts` holds both to the same chances to nine decimals.
 - Never change `public/data/`, `pipeline/data/` or `tests/fixtures/` by hand. Every number in `README.md` and `docs/` comes from a run.
 - Result links already sent must keep opening: a change to the format needs a new version number and a reader for the old one.

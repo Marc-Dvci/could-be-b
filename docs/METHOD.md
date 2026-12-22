@@ -14,8 +14,14 @@ A clue is something a living defender could notice. The practice screen, the rea
 The speed limits come from the data. In 120,148 ability casts, walking peaks near 3.6 m/s and running stops at 6.75 m/s. The same ability or
 fight counts once every two seconds, because the feed logs every bullet. Code: [`pipeline/clues.py`](../pipeline/clues.py).
 
-The feed records where an ability was cast from. It does not record where it landed, so a smoke that lands in front of a defender from far
-away is left out.
+The feed records where an ability was cast from. It does not record where it landed. The app says "from C Long" for that reason, and a smoke
+that lands in front of a defender from far away is left out.
+
+## What the player sees
+
+The live board shows clues and nothing else. Attackers appear at the reveal. A teammate is drawn at their post, then wherever a fight or a
+kill last placed them. Their real movement would give the site away: on the 2,056 practice rounds, the direction in which the four teammates
+moved pointed to the right site 74.4% of the time at the last moment a call is in time. As drawn, that figure is 49.7%, and chance is 44.8%.
 
 ## What counts as a hit
 
@@ -37,7 +43,8 @@ rounds all come from the test period.
 | The map's usual site | 47.4% | 47.0% | **47.0%** | 47.0% | 47.0% |
 | Living defenders at that site | 38.1% | 38.7% | **39.7%** | 41.6% | 43.8% |
 
-At seven seconds the 95% interval is 71.5% to 74.6%, resampling whole series.
+At seven seconds the 95% interval is 71.5% to 74.6%, resampling whole series. The defenders' share is measured on the 3,836 attacks with a
+recent position for them. On those attacks the clues are right 76.6% of the time.
 
 | Seven seconds before the hit | Right site |
 |---|---:|
@@ -69,16 +76,32 @@ favourite sites, and practises reading the round instead.
 Being easy to read does not last either. For the 24 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
 September. The share of a team's attacks that were clear seven seconds ahead has a correlation of 0.16 between the two. By kind of clue, flashes
 (0.53), movement abilities (0.45) and walls (0.44) carried over best; running steps (-0.01), fights (-0.04), scouting (-0.17) and smokes (-0.20)
-did not. With 24 teams, a correlation under 0.4 cannot be told from zero. The Scout page therefore describes the rounds a team is about to
-practise and makes no forecast. Code: [`pipeline/habits.py`](../pipeline/habits.py).
+did not. With 24 teams, a correlation under 0.4 cannot be told from zero. The Scout page therefore counts what happened and makes no forecast.
+Code: [`pipeline/habits.py`](../pipeline/habits.py).
+
+## What an opponent repeats
+
+The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,553 attacks on a site.
+
+- **What gave a site away.** Among the attacks that were clear seven seconds ahead, the clue whose absence would cost the right site most.
+  "Silence elsewhere" means that no single clue carried the round.
+- **Utility before a hit.** An ability the defence could notice, counted once for each attack on that site, whatever the number of casts.
+- **Set-ups.** Trapwires, turrets, sensors, walls and other placed utility, cast by the defence before the twentieth second. The count is over
+  the rounds in which that agent played on defence.
+- **The Operator.** Whoever holds one when the barriers drop. Their place in the first twenty seconds, and in the next twenty, is the callout
+  where they spent the most seconds. It is in front of the site when it is at least five metres nearer, on foot, to the attackers' spawn than
+  the closest site is.
+
+A habit is listed from two rounds up. The shipped file holds totals, with one average position for each habit. Code:
+[`pipeline/scout.py`](../pipeline/scout.py).
 
 ## When a round is clear
 
 A round is clear from the moment the right site reaches 60% and stays there until the hit. Of the 4,553 hits, 1,933 were clear at least seven
 seconds ahead.
 
-- **Being there.** In 852 of 1,922 clear hits, more than half of the living defenders were at the site three seconds before the hit. Eleven
-  clear hits had no living defender to count.
+- **Being there in time.** In 852 of 1,922 clear hits, more than half of the living defenders were at the site three seconds before the hit.
+  The first page's chart and the reveal use the same rule. Eleven clear hits had no living defender to count.
 - **Holding.** With all ten players alive, defences held 24 of 85 rounds with at most one defender there and 159 of 306 with three or more.
   This is an association: teams that arrive early may also be better at other things.
 
@@ -106,6 +129,7 @@ python -m pipeline.habits                     # the opponent's favourite site ag
 python -m pipeline.study --earshot 20         # the same test with shorter hearing
 python -m pipeline.study --black-box          # gradient boosting on the same features
 python -m pipeline.pack                       # the full practice pack, kept in .cache/
+python -m pipeline.scout                      # what every team repeats
 python -m pipeline.pack --demo "SEN Otters" 12 "Cloud9 GC" 8 && python -m pipeline.parity
 npm run dev:full                              # the app on the full pack
 ```
