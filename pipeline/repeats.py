@@ -149,17 +149,21 @@ def choice_cases(choices: list[Choice], what: str, split: str = SPLIT) -> list[C
 
 
 def lasts(lines: list[tuple[str, tuple[str, ...], str, float]], least: int, split: str = SPLIT) -> dict[str, Any]:
-    """Whether a team's share stays above or below the league's: the correlation between January to April and May onwards.
+    """Whether a team's share stays above or below the other teams': the correlation between January to April and May onwards.
 
     A line is the day, the pair (a team, then the map and the site), the place the league is compared on, and one round's 0 or 1.
     """
-    league: dict[str, list[float]] = defaultdict(list)
-    for _, _, where, v in lines:
-        league[where].append(v)
-    usual_share = {where: float(np.mean(v)) for where, v in league.items()}
+    league: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
+    own: dict[tuple[str, str], list[float]] = defaultdict(lambda: [0.0, 0.0])
+    for _, pair, where, v in lines:
+        for total in (league[where], own[pair[0], where]):
+            total[0] += v
+            total[1] += 1
     sides: tuple[dict[tuple[str, ...], list[float]], ...] = (defaultdict(list), defaultdict(list))
     for day, pair, where, v in lines:
-        sides[day >= split][pair].append(v - usual_share[where])
+        (all_sum, all_n), (sum_, n) = league[where], own[pair[0], where]
+        if all_n > n:
+            sides[day >= split][pair].append(v - (all_sum - sum_) / (all_n - n))
     pairs = sorted(p for p in sides[0] if min(len(sides[0][p]), len(sides[1].get(p, []))) >= least)
     values = np.array([[np.mean(side[p]) for side in sides] for p in pairs])
     teams = np.array([p[0] for p in pairs])

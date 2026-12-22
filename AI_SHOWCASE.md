@@ -17,6 +17,7 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
 | [Review of the scouting totals](docs/junie/7-review-of-the-scouting-totals.md) | Junie | 15.0 min | USD 0.93 | 7 findings, all acted on, 2 properties, 3 of 3 planted bugs caught |
 | [What a player hears](docs/junie/8-what-a-player-hears.md) | Junie | 3.0 min | USD 0.13 | A new module, 12 tests, 4 of 4 planted bugs caught |
 | [Review of the sound, the race and the maps](docs/junie/9-review-of-sound-race-and-maps.md) | Junie | 10.5 min | USD 1.24 | 6 findings, all acted on |
+| [The game plan](docs/junie/10-the-game-plan.md) | Junie | 8.1 min | USD 0.38 | A new module, 13 tests, 5 of 5 planted bugs caught |
 | Inspections of the Python pipeline | PyCharm 2026.3 | | | Naming and shadowing findings from 17 to 0 |
 | [Every push](qodana.yaml) | Qodana for Python 2026.3 | | | 25 findings on the first run, 0 now |
 | **Nine Junie sessions** | | **69.4 min** | **USD 5.13** | |
@@ -79,8 +80,8 @@ The match feed records where an ability was cast from. It does not record where 
 and Junie compared the sentence with the data behind it: Vyse stood at C Site when she cast it, and nothing says where the Shear went. Every
 line of the app now says "from". A coach plans an attack around that word.
 
-The ninth session caught the same slip in new clothes. The page called a site "the least guarded" when few set-ups were cast near it. It now
-says exactly that: fewest set-ups near A.
+The ninth session caught the same slip in new clothes. The page called a site "the least guarded" when few set-ups were cast near it. It now gives the
+count itself: a set-up near it in 6 of 58 rounds.
 
 ## Tests that could prove me wrong
 
@@ -101,6 +102,15 @@ The team page lists the rounds most players missed, ready to open on the big scr
 attempt only because the reveal gives the answer away, the highest share missed first. Junie wrote
 [`agenda.ts`](src/core/agenda.ts), a slow second version to compare it with, and 2,000 random sets of results for each of its two
 properties. It is the module the app ships.
+
+## The plan a coach reads
+
+The Scout page counted what an opponent did, and left the coach to decide what to do about it. I wrote the rules of a plan on one page, from nothing but
+what the pipeline had found to come back in the next match. Junie wrote [`plan.ts`](src/core/plan.ts), a slow second version to compare it with, and
+ran both on every team and map of the shipped totals: 327 pairs. It then planted five bugs, and a test caught each one.
+
+I also asked it to read five of the plans as a coach would. Its notes were about words: a trapwire "from C Garage" says where Cypher stood, and an
+Operator player's 12 of 16 rounds cover every map. The page says both.
 
 ## PyCharm, then Junie
 

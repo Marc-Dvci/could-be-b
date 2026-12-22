@@ -1,6 +1,6 @@
 # Could Be B
 
-[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![427 tests](https://img.shields.io/badge/tests-427-1d55f0)](#tests) [![Decision core: 100% of lines](https://img.shields.io/badge/decision%20core-100%25%20lines-1d55f0)](#tests) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
+[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![496 tests](https://img.shields.io/badge/tests-496-1d55f0)](#tests) [![Decision core: 100% of lines](https://img.shields.io/badge/decision%20core-100%25%20lines-1d55f0)](#tests) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
 
 **VALORANT scouting and practice on the next opponent's real rounds. The coach sees what repeats, and the players train on what doesn't.**
 
@@ -156,8 +156,8 @@ There is no server. The app is static files, and results stay in the browser or 
 
 ## Tests
 
-427 tests: 243 unit tests and 50 browser tests for the app, 134 tests for the pipeline. The app's decision core has 100% line and 94% branch
-coverage, and the pipeline's modules that decide what a player or a coach sees have 91%.
+496 tests: 269 unit tests and 53 browser tests for the app, 174 tests for the pipeline. The app's decision core has 100% line and 94% branch
+coverage, and the pipeline's modules that decide what a player or a coach sees have 92%.
 
 | Claim | Test that fails if it stops being true |
 |---|---|

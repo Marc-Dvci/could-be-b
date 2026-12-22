@@ -143,6 +143,8 @@ an Operator, and four in the match.
 | The site attacked, 122 cases, 35 teams | 38.9% | 45.2% | -12.3 to -0.5 points |
 | The callout the Operator is held from, 58 cases, 19 teams | 15.0% | 20.4% | -12.2 to +0.5 points |
 
+A match has few attacks on a site, so I checked the first row with six in the match instead of four: 40.1% against 42.2%, over 88 cases.
+
 Each figure is the average of the cases, and the intervals resample whole teams. For the set-ups, two choices could have made the result, so I ran it without
 them. With the game's own callouts only, where no plant of a later match can move a name, the gain in the second row is 18.6 points instead of
 17.7. With every team weighing the same in the league's spot, it is 16.8.
@@ -152,15 +154,15 @@ that they played (57.5% to 76.0%). A match counts when that player played three 
 
 ## What the game plan may use
 
-The plan on the Scout page keeps to what lasts. For two more figures I compared January to April 2026 with May to September, each against the league on
+The plan on the Scout page keeps to what lasts. For two more figures I compared January to April 2026 with May to September, each against the other teams on
 the same map and site.
 
 | A team's own figure | Pairs of team and site | Correlation, 95% interval | In the plan |
 |---|---:|---:|---|
-| How often a site is set up | 117 | 0.37 (0.22 to 0.53) | Yes: where to attack |
+| How often a site is set up | 117 | 0.40 (0.25 to 0.56) | Yes: where to attack |
 | Its set-up spots | see above | 40% against 22% | Yes: what to clear first |
 | Who carries the Operator | see above | 67% of the rounds | Yes: whom to watch |
-| How often it holds a site once attacked | 83 | -0.12 (-0.33 to 0.15) | No |
+| How often it holds a site once attacked | 83 | -0.09 (-0.30 to 0.18) | No |
 | Where the Operator stands, and which site it attacks | see above | below the league's usual choice | No: read them live |
 
 Attacking where nothing is set up also paid. Since January 2026 the attackers won 2,667 of 4,074 rounds (65%) after a hit on a site with nothing set up

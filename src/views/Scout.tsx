@@ -55,7 +55,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
     setPicked(null)
   }
   const inPlay = side === 'attack' && chosen ? roundWith(rounds, key, on, chosen) : undefined
-  const plan = useMemo(() => gamePlan(here, all.maps[key]!, team.defence.operator), [here, all, key, team])
+  const plan = gamePlan(here, all.maps[key]!, team.defence.operator)
   const names = Object.entries(all.teams).filter(([n]) => n !== HOME)
   const period = between(all.since, all.until)
 
