@@ -65,7 +65,7 @@ and Junie compared the sentence with the data behind it: Vyse stood at C Site wh
 line of the app now says "from". A coach plans an attack around that word.
 
 The ninth session caught the same slip in new clothes. The page called a site "the least guarded" when few set-ups were cast near it. It now
-says exactly that: the fewest set-ups are near A.
+says exactly that: fewest set-ups near A.
 
 ## Tests that could prove me wrong
 

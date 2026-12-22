@@ -36,7 +36,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 main { flex: 1; padding: 0 clamp(18px, 4vw, 56px) 48px; }
 
 h1 { font: 640 clamp(30px, 3.5vw, 50px)/1.08 var(--text); font-stretch: 92%; letter-spacing: -0.02em; text-wrap: balance; }
-h2 { font: 640 19px/1.25 var(--text); }
+h2 { font: 640 19px/1.25 var(--text); text-wrap: balance; }
 .lead { font-size: 19px; color: var(--soft); max-width: 62ch; text-wrap: pretty; }
 .note { color: var(--soft); font-size: 15px; }
 .primary { display: inline-block; border: 0; cursor: pointer; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 999px; }

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "VALORANT practice on the next opponent's real rounds: hear what the defence could hear, call the site, see the clue you missed.",
+  "description": "VALORANT scouting and practice on the next opponent's real rounds. The coach sees what repeats, and the players train on what doesn't.",
   "engines": {
     "node": ">=24"
   },

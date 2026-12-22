@@ -216,7 +216,7 @@ test('the scout page shows where an opponent sets up and holds the Operator', as
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of 46 rounds.')
   await page.locator('.ways .pick button').nth(1).click()
   await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Window: 17 of 46 rounds.')
-  await expect(page.getByRole('heading', { name: 'If you attack them on Haven: the fewest set-ups are near A' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'If you attack them on Haven: fewest set-ups near A' })).toBeVisible()
   await expect(page.locator('.doors li').first()).toContainText('8 of 58 rounds with a set-up near it5 of 12 won when attacked there')
   await expect(page.locator('.cast.on')).toHaveCount(1)
   await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()

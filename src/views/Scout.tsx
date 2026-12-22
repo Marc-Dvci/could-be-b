@@ -187,7 +187,7 @@ function Doors({ name, here }: { name: string; here: ScoutMap }) {
   const open = fewestSetUps(here)
   return (
     <section className="doors" aria-labelledby="doors">
-      <h2 id="doors">If you attack them on {name}{open && `: the fewest set-ups are near ${open}`}</h2>
+      <h2 id="doors">If you attack them on {name}{open && `: fewest set-ups near ${open}`}</h2>
       <ul>
         {Object.entries(here.sites).map(([site, [wired, faced, kept]]) => (
           <li key={site} className={site === open ? 'open' : undefined}>
