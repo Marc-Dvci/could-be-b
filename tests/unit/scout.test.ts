@@ -41,8 +41,8 @@ describe('the shipped totals', () => {
     const top = setUps(all.teams['SEN Otters']!.maps['haven']!)[0]!
     expect([top.what, top.from, top.n, top.of]).toEqual(['Cypher Trapwire', 'C Site', 26, 46])
   })
-  it('SEN Otters held the Operator in front of the site 21 of 35 times early and 12 of 35 later, as the texts say', () => {
-    expect(all.teams['SEN Otters']!.defence.ahead).toEqual([[21, 35], [12, 35]])
+  it('SEN Otters held the Operator in front of the site 20 of 35 times early and 12 of 35 later, as the texts say', () => {
+    expect(all.teams['SEN Otters']!.defence.ahead).toEqual([[20, 35], [12, 35]])
   })
 })
 

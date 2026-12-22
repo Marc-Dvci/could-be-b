@@ -34,12 +34,14 @@ export function walked(path: Step[], from: number, to: number): [number, number]
   return [start, ...path.filter((p) => p[0] > from && p[0] < to).map((p): [number, number] => [p[1], p[2]]), end]
 }
 
-export const diedAt = (play: Play, slot: number): number | null => play.deaths.find(([, p]) => p === slot)?.[0] ?? null
-
-export const alive = (play: Play, slot: number, at: number): boolean => {
-  const t = diedAt(play, slot)
-  return t === null || at < t
+/** When a player who is dead at this time died, or null for a living one. A revive ends a death. */
+export function diedAt(play: Play, slot: number, at: number): number | null {
+  const died = play.deaths.findLast(([t, p]) => p === slot && t <= at)?.[0]
+  if (died === undefined) return null
+  return play.revived.some(([t, p]) => p === slot && t > died && t <= at) ? null : died
 }
+
+export const alive = (play: Play, slot: number, at: number): boolean => diedAt(play, slot, at) === null
 
 export const living = (play: Play, at: number): { us: number; them: number } => ({
   them: [0, 1, 2, 3, 4].filter((p) => alive(play, p, at)).length,

@@ -49,11 +49,11 @@ export function Board({ model, map, round, t, reveal = false, called = null, foc
   const top = map.box[1]
   const marks = shown(model, play, t)
   const routes = useMemo(
-    () => [0, 1, 2, 3, 4].map((p) => walked(play.paths[p]!, Math.max(play.from, 0), Math.min(t, diedAt(play, p) ?? t))),
+    () => [0, 1, 2, 3, 4].map((p) => walked(play.paths[p]!, Math.max(play.from, 0), diedAt(play, p, t) ?? t)),
     [play, t],
   )
   const player = (slot: number) => {
-    const until = Math.min(t, diedAt(play, slot) ?? t)
+    const until = diedAt(play, slot, t) ?? t
     const at = reveal ? where(play.paths[slot]!, until) : reported(model, play, slot, until)
     if (!at) return null
     const [x, y] = at

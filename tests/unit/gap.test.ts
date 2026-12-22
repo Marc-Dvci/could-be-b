@@ -7,14 +7,14 @@ import { clue, gaps, model, round, shipped, teams } from './helpers.ts'
 
 describe('the figures on the first page', () => {
   const c9 = gaps.teams['Cloud9 GC']!
-  it('Cloud9 GC had most of its team there in 23 of 58 clear attacks', () => expect([c9.there, c9.clear, c9.hits.length]).toEqual([23, 58, 58]))
-  it('all teams together were there in 44% of clear attacks', () => {
+  it('Cloud9 GC had most of its team there in 23 of 57 clear attacks', () => expect([c9.there, c9.clear, c9.hits.length]).toEqual([23, 57, 57]))
+  it('all teams together were there in 43% of clear attacks', () => {
     const all = everyone(gaps)
-    expect(Math.round((100 * all.there) / all.clear)).toBe(44)
+    expect(Math.round((100 * all.there) / all.clear)).toBe(43)
   })
-  it('defences held 28% with at most one player there and 52% with three or more', () => {
+  it('defences held 27% with at most one player there and 52% with three or more', () => {
     const h = gaps.all.held
-    expect(percent(h['0']![0] + h['1']![0], h['0']![1] + h['1']![1])).toBe('28%')
+    expect(percent(h['0']![0] + h['1']![0], h['0']![1] + h['1']![1])).toBe('27%')
     expect(percent(...h['3']!)).toBe('52%')
   })
   it('ranks only teams with enough attacks, best first', () => {
@@ -28,9 +28,9 @@ describe('the figures on the first page', () => {
     expect(there).toHaveLength(c9.there)
     expect(Math.min(...there)).toBeGreaterThanOrEqual(3)
   })
-  it('from fifteen seconds to seven, the clues go from 57% to 73% and the defenders from 38% to 40%', () => {
+  it('from fifteen seconds to seven, the clues go from 56% to 73% and the defenders from 38% to 39%', () => {
     const { early, clues, there } = gaps.all.test
-    expect([early.lead, early.clues, clues, early.there, there].map((v) => Math.round(v < 1 ? v * 100 : v))).toEqual([15, 57, 73, 38, 40])
+    expect([early.lead, early.clues, clues, early.there, there].map((v) => Math.round(v < 1 ? v * 100 : v))).toEqual([15, 56, 73, 38, 39])
   })
   it('puts the longest wait first and counts never arriving as the whole lead', () => {
     const l = lines({ clear: 3, there: 1, held: [0, 0], hits: [['a', 'split', 'X', 10, 8, true, true], ['b', 'split', 'X', 9, null, false, true], ['c', 'split', 'X', 7, 12, true, false]] })
@@ -57,6 +57,7 @@ describe('words', () => {
     [{ round: 1, score: [0, 0] as [number, number] }, 'Round 1 of the map, a pistol round, level at 0.'],
     [{ round: 14, score: [5, 8] as [number, number] }, 'Round 14 of the map, your team trails 5 to 8.'],
     [{ round: 20, score: [11, 8] as [number, number] }, 'Round 20 of the map, your team leads 11 to 8.'],
+    [{ round: 3, score: [1, 0] as [number, number] }, 'Your team leads 1 to 0.'],
   ])('says where the match stands: %j', (r, text) => expect(standing(r)).toBe(text))
   it('writes a stretch of one year with the year once', () => {
     expect(between('2026-05-04', '2026-09-02')).toBe('4 May to 2 September 2026')
@@ -71,6 +72,7 @@ describe('words', () => {
   const { agents } = round().play
   it.each([
     [clue(1, 'smoke', [0, 1], { ability: 'Dark Cover', attacker: 0 }), 'Omen Dark Cover from B Main'],
+    [clue(1, 'star', [0, 1], { ability: 'Star', attacker: 0 }), 'Omen Star from B Main'],
     [clue(1, 'steps', [0, 1], { attacker: 2 }), 'Running steps, B Main'],
     [clue(1, 'fight', [0, 1], { defender: 5 }), 'Viper is in a fight, B Main'],
     [clue(1, 'lost', [0, 1], { defender: 5 }), 'Viper is down, B Main'],

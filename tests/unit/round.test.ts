@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alive, clock, hiddenByKill, living, reported, shown, stands, walked, where } from '../../src/core/round.ts'
+import { alive, clock, diedAt, hiddenByKill, living, reported, shown, stands, walked, where } from '../../src/core/round.ts'
 import { clue, flat, model, round, shipped } from './helpers.ts'
 
 const path: [number, number, number][] = [[0, 0, 0], [10, 100, 0], [20, 100, 50]]
@@ -18,6 +18,12 @@ describe('who is alive', () => {
   const { play } = round({}, { deaths: [[12, 6], [20, 1]] })
   it('a player is gone from the moment of death', () => expect([alive(play, 6, 11.9), alive(play, 6, 12)]).toEqual([true, false]))
   it('counts both sides', () => expect(living(play, 25)).toEqual({ us: 4, them: 4 }))
+  it('a revived player is back until the next death', () => {
+    const { play } = round({}, { deaths: [[12, 6], [30, 6]], revived: [[20, 6]] })
+    expect([11, 12, 19.9, 20, 29, 30, 99].map((t) => alive(play, 6, t))).toEqual([true, false, false, true, true, false, false])
+    expect([15, 25, 40].map((t) => diedAt(play, 6, t))).toEqual([12, null, 30])
+    expect(living(play, 25).us).toBe(5)
+  })
 })
 
 describe('clues on the board', () => {

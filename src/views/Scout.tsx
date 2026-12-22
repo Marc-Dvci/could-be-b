@@ -200,7 +200,7 @@ function Stretches({ ahead, league }: { ahead: [Share, Share]; league: [Share, S
           )
         })}
       </dl>
-      <p className="note">In front: closer on foot to the attackers’ spawn than the site is. The black line is all teams: {percent(...league[0])}, then {percent(...league[1])}.</p>
+      <p className="note">In front: closer on foot to the attackers’ spawn than the site is. Fracture is left out, because attackers come from both sides. The black line is all teams: {percent(...league[0])}, then {percent(...league[1])}.</p>
     </>
   )
 }

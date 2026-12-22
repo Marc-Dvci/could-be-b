@@ -18,7 +18,7 @@ async function start(page: Page) {
 
 test('the first page opens on the finding and leads to practice', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The clues gave the site away 58 times. Cloud9 GC had most of its team there in time for 23.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The clues gave the site away 57 times. Cloud9 GC had most of its team there in time for 23.')
   await page.getByRole('link', { name: 'Practise SEN Otters' }).click()
   await expect(page.getByText('Round 1 of 10')).toBeVisible()
 })
@@ -166,9 +166,9 @@ test('a good link among bad ones is filed, and the bad one stays in the box', as
 
 test('the scout page counts what an opponent repeats on attack, and opens a round with it', async ({ page }) => {
   await page.goto('/#/scout?team=sen-otters')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Smokes and running steps gave SEN Otters away most.')
-  await expect(page.locator('.scout-head .lead')).toContainText('92 attacks on a site, 4 May to 2 September 2026. The clues gave 40 of them away')
-  await expect(page.locator('.ways li').first()).toContainText('11 of 40')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Running steps gave SEN Otters away most.')
+  await expect(page.locator('.scout-head .lead')).toContainText('91 attacks on a site, 4 May to 2 September 2026. The clues gave 39 of them away')
+  await expect(page.locator('.ways li').first()).toContainText('12 of 39')
   await page.getByLabel('Map').selectOption('haven')
   await page.getByRole('button', { name: 'C', exact: true }).click()
   await page.getByRole('button', { name: 'Omen Dark Cover from C Cubby: 5 of 8 attacks on C' }).focus()
@@ -188,7 +188,7 @@ test('the scout page shows where an opponent sets up and holds the Operator', as
   await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Window: 17 of 46 rounds.')
   await expect(page.locator('.cast.on')).toHaveCount(1)
   await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 21 times of 35 in the first 20 seconds, then 12 of 35.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35.')
   await expect(page.getByRole('button', { name: 'Held from C Site in 5 of 16' })).toBeVisible()
 })
 
@@ -297,7 +297,7 @@ test('the arrow keys read every attack of the chart, playable or not', async ({ 
   await page.goto('/')
   await page.locator('.gap-chart > svg').focus()
   const read = new Set<string | null>()
-  for (let i = 0; i < 58; i++) {
+  for (let i = 0; i < 57; i++) {
     await page.keyboard.press('ArrowDown')
     await expect(page.locator('.wait').nth(i)).toHaveClass(/over/)
     read.add(await page.locator('.gap-read').textContent())

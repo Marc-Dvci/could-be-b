@@ -3,14 +3,15 @@ import type { ClueRow, Model, Round } from './types.ts'
 
 export const KIND_NAMES: Record<string, string> = {
   smoke: 'Smokes',
+  star: 'Astra’s stars',
   flash: 'Flashes',
   scan: 'Scouting',
-  stun: 'Stuns and slows',
+  stun: 'Stuns and debuffs',
   damage: 'Damage abilities',
   wall: 'Walls',
   trap: 'Traps',
   move: 'Dashes and teleports',
-  boost: 'Heals and boosts',
+  boost: 'Heals, boosts and weapons',
   decoy: 'Decoys',
   steps: 'Running steps',
   fight: 'Fights',
@@ -72,7 +73,8 @@ export function period(dates: readonly string[]): string {
 export function standing({ round, score: [us, them] }: Pick<Round, 'round' | 'score'>): string {
   const pistol = round === 1 || round === 13 ? ', a pistol round' : ''
   const score = us === them ? `level at ${us}` : `your team ${us > them ? 'leads' : 'trails'} ${us} to ${them}`
-  return `Round ${round} of the map${pistol}, ${score}.`
+  // a few feeds restart their count: then the score alone is right
+  return us + them + 1 === round ? `Round ${round} of the map${pistol}, ${score}.` : `${score[0]!.toUpperCase()}${score.slice(1)}.`
 }
 
 /** What the real defence did with the same clues. */

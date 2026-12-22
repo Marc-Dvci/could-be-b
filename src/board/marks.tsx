@@ -1,6 +1,7 @@
 /** The marker signs a coach would draw for each kind of clue, centred on 0,0. */
 const P: Record<string, { d: string; colour: string; dots?: boolean }> = {
   smoke: { d: 'M-15 3C-19-7-9-17 0-15 11-17 19-7 14 2 17 12 5 18-2 14-11 18-18 11-15 3M-8 2C-9-5-2-9 3-7 9-5 8 3 3 5 0 7-3 6-4 3', colour: 'var(--ink)' },
+  star: { d: 'M0-17 5-6 17-5 8 3 11 15 0 9-11 15-8 3-17-5-5-6Z', colour: 'var(--ink)' },
   flash: { d: 'M0-19V-8M0 8V19M-19 0H-8M8 0H19M-13-13-6-6M6 6 13 13M13-13 6-6M-6 6-13 13', colour: 'var(--amber)' },
   scan: { d: 'M-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-9 7A11 11 0 0 1-9-7M9-7A11 11 0 0 1 9 7M-14 12A18 18 0 0 1-14-12M14-12A18 18 0 0 1 14 12', colour: 'var(--violet)' },
   stun: { d: 'M-16 2C-12-10-8-10-6 0S0 10 3 0 9-10 15-2M-12 13 12 13', colour: 'var(--amber)' },

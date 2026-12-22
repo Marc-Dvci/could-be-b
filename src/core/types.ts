@@ -45,6 +45,8 @@ export interface Play {
   operator: number[]
   paths: Step[][]
   deaths: [number, number][]
+  /** time and slot of every player a revive brought back */
+  revived: [number, number][]
   clues: ClueRow[]
   watch: [number, number][][]
 }
