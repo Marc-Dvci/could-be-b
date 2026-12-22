@@ -28,21 +28,7 @@ await drill.clock.runFor(1500)
 await new Promise((done) => setTimeout(done, 1200)) // the marker circles are drawn by CSS, outside the page clock
 await drill.screenshot({ path: 'docs/reveal.png' })
 
-const set = await open('practice?team=sen-otters&seed=first&size=10')
-for (let i = 0; i < 10; i++) {
-  await set.getByRole('button', { name: 'Play the round' }).waitFor()
-  await set.keyboard.press('Enter')
-  await set.clock.runFor(9000)
-  await set.keyboard.press(i % 3 ? 'a' : 'c')
-  if (i % 2) await set.keyboard.press(i % 3 ? 'a' : 'c')
-  await set.clock.runFor(40000)
-  await set.getByRole('button', { name: /Next round|See the set/ }).click()
-}
-await set.getByRole('heading', { level: 1 }).waitFor()
-await set.screenshot({ path: '.cache/finish.png' })
-
-const scout = await open('scout?team=sen-otters')
-await scout.getByLabel('Map').selectOption('split')
+const scout = await open('scout?team=sen-otters&side=defence&map=haven')
 await scout.screenshot({ path: 'docs/scout.png' })
 
 const team = await open('team', 1180)

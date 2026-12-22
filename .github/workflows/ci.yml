@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: read
 jobs:
@@ -19,6 +22,12 @@ jobs:
       - run: ruff format --check pipeline tests/python
       - run: mypy
       - run: pytest --cov --cov-report=term
+      - name: Coverage on the run page
+        run: |
+          {
+            echo '### Pipeline'
+            coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
   app:
     name: Web app
     runs-on: ubuntu-latest
@@ -30,9 +39,30 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-      - run: npm run coverage
+      - run: npm run coverage | tee coverage.txt
+      - name: Coverage on the run page
+        run: |
+          {
+            echo '### Decision core of the app'
+            echo '```text'
+            grep -vE '^\s*$|^>' coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - if: failure()
         uses: actions/upload-artifact@v7
         with: { name: playwright-report, path: playwright-report/ }
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait
+      - name: The page and the match data answer
+        run: |
+          curl --fail --silent http://127.0.0.1:4173/ | grep -q 'Could Be B'
+          curl --fail --silent http://127.0.0.1:4173/data/scout.json | grep -q 'SEN Otters'
+      - if: always()
+        run: docker compose down

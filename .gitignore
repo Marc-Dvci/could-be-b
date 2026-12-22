@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+coverage.txt
 playwright-report/
 test-results/
 .cache/
