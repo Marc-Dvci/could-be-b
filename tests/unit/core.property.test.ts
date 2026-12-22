@@ -46,7 +46,7 @@ function oracle(r: Round, keys: Key[]): { calls: Call[]; outcome: Outcome } {
   const pulled = heard.some((c) => c.sure && c.site !== r.site)
   const lastOther = heard.findLastIndex((c) => c.site !== r.site)
   const bought = last?.site === r.site ? r.hit - heard[lastOther + 1]!.t : 0
-  const verdict = !last ? 'no call' : last.site !== r.site ? 'wrong' : bought >= r.play.need ? 'in time' : 'late'
+  const verdict = !last ? 'no call' : last.site !== r.site ? 'wrong' : bought.toFixed(1) === r.play.need.toFixed(1) || bought > r.play.need ? 'in time' : 'late'
   return { calls, outcome: { verdict, last, bought, pulled } }
 }
 

@@ -38,7 +38,8 @@ export function rep(model: Model, map: MapInfo, round: Round, calls: Call[]): { 
       verdict: outcome.verdict,
       sure: outcome.last?.sure ?? null,
       bought: tenth(outcome.bought),
-      behind: behind === null ? null : tenth(behind),
+      // rounded up, so 3.04 s after the clues is not filed as 3 s
+      behind: behind === null ? null : Math.ceil(behind * 10 - 1e-6) / 10,
       pulled: outcome.pulled,
     },
   }

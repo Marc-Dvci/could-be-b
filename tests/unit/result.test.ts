@@ -9,6 +9,11 @@ const one = (changes: Partial<Rep> = {}): Rep => ({ id: 'a', by: 'smoke', verdic
 const result = (player: string, reps: Rep[], day = '2026-12-22'): Result => ({ player, team: 'SEN Otters, Split', day, reps })
 
 describe('one finished round', () => {
+  it('files a call 3.04 s after the clues as missed, not as 3 s', () => {
+    const late = rep(model, flat, round(), [{ t: 33.04, site: 'B', sure: false }]).rep
+    expect(late.behind).toBe(3.1)
+    expect(missed(late)).toBe(true)
+  })
   it('records what gave it away and how far behind the clues the call was', () => {
     const r = round({}, { clues: [clue(29, 'smoke', [0.1, 0.8])] })
     expect(rep(model, flat, r, [{ t: 32, site: 'B', sure: false }]).rep).toEqual({ id: 'r1', by: 'smoke', verdict: 'in time', sure: false, bought: 8, behind: 2, pulled: false })

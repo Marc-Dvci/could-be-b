@@ -17,6 +17,10 @@ describe('pressing a site', () => {
 })
 
 describe('the verdict', () => {
+  it('is in time when the seconds shown are the seconds needed, whatever the binary fraction', () => {
+    const r = round({ hit: 41.9 }, { need: 6.4 }) // 41.9 - 35.5 is 6.3999999... in floating point
+    expect(judge(r, [said(35.5, 'B')]).verdict).toBe('in time')
+  })
   const r = round() // B is hit at 40 s, clear at 30 s, three players need 6 s
   it.each([
     ['in time with exactly enough seconds', [said(34, 'B')], 'in time', 6],

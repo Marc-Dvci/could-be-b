@@ -30,6 +30,9 @@ export function press(calls: Call[], site: Site, t: number): Call[] {
 
 export const spoken = (call: Pick<Call, 'site' | 'sure'>): string => `${call.sure ? 'It’s' : 'Could be'} ${call.site}`
 
+/** Times are compared as they are shown, to the tenth of a second. */
+const tenths = (v: number): number => Math.round(v * 10)
+
 export function judge(round: Round, calls: Call[]): Outcome {
   const heard = calls.filter((c) => c.t <= round.hit)
   const last = heard.at(-1) ?? null
@@ -39,7 +42,7 @@ export function judge(round: Round, calls: Call[]): Outcome {
   let i = heard.length - 1
   while (i > 0 && heard[i - 1]!.site === round.site) i--
   const bought = round.hit - heard[i]!.t
-  return { verdict: bought >= round.play.need ? 'in time' : 'late', last, bought, pulled }
+  return { verdict: tenths(bought) >= tenths(round.play.need) ? 'in time' : 'late', last, bought, pulled }
 }
 
 /** A right call made more than a second before the clues were enough. */

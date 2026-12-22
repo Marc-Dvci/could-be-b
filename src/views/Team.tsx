@@ -3,7 +3,7 @@ import { MarkIcon } from '../board/marks.tsx'
 import { agenda, opponentIn } from '../core/agenda.ts'
 import { decode, type Result } from '../core/result.ts'
 import { teamView } from '../core/team.ts'
-import { KIND_NAMES, percent, seconds } from '../core/words.ts'
+import { KIND_NAMES, percent, plural, seconds } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
 import { exampleResults } from '../example.ts'
 import { loadRounds, type Pack } from '../data.ts'
@@ -19,11 +19,14 @@ export function Team({ pack }: { pack: Pack }) {
   const [known, setKnown] = useState<Record<string, Round>>({})
 
   const add = () => {
-    const found = text.split(/\s+/).filter(Boolean).map(decode)
-    const good = found.filter((r): r is Result => r !== null)
+    const links = text.split(/\s+/).filter(Boolean)
+    const good = links.map(decode).filter((r): r is Result => r !== null)
+    const bad = links.filter((l) => decode(l) === null)
     good.forEach(saveResult)
-    setSaid(good.length ? `Added ${good.map((r) => r.player).join(', ')}.` : NOT_A_RESULT)
-    if (good.length) setText('')
+    const added = good.length ? `Added ${good.map((r) => r.player).join(', ')}.` : ''
+    const left = !bad.length ? '' : good.length ? `${plural(bad.length, 'link')} left in the box: no result inside.` : NOT_A_RESULT
+    setSaid([added, left].filter(Boolean).join(' '))
+    setText(bad.length && good.length ? bad.join('\n') : good.length ? '' : text)
   }
 
   const shown = example ?? results
@@ -50,7 +53,7 @@ export function Team({ pack }: { pack: Pack }) {
       <h1>{view.next ? `Your team misses ${(KIND_NAMES[view.next.kind] ?? 'silence').toLowerCase()} most.` : 'Who misses what'}</h1>
       <p className="lead">
         {view.next
-          ? `${view.next.missed} of ${view.next.of} rounds that ${(KIND_NAMES[view.next.kind] ?? 'silence').toLowerCase()} gave away were called wrong, late or not at all.`
+          ? `${view.next.missed} of ${view.next.of} rounds that ${(KIND_NAMES[view.next.kind] ?? 'silence').toLowerCase()} gave away were called wrong, not at all, or more than three seconds after the clues.`
           : 'Each player finishes a set and sends you a link. Paste the links here: they hold the results, and nothing goes through a server.'}
       </p>
       {example && <p className="example-note">Example results for five made-up players. <button className="plain" onClick={() => setExample(null)}>Clear the example</button></p>}

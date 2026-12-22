@@ -99,11 +99,69 @@ test('a finished set travels to the coach in a link', async ({ page, context }) 
   await expect(page.getByRole('row', { name: /Marina/ })).toBeVisible()
 })
 
+test('one link gives the whole team the same rounds', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#/practice')
+  await page.getByRole('button', { name: 'Copy the link for your team' }).click()
+  await expect(page.getByRole('status')).toHaveText('Link copied. Everyone who opens it gets the same rounds.')
+  const url = await page.evaluate(() => navigator.clipboard.readText())
+  const seen: (string | null)[] = []
+  while (seen.length < 4) {
+    await page.goto('about:blank')
+    await page.goto(url)
+    seen.push(await page.locator('.drill-head').textContent(), await page.locator('.board').getAttribute('aria-label'))
+  }
+  expect(seen.slice(0, 2)).toEqual(seen.slice(2))
+})
+
+test('a reload in the middle of a set goes on from the same round', async ({ page }) => {
+  await page.goto('/#/practice?team=sen-otters&seed=first&size=3')
+  await start(page)
+  await play(page, 45)
+  await page.getByRole('button', { name: 'Next round' }).click()
+  await expect(page.getByText('Round 2 of 3')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Round 2 of 3')).toBeVisible()
+})
+
+test('the round can be watched back with everybody on the board', async ({ page }) => {
+  await page.goto(ROUND)
+  await start(page)
+  await play(page, 25)
+  const arrival = await page.getByLabel('Round clock').textContent()
+  await page.getByRole('button', { name: 'Watch it back' }).click()
+  await play(page, 1)
+  expect(await page.getByLabel('Round clock').textContent()).not.toBe(arrival)
+  await expect(page.locator('.player.them').first()).toBeVisible()
+  await play(page, 20)
+  await expect(page.getByLabel('Round clock')).toHaveText(arrival!)
+  await expect(page.getByRole('button', { name: 'Watch it back' })).toBeVisible()
+})
+
+test('the coach gets the rounds most players missed, ready to open', async ({ page }) => {
+  await page.goto('/#/team')
+  await page.getByRole('button', { name: 'See it with example results' }).click()
+  const list = page.getByRole('region', { name: 'Go over these together' }).getByRole('listitem')
+  await expect(list).toHaveCount(5)
+  await expect(list.first()).toContainText('All 5 missed it')
+  await list.first().getByRole('link', { name: /Play it/ }).click()
+  await expect(page.getByText('Round 1 of 1')).toBeVisible()
+})
+
 test('a pasted link that holds nothing is refused', async ({ page }) => {
   await page.goto('/#/team')
   await page.getByLabel('Result links').fill('https://example.test/nothing')
   await page.getByRole('button', { name: 'Add results' }).click()
   await expect(page.getByRole('status')).toHaveText('That link does not hold a result.')
+})
+
+test('a good link among bad ones is filed, and the bad one stays in the box', async ({ page }) => {
+  const code = Buffer.from(JSON.stringify([1, 'Marina', 'SEN Otters', '2026-12-22', [['x1', 'steps', 0, 1, 8.5, 1, 0]]])).toString('base64url')
+  await page.goto('/#/team')
+  await page.getByLabel('Result links').fill(`https://example.test/#r=${code} https://example.test/nothing`)
+  await page.getByRole('button', { name: 'Add results' }).click()
+  await expect(page.getByRole('status')).toHaveText('Added Marina. 1 link left in the box: no result inside.')
+  await expect(page.getByLabel('Result links')).toHaveValue('https://example.test/nothing')
 })
 
 const PAGES = { gap: '/', choose: '/#/practice', ready: ROUND, team: '/#/team' }
