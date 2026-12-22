@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Ground, view } from '../board/Board.tsx'
 import { Mark, MarkIcon } from '../board/marks.tsx'
-import { apart, beforeHits, held, inside, leastGuarded, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutMap, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
+import { apart, beforeHits, held, inside, fewestSetUps, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutMap, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
 import { between, KIND_NAMES, percent, plural, seconds, whole } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
 import { loadRounds, loadScouting, type Pack } from '../data.ts'
@@ -122,7 +122,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
       </div>
       <p className="note">{side === 'attack'
         ? 'These counts show the answers, so let your players practise first.'
-        : `Will it happen again? Where a team had a trap spot of its own, it came back in ${share(all.repeats.own.again)} of the rounds of the next match, against ${share(all.repeats.own.league)} for the league’s usual spot. The usual Operator player had it again in ${share(all.repeats.operator.share)} of the rounds with one.`}</p>
+        : `Will it happen again? Where a team had a set-up spot of its own, it came back in ${share(all.repeats.own.again)} of the next match’s rounds on average, against ${share(all.repeats.own.league)} for the league’s usual spot. The usual Operator player had it again in ${share(all.repeats.operator.share)} of the rounds with one.`}</p>
      </div>
     </section>
   )
@@ -184,16 +184,16 @@ function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Rou
 
 /** What an attack on each site would meet: how often it was set up, and how the attacks on it went. */
 function Doors({ name, here }: { name: string; here: ScoutMap }) {
-  const open = leastGuarded(here)
+  const open = fewestSetUps(here)
   return (
     <section className="doors" aria-labelledby="doors">
-      <h2 id="doors">If you attack them on {name}{open && `, ${open} is the least guarded`}</h2>
+      <h2 id="doors">If you attack them on {name}{open && `: the fewest set-ups are near ${open}`}</h2>
       <ul>
         {Object.entries(here.sites).map(([site, [wired, faced, kept]]) => (
           <li key={site} className={site === open ? 'open' : undefined}>
             <b className="hand">{site}</b>
-            <span><b>{wired} of {here.defences}</b> rounds with a set-up</span>
-            <span>{faced ? <><b>{kept} of {faced}</b> {faced === 1 ? 'attack' : 'attacks'} held</> : 'no attack yet'}</span>
+            <span><b>{wired} of {here.defences}</b> rounds with a set-up near it</span>
+            <span>{faced ? <><b>{kept} of {faced}</b> won when attacked there</> : 'no attack yet'}</span>
           </li>
         ))}
       </ul>

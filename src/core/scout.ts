@@ -90,7 +90,7 @@ export function held(map: ScoutMap, stretch: 0 | 1): Spotted[] {
 const FEW = 10
 
 /** The site with a set-up in the smallest share of rounds, when that is a third of them or less. */
-export function leastGuarded({ sites, defences }: ScoutMap): Site | null {
+export function fewestSetUps({ sites, defences }: ScoutMap): Site | null {
   if (defences < FEW) return null
   const [site, [wired]] = Object.entries(sites).sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0]))[0]!
   return wired * 3 <= defences ? site : null

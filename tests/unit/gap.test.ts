@@ -54,17 +54,23 @@ describe('the figures on the first page', () => {
 
 describe('words', () => {
   it.each([
-    [{ came: 10, held: true }, 'Us had most of its players there 5.0 s before the hit and held the round.'],
-    [{ came: null, held: false }, 'Us did not have most of its players there in time and lost the round.'],
+    [{ came: 10, arrived: 10, held: true }, 'Us had most of its players there 5.0 s before the hit and held the round.'],
+    [{ came: null, arrived: 13.4, held: false }, 'Us had most of its players there only 1.6 s before the hit and lost the round.'],
+    [{ came: null, arrived: 15, held: false }, 'Us had most of its players there only when the attack arrived and lost the round.'],
+    [{ came: null, arrived: null, held: false }, 'Us did not have most of its players there and lost the round.'],
   ])('says what the real defence did: %j', (did, text) => {
     expect(thatDay({ defence: 'Us', hit: 15, ...did })).toBe(text)
   })
 
+  const sent = (...all: [number, number][]) => all.map(([slot, seconds]) => ({ slot, seconds, way: [] }))
   it.each([
-    [8, 2, 'With your call, three players could be at B 2.0 s before the hit. Skye is the last to arrive.'],
-    [4, -2, 'Your call left 4.0 s. Three players need 6.0 s to be at B.'],
-  ])('says what a call that left %s s was worth', (bought, call, text) => expect(worthOf(round({}, { last: 6 }), bought, call)).toBe(text))
-  it('says “you” when the player is the last to arrive', () => expect(worthOf(round({}, { last: 5, crowd: 2 }), 8, 2)).toContain('two players could be at B 2.0 s before the hit. You are the last'))
+    [8, sent([5, 2], [7, 4], [6, 6]), true, 'With your call, three players could be at B 2.0 s before the hit. Skye is the last to arrive.'],
+    [8, sent([7, 2], [5, 6]), true, 'With your call, two players could be at B 2.0 s before the hit. You are the last to arrive.'],
+    [8, sent([7, 2]), true, 'With your call, one player could be at B 6.0 s before the hit.'],
+    [4, sent([5, 2], [7, 4], [6, 6]), true, 'Your call left 4.0 s. Three players need 6.0 s to be at B.'],
+    [1, [], true, 'Your call left 1.0 s, with nobody alive to send.'],
+    [10, sent([5, 2], [7, 4], [6, 6]), false, 'Called when the clues were enough, three players could have been there 4.0 s before the hit.'],
+  ])('says what a call that left %s s was worth: %#', (bought, runners, made, text) => expect(worthOf(round(), bought, runners, made)).toBe(text))
 
   it.each([
     [{ round: 1, score: [0, 0] as [number, number] }, 'Round 1 of the map, a pistol round, level at 0.'],

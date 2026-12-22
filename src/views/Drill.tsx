@@ -5,13 +5,14 @@ import { Strip } from '../board/Strip.tsx'
 import { ahead, press, spoken, type Call, type Outcome } from '../core/call.ts'
 import { between, sounds } from '../core/hear.ts'
 import { race } from '../core/race.ts'
+import { rotation } from '../core/rotation.ts'
 import { sitesOf, worth } from '../core/read.ts'
 import { rep as score, type Rep } from '../core/result.ts'
 import { clock, living, shown, stands } from '../core/round.ts'
 import type { Round } from '../core/types.ts'
 import { clueLine, seconds, standing, thatDay, whole, worthOf } from '../core/words.ts'
 import type { Pack } from '../data.ts'
-import { ears, isMuted, setMuted } from '../sound.ts'
+import { ears, hush, isMuted, setMuted } from '../sound.ts'
 
 type Phase = 'ready' | 'live' | 'over'
 const FAST = 5
@@ -53,6 +54,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
   }, [])
   const mute = useCallback(() => {
     setMuted(!isMuted())
+    if (isMuted()) hush()
     setQuiet(isMuted())
   }, [])
 
@@ -118,6 +120,9 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
     return () => window.removeEventListener('keydown', key)
   }, [phase, map, say, start, mute])
 
+  // nothing of a round sounds on after "It's", after its end or on another page
+  useEffect(() => { if (committed) hush() }, [committed])
+  useEffect(() => hush, [])
   useEffect(() => { begin.current?.focus({ preventScroll: true }) }, [])
   useEffect(() => { if (phase === 'over') next.current?.focus({ preventScroll: true }) }, [phase])
 
@@ -126,6 +131,8 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
   const last = calls.at(-1) ?? null
   const you = play.agents[play.you]!
   const result = useMemo(() => (phase === 'over' ? score(model, map, round, calls) : null), [phase, model, map, round, calls])
+  // a right call sends players from its own moment, any other shows what a call at the clues would have sent
+  const sent = useMemo(() => (result ? race(round, result.outcome.verdict, result.outcome.bought)?.sent ?? rotation(play, round.tell ?? round.hit) : []), [result, round, play])
 
   return (
     <section className={`drill ${phase}`}>
@@ -141,7 +148,7 @@ export function Drill({ pack, round, place, note, onDone }: Props) {
 
       <div className="drill-board">
         <Board
-          model={model} map={map} round={round} t={t} reveal={phase === 'over'} called={last} focus={focus} heard={heard}
+          model={model} map={map} round={round} t={t} reveal={phase === 'over'} called={last} focus={focus} sent={sent} heard={heard}
           label={`${map.name} from above. You are ${you}.${phase === 'over' ? ` The attack hit ${round.site}.` : ''}`}
         />
       </div>
@@ -208,16 +215,17 @@ function Loud({ quiet, onToggle }: { quiet: boolean; onToggle: () => void }) {
 
 function verdict(round: Round, o: Outcome): { title: string; text: string } {
   const run = race(round, o.verdict, o.bought)
-  const left = run ? worthOf(round, o.bought, run.call) : ''
+  const left = run ? worthOf(round, o.bought, run.sent) : ''
+  const missed = round.tell === null ? '' : ` ${worthOf(round, round.hit - round.tell, rotation(round.play, round.tell), false)}`
   switch (o.verdict) {
     case 'in time':
       return { title: run?.ahead ? `In time, and ahead of ${whole(round.defence)}.` : 'In time.', text: left }
     case 'late':
       return { title: 'Right site, too late.', text: left }
     case 'wrong':
-      return { title: `They went ${round.site}.`, text: o.pulled ? `“${spoken(o.last!)}” sent the team the wrong way.` : `You had it as “${spoken(o.last!)}”.` }
+      return { title: `They went ${round.site}.`, text: o.pulled ? `“${spoken(o.last!)}” sent the team the wrong way.${missed}` : `You had it as “${spoken(o.last!)}”.${missed}` }
     default:
-      return { title: `They went ${round.site}.`, text: 'You did not make a call.' }
+      return { title: `They went ${round.site}.`, text: `You did not make a call.${missed}` }
   }
 }
 

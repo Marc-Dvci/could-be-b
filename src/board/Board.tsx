@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react'
 import type { Sound } from '../core/hear.ts'
+import type { Runner } from '../core/rotation.ts'
 import { alive, diedAt, isAttacker, reported, shown, walked, where } from '../core/round.ts'
 import type { MapInfo, Model, Round, Site } from '../core/types.ts'
 import { Mark } from './marks.tsx'
@@ -41,12 +42,14 @@ interface Props {
   called?: { site: Site; sure: boolean } | null
   /** a clue to point at in the reveal */
   focus?: number | null
+  /** the players a call would send, drawn on the reveal */
+  sent?: Runner[]
   /** what the player hears from their seat, to draw where it comes from */
   heard?: Sound[]
   label: string
 }
 
-export function Board({ model, map, round, t, reveal = false, called = null, focus = null, heard = [], label }: Props) {
+export function Board({ model, map, round, t, reveal = false, called = null, focus = null, sent = [], heard = [], label }: Props) {
   const { play } = round
   const top = map.box[1]
   const marks = shown(model, play, t)
@@ -101,7 +104,7 @@ export function Board({ model, map, round, t, reveal = false, called = null, foc
     <svg className={reveal ? 'board over' : 'board'} viewBox={view(map)} role="img" aria-label={label}>
       <Ground map={map} name={round.map} />
       {called && circle(called.site, called.sure ? 'called sure' : 'called', 66)}
-      {reveal && play.ways.map(([slot, , way]) => (
+      {reveal && sent.map(({ slot, way }) => (
         <g key={slot} className="way">
           <path d={line(way)} className="under" />
           <path d={line(way)} />

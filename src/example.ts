@@ -1,6 +1,7 @@
 /** Example results of five players on real rounds, so a coach can see the team page before anyone has played. Labelled as an example on screen. */
 import type { Rep, Result } from './core/result.ts'
 import { buildSet, givenAwayBy, rng } from './core/set.ts'
+import { needed, rotation } from './core/rotation.ts'
 import type { MapInfo, Model, Round } from './core/types.ts'
 
 /** how often each of them reads a clue in time */
@@ -27,7 +28,7 @@ export function exampleResults(rounds: Round[], model: Model, maps: Record<strin
       const lead = round.hit - (round.tell ?? round.hit)
       const behind = good ? tenth(next() * Math.min(2.5, lead)) : null
       const bought = behind === null ? 0 : tenth(lead - behind)
-      return { id: round.id, by, verdict: good ? (bought >= round.play.need ? 'in time' : 'late') : 'wrong', sure, bought, behind, pulled: !good && sure }
+      return { id: round.id, by, verdict: good ? (bought >= needed(rotation(round.play, round.hit - bought)) ? 'in time' : 'late') : 'wrong', sure, bought, behind, pulled: !good && sure }
     }),
   }))
 }

@@ -155,14 +155,11 @@ def spans(times: np.ndarray, on: np.ndarray, until: float) -> list[list[float]]:
 
 @dataclass(frozen=True)
 class Seat:
-    """The player's chair, and what the site needed when it became clear."""
+    """The player's chair, and how many defenders could make it when the site became clear."""
 
     you: int
     stay: bool  # the chair is already at the site that was hit
     crowd: int  # three defenders, or two when a third could not make it
-    need: float  # seconds until that many can be at the site
-    last: int  # the last of them to arrive
-    first: tuple[tuple[int, float], ...] = ()  # each of them with the seconds they need, the quickest first
 
 
 def seat(r: Round, m: Map, ground: Ground, alive: np.ndarray, at: float, hit: float, site: str, wants_stay: bool) -> Seat | None:
@@ -177,20 +174,29 @@ def seat(r: Round, m: Map, ground: Ground, alive: np.ndarray, at: float, hit: fl
     defenders_needed = next((n for n in range(CROWD, 1, -1) if n <= len(runs) and runs[n - 1][0] <= hit - at), None)
     if defenders_needed is None:
         return None
-    need, last, _ = runs[defenders_needed - 1]
+    last = runs[defenders_needed - 1][1]
     home = [d for _, d, here in runs if here]
     away = [last, *(d for _, d, here in runs if not here)] if last not in home else [d for _, d, here in runs if not here]
     you = home[0] if home and (wants_stay or not away) else away[0]
-    return Seat(you, you in home, defenders_needed, round(need, 1), last, tuple((d, round(s, 1)) for s, d, _ in runs[:defenders_needed]))
+    return Seat(you, you in home, defenders_needed)
 
 
-def rotation(r: Round, m: Map, router: Router, chosen: Seat, at: float, site: str) -> list[list[Any]]:
-    """The way of each player a good call would send: slot, seconds, and the corners from where they stood to the site."""
-    row = max(int(np.searchsorted([x.t for x in r.moments], at, side="right")) - 1, 0)
+def to_site(steps: list[list[float]], m: Map, ground: Ground, router: Router, site: str, since: float) -> list[list[Any]]:
+    """From every step of a defender's way: the time, the seconds a run to the site would take, and its corners.
+
+    Steps before ``since`` are left out, apart from the last one, which says where the player stood when it began.
+    """
+    first = max((i for i, (t, _, _) in enumerate(steps) if t <= since), default=0)
     out = []
-    for slot, seconds in chosen.first:
-        start = (float(r.positions[row, slot, 0]), float(r.positions[row, slot, 1]))
-        out.append([slot, seconds, [units(m, stop) for stop in (start, *router.between(start, m.sites[site]), m.sites[site])]])
+    for t, u, v in steps[first:]:
+        here = m.from_minimap((u / SCALE, v / SCALE))
+        out.append(
+            [
+                t,
+                round(ground.walk(here, site) / RUN_SPEED, 1),
+                [units(m, stop) for stop in (*router.between(here, m.sites[site]), m.sites[site])],
+            ]
+        )
     return out
 
 
@@ -222,12 +228,12 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
         here = [d for d in DEFENDERS if alive[row, d] and r.positions[row, d, 0] != NO_POSITION]
         near = [min(m.sites, key=lambda s: ground.walk((float(r.positions[row, d, 0]), float(r.positions[row, d, 1])), s)) for d in here]  # noqa: B023
         posts.append((moment.t, near.count(hit.site), len(here)))
-    came = arrival(posts, hit.t - IN_TIME)
+    came, arrived = arrival(posts, hit.t - IN_TIME), arrival(posts, hit.t)
     out: dict[str, Any] = {
         "id": hashlib.sha1(r.key.encode()).hexdigest()[:8], "map": r.map, "date": r.date[:10], "attack": short_name(r.attack),
         "defence": short_name(r.defence), "round": r.number, "score": [r.score[1], r.score[0]], "site": hit.site, "hit": round(hit.t, 1),
         "tell": None if clear is None else round(clear, 1), "bait": None if pulled is None else round(pulled, 1),
-        "came": None if came is None else round(came, 1), "held": not r.attack_won,
+        "came": None if came is None else round(came, 1), "arrived": None if arrived is None else round(arrived, 1), "held": not r.attack_won,
         "before": next(((a, b) for t, a, b in reversed(posts) if t <= hit.t - IN_TIME), None),
         "full": bool(alive[max(int(np.searchsorted(tr.watch_t, hit.t - IN_TIME, side="right")) - 1, 0)].all()),
     }  # fmt: skip
@@ -240,6 +246,8 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
     key_moment = (last_bait(base, read, clear) if kind == "bait" else None) or clear
     lead_in = 10 + int(out["id"][2:4], 16) % 7
     end = hit.t + 4
+    start = round(max(0.0, key_moment - lead_in, hit.t - LONGEST), 1)
+    paths = [path_of(r, m, router, p, alive, end) for p in range(10)]
     deaths, revived = [], []
     for row, moment in enumerate(r.moments):
         if moment.t > end:
@@ -254,13 +262,11 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
         "you": chosen.you,
         "stay": chosen.stay,
         "crowd": chosen.crowd,
-        "need": chosen.need,
-        "last": chosen.last,
-        "ways": rotation(r, m, router, chosen, clear, hit.site),
-        "from": round(max(0.0, key_moment - lead_in, hit.t - LONGEST), 1),
+        "from": start,
         "agents": [agent_name(p.agent) for p in r.players],
         "operator": [i for i in ATTACKERS if r.players[i].weapon == "operator"],
-        "paths": [path_of(r, m, router, p, alive, end) for p in range(10)],
+        "paths": paths,
+        "runs": [to_site(paths[d], m, ground, router, hit.site, start) for d in DEFENDERS],
         "deaths": deaths,
         "revived": revived,
         "clues": [

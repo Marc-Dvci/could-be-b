@@ -19,13 +19,16 @@ export const flat: MapInfo = { name: 'Flat', outline: '', box: [0, 0, 100, 100],
 export const clue = (t: number, kind: string, near: [number, number], extra: Partial<{ ability: string; attacker: number; defender: number }> = {}): Round['play']['clues'][number] =>
   [t, KIND(kind), extra.ability ?? '', extra.attacker ?? 0, extra.defender ?? 5, 10, 10, 'B Main', near]
 
+/** Defenders who stand still, the third of them `need` seconds from the site. */
+export const still = (need = 6): Round['play']['runs'] => [need - 4, need - 2, need, 20, 30].map((s) => [[0, s, [[100, 0]]]])
+
 export function round(changes: Partial<Omit<Round, 'play'>> = {}, play: Partial<Round['play']> = {}): Round {
   return {
-    id: 'r1', map: 'flat', date: '2026-08-01', attack: 'Them', defence: 'Us', round: 3, score: [1, 1], site: 'B', hit: 40, tell: 30, bait: null, came: null, held: true,
+    id: 'r1', map: 'flat', date: '2026-08-01', attack: 'Them', defence: 'Us', round: 3, score: [1, 1], site: 'B', hit: 40, tell: 30, bait: null, came: null, arrived: null, held: true,
     ...changes,
     play: {
-      kind: 'clear', you: 5, stay: false, crowd: 3, need: 6, last: 7, ways: [], from: 15, agents: ['Omen', 'Sova', 'Neon', 'Fade', 'Raze', 'Viper', 'Skye', 'Sage', 'Jett', 'Yoru'],
-      operator: [], paths: Array.from({ length: 10 }, () => [[0, 0, 0], [40, 40, 0]]), deaths: [], revived: [], clues: [], watch: [[], []],
+      kind: 'clear', you: 5, stay: false, crowd: 3, from: 15, agents: ['Omen', 'Sova', 'Neon', 'Fade', 'Raze', 'Viper', 'Skye', 'Sage', 'Jett', 'Yoru'],
+      operator: [], paths: Array.from({ length: 10 }, () => [[0, 0, 0], [40, 40, 0]]), runs: still(), deaths: [], revived: [], clues: [], watch: [[], []],
       ...play,
     },
   }

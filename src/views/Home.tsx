@@ -19,7 +19,7 @@ export function Home({ pack }: { pack: Pack }) {
         <div className="hero-head">
           <h1>Scout what repeats. Practise what doesn’t.</h1>
           <p className="lead">
-            A VALORANT team goes back to its own trap spots and its own Operator player. Where it attacks has to be read again every round.
+            A VALORANT team goes back to its own set-up spots and its own Operator player. Where it attacks has to be read again every round.
             Could Be B counts the first for the coach, and trains the team on the second with the next opponent’s real rounds.
           </p>
           <p className="cta">
@@ -55,8 +55,8 @@ function Repeats({ gaps: { all: { test } } }: { gaps: Gaps }) {
       <div>
         <h2>Set-ups repeat</h2>
         {all && <>
-          <Bars rows={[['A team’s own trap spot, used again in its next match', all.repeats.own.again, 'us'], ['The spot other teams use most, in that same match', all.repeats.own.league, '']]} />
-          <p>Share of rounds, over {all.repeats.own.cases} cases from {all.repeats.own.teams} teams. In rounds with an Operator on defence, the usual player carried it again {pc(all.repeats.operator.share)} of the time.</p>
+          <Bars rows={[['A team’s own spot for a trap, turret or wall, used again in its next match', all.repeats.own.again, 'us'], ['The spot other teams use most, in that same match', all.repeats.own.league, '']]} />
+          <p>Average share of the match’s rounds, over {all.repeats.own.cases} cases from {all.repeats.own.teams} teams. The Operator comes back too: the usual player had it in {pc(all.repeats.operator.share)} of the next match’s rounds with one.</p>
         </>}
       </div>
       <div>
@@ -90,7 +90,7 @@ function Arriving({ gaps: { all: { test } } }: { gaps: Gaps }) {
       <h2 className="big">The clues arrive before the defence does.</h2>
       <p className="lead">
         Smokes, scouting, running steps, fights: I kept only what a living defender could notice in {test.hits.toLocaleString('en-GB')} professional attacks.
-        Between {from} and {test.lead} seconds before the attack, those clues went from {pc(first[1])} right to {pc(at[1])}. The share of defenders at that site went from {pc(first[2])} to {pc(at[2])}.
+        Between {from} and {test.lead} seconds before the attack, those clues went from {pc(first[1])} right to {pc(at[1])}. The share of living defenders at that site, meaning closer to it on foot than to any other, went from {pc(first[2])} to {pc(at[2])}.
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`From ${from} seconds to one second before the attack, the clues go from ${pc(first[1])} to ${pc(end[1])} right, and the share of living defenders at the site from ${pc(first[2])} to ${pc(end[2])}.`}>
         <path d={`${path(1)}${back}Z`} className="between" />

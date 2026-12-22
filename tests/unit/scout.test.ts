@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { apart, beforeHits, held, inside, leastGuarded, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
+import { apart, beforeHits, held, inside, fewestSetUps, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
 import { givenAwayBy } from '../../src/core/set.ts'
 import { clue, flat, gaps, maps, model, round, shipped } from './helpers.ts'
 
@@ -68,16 +68,16 @@ describe('what the map shows', () => {
   it('opens on the site they hit most', () => expect(sitesHit(map)).toEqual(['B', 'A']))
 })
 
-describe('the least guarded site', () => {
+describe('the site with the fewest set-ups', () => {
   it('is the one with a set-up in the fewest rounds, when that is a third of them or less', () => {
-    expect(leastGuarded(map)).toBe('A')
-    expect(leastGuarded({ ...map, defences: 18 })).toBe('A')
-    expect(leastGuarded({ ...map, defences: 17 })).toBeNull()
+    expect(fewestSetUps(map)).toBe('A')
+    expect(fewestSetUps({ ...map, defences: 18 })).toBe('A')
+    expect(fewestSetUps({ ...map, defences: 17 })).toBeNull()
   })
-  it('is not named on fewer than ten rounds', () => expect(leastGuarded({ ...map, defences: 9, sites: { A: [0, 1, 0], B: [5, 2, 1] } })).toBeNull())
+  it('is not named on fewer than ten rounds', () => expect(fewestSetUps({ ...map, defences: 9, sites: { A: [0, 1, 0], B: [5, 2, 1] } })).toBeNull())
   it('is A for SEN Otters on Lotus: set up in 4 of 28 rounds, attacked 7 times and never held, as the texts say', () => {
     const lotus = all.teams['SEN Otters']!.maps['lotus']!
-    expect([leastGuarded(lotus), lotus.defences, lotus.sites['A']]).toEqual(['A', 28, [4, 7, 0]])
+    expect([fewestSetUps(lotus), lotus.defences, lotus.sites['A']]).toEqual(['A', 28, [4, 7, 0]])
   })
   it('never counts more rounds held than attacks, nor more set-ups than rounds', () => {
     for (const t of teams) for (const m of Object.values(t.maps)) for (const [wired, faced, kept] of Object.values(m.sites)) {

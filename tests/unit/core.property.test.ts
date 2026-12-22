@@ -5,7 +5,7 @@ import { decode, encode, summarise, type Rep, type Result } from '../../src/core
 import { buildSet } from '../../src/core/set.ts'
 import { addResult, teamView } from '../../src/core/team.ts'
 import type { Round } from '../../src/core/types.ts'
-import { maps, model, round, shipped } from './helpers.ts'
+import { maps, model, round, shipped, still } from './helpers.ts'
 
 const options = { seed: 20261222, numRuns: 200 }
 const verdicts = ['in time', 'late', 'wrong', 'no call'] as const
@@ -29,6 +29,22 @@ const result: fc.Arbitrary<Result> = fc.record({ player, team, day: fc.constant(
 type Key = { t: number; site: string }
 
 // Reconstruct the words from the keys, independently of press and judge.
+/** Seconds until the last player a call sends is there, looked up sighting by sighting. */
+function slowNeed(r: Round, at: number): number {
+  const seconds: number[] = []
+  for (let slot = 5; slot < 10; slot++) {
+    const died = Math.max(-1, ...r.play.deaths.filter((d) => d[1] === slot && d[0] <= at).map((d) => d[0]))
+    if (died >= 0 && !r.play.revived.some(([t, p]) => p === slot && t > died && t <= at)) continue
+    const steps = r.play.runs[slot - 5]!
+    let i = 0
+    while (i + 1 < steps.length && steps[i + 1]![0] <= at) i++
+    const [a, b] = [steps[i]!, steps[i + 1]]
+    seconds.push(b && at >= a[0] ? a[1] + ((b[1] - a[1]) * (at - a[0])) / (b[0] - a[0]) : a[1])
+  }
+  const sorted = seconds.map((s) => Math.round(s * 10) / 10).sort((a, b) => a - b).slice(0, r.play.crowd)
+  return sorted.length ? sorted.at(-1)! : Infinity
+}
+
 function oracle(r: Round, keys: Key[]): { calls: Call[]; outcome: Outcome } {
   const calls: Call[] = []
   let site: string | null = null
@@ -46,7 +62,8 @@ function oracle(r: Round, keys: Key[]): { calls: Call[]; outcome: Outcome } {
   const pulled = heard.some((c) => c.sure && c.site !== r.site)
   const lastOther = heard.findLastIndex((c) => c.site !== r.site)
   const bought = last?.site === r.site ? r.hit - heard[lastOther + 1]!.t : 0
-  const verdict = !last ? 'no call' : last.site !== r.site ? 'wrong' : bought.toFixed(1) === r.play.need.toFixed(1) || bought > r.play.need ? 'in time' : 'late'
+  const need = last?.site === r.site ? slowNeed(r, heard[lastOther + 1]!.t) : 0
+  const verdict = !last ? 'no call' : last.site !== r.site ? 'wrong' : bought.toFixed(1) === need.toFixed(1) || bought > need ? 'in time' : 'late'
   return { calls, outcome: { verdict, last, bought, pulled } }
 }
 
@@ -68,10 +85,10 @@ describe('the decision core properties', () => {
   })
 
   it('counts the first press of a standing run, including at the exact deadline', () => {
-    const exact = shipped.filter((r) => r.hit - (r.hit - r.play.need) === r.play.need)
-    expect(exact.length).toBeGreaterThan(0)
-    fc.assert(fc.property(fc.constantFrom(...exact), (r) => {
-      const keys = [{ t: r.hit - r.play.need, site: r.site }, { t: r.hit, site: r.site }]
+    fc.assert(fc.property(fc.integer({ min: 300, max: 900 }), fc.integer({ min: 41, max: 150 }), (hit, tenths) => {
+      const need = tenths / 10
+      const r = round({ hit: hit / 10 }, { runs: still(need) })
+      const keys = [{ t: r.hit - need, site: r.site }, { t: r.hit, site: r.site }]
       const calls = keys.reduce((said, key) => press(said, key.site, key.t), [] as Call[])
       expect(judge(r, calls)).toEqual(oracle(r, keys).outcome)
       expect(judge(r, calls).verdict).toBe('in time')

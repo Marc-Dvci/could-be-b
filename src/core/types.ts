@@ -36,16 +36,12 @@ export interface Play {
   stay: boolean
   /** how many defenders could be at the site in time: three, or two when a third could not make it */
   crowd: number
-  /** seconds until that many can be there, from where they stood when the site became clear */
-  need: number
-  /** the last of them to arrive */
-  last: number
-  /** the way of each of them from where they stood: slot, seconds, corners */
-  ways: [number, number, [number, number][]][]
   from: number
   agents: string[]
   operator: number[]
   paths: Step[][]
+  /** for each defender, slots 5 to 9, along their path: the time, the seconds a run to the site that was hit would take from there, and its corners */
+  runs: [number, number, [number, number][]][][]
   deaths: [number, number][]
   /** time and slot of every player a revive brought back */
   revived: [number, number][]
@@ -66,7 +62,10 @@ export interface Round {
   hit: number
   tell: number | null
   bait: number | null
+  /** since when most of the living defenders were at the site, seen three seconds before the hit; null when they were not there then */
   came: number | null
+  /** the same, seen at the hit itself */
+  arrived: number | null
   held: boolean
   play: Play
 }

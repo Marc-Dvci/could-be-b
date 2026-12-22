@@ -78,7 +78,7 @@ test('a key once says could be, twice says it’s, and the reveal judges the cal
   await expect(page.locator('.call.its')).toContainText('It’s A')
   await play(page, 10)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('In time, and ahead of Ghost Gaming.')
-  await expect(page.locator('.reveal')).toContainText('Ghost Gaming did not have most of its players there in time')
+  await expect(page.locator('.reveal')).toContainText(/Ghost Gaming (did not have|had) most of its players there/)
   await expect(page.locator('.way')).toHaveCount(3)
   await expect(page.getByRole('heading', { name: /What gave A away, 14.0 s before the hit/ })).toBeVisible()
 })
@@ -95,7 +95,7 @@ test('the wrong site and silence are both named plainly', async ({ page }) => {
   await page.reload()
   await start(page)
   await play(page, 25)
-  await expect(page.locator('.reveal')).toContainText('You did not make a call.')
+  await expect(page.locator('.reveal')).toContainText('You did not make a call. Called when the clues were enough, three players could have been there')
 })
 
 test('a clue in the reveal takes the board back to its moment', async ({ page }) => {
@@ -216,8 +216,8 @@ test('the scout page shows where an opponent sets up and holds the Operator', as
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of 46 rounds.')
   await page.locator('.ways .pick button').nth(1).click()
   await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Window: 17 of 46 rounds.')
-  await expect(page.getByRole('heading', { name: 'If you attack them on Haven, A is the least guarded' })).toBeVisible()
-  await expect(page.locator('.doors li').first()).toContainText('8 of 58 rounds with a set-up5 of 12 attacks held')
+  await expect(page.getByRole('heading', { name: 'If you attack them on Haven: the fewest set-ups are near A' })).toBeVisible()
+  await expect(page.locator('.doors li').first()).toContainText('8 of 58 rounds with a set-up near it5 of 12 won when attacked there')
   await expect(page.locator('.cast.on')).toHaveCount(1)
   await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35.')

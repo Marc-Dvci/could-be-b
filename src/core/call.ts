@@ -1,4 +1,5 @@
 /** What the player said, and what it was worth. */
+import { needed, rotation } from './rotation.ts'
 import type { Round, Site } from './types.ts'
 
 /** One word on comms: "Could be B" (sure: false) or "It's B" (sure: true). */
@@ -8,7 +9,7 @@ export interface Call {
   sure: boolean
 }
 
-/** "In time" means the call left enough seconds for a crowd to be at the site: three defenders, or two when a third could not make it. */
+/** "In time" means the call left enough seconds for the players it sends to be at the site: see rotation.ts. */
 export type Verdict = 'in time' | 'late' | 'wrong' | 'no call'
 
 export interface Outcome {
@@ -42,7 +43,8 @@ export function judge(round: Round, calls: Call[]): Outcome {
   let i = heard.length - 1
   while (i > 0 && heard[i - 1]!.site === round.site) i--
   const bought = round.hit - heard[i]!.t
-  return { verdict: tenths(bought) >= tenths(round.play.need) ? 'in time' : 'late', last, bought, pulled }
+  const need = needed(rotation(round.play, heard[i]!.t))
+  return { verdict: tenths(bought) >= tenths(need) ? 'in time' : 'late', last, bought, pulled }
 }
 
 /** A right call made more than a second before the clues were enough. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ahead, behindClues, judge, press, spoken, type Call } from '../../src/core/call.ts'
-import { round } from './helpers.ts'
+import { round, still } from './helpers.ts'
 
 const said = (t: number, site: string, sure = false): Call => ({ t, site, sure })
 
@@ -18,7 +18,7 @@ describe('pressing a site', () => {
 
 describe('the verdict', () => {
   it('is in time when the seconds shown are the seconds needed, whatever the binary fraction', () => {
-    const r = round({ hit: 41.9 }, { need: 6.4 }) // 41.9 - 35.5 is 6.3999999... in floating point
+    const r = round({ hit: 41.9 }, { runs: still(6.4) }) // 41.9 - 35.5 is 6.3999999... in floating point
     expect(judge(r, [said(35.5, 'B')]).verdict).toBe('in time')
   })
   const r = round() // B is hit at 40 s, clear at 30 s, three players need 6 s

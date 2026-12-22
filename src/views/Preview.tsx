@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Board } from '../board/Board.tsx'
 import { MarkIcon } from '../board/marks.tsx'
+import { rotation } from '../core/rotation.ts'
 import { clock, shown } from '../core/round.ts'
 import type { Round } from '../core/types.ts'
 import { clueLine, seconds } from '../core/words.ts'
@@ -55,7 +56,7 @@ export function Preview({ pack }: { pack: Pack }) {
   const latest = shown(pack.model, round.play, at).at(-1)
   return (
     <figure className="preview">
-      <Board model={pack.model} map={map} round={round} t={at} reveal={over} called={called} label={`One real attack: ${round.attack} against ${round.defence} on ${map.name}.`} />
+      <Board model={pack.model} map={map} round={round} t={at} reveal={over} called={called} sent={rotation(round.play, tell + COULD)} label={`One real attack: ${round.attack} against ${round.defence} on ${map.name}.`} />
       <figcaption>
         <span className="now-heard">
           {over

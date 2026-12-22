@@ -55,6 +55,11 @@ class Map:
         xm, ym, xa, ya = self.transform
         return at[1] * xm + xa, at[0] * ym + ya
 
+    def from_minimap(self, at: Point) -> Point:
+        """The way back from :meth:`to_minimap`."""
+        xm, ym, xa, ya = self.transform
+        return (at[1] - ya) / ym, (at[0] - xa) / xm
+
 
 def patch(at: Point) -> tuple[int, int]:
     return math.floor(at[0] / METRE / PATCH), math.floor(at[1] / METRE / PATCH)

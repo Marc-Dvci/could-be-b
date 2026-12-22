@@ -1,4 +1,5 @@
 /** Clues and verdicts in the words a team would use. */
+import type { Runner } from './rotation.ts'
 import type { ClueRow, Model, Round } from './types.ts'
 
 export const KIND_NAMES: Record<string, string> = {
@@ -78,18 +79,22 @@ export function standing({ round, score: [us, them] }: Pick<Round, 'round' | 'sc
 }
 
 /** What the real defence did with the same clues. */
-export function thatDay(round: Pick<Round, 'defence' | 'hit' | 'came' | 'held'>): string {
-  const { defence, hit, came, held } = round
-  const when = came === null ? 'did not have most of its players there in time' : `had most of its players there ${seconds(hit - came)} before the hit`
+export function thatDay({ defence, hit, came, arrived, held }: Pick<Round, 'defence' | 'hit' | 'came' | 'arrived' | 'held'>): string {
+  const late = arrived !== null && hit - arrived < 0.05 ? 'only when the attack arrived' : `only ${seconds(hit - (arrived ?? hit))} before the hit`
+  const when = came !== null ? `had most of its players there ${seconds(hit - came)} before the hit` : arrived === null ? 'did not have most of its players there' : `had most of its players there ${late}`
   return `${defence} ${when} and ${held ? 'held' : 'lost'} the round.`
 }
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five']
 
-/** What a call on the right site was worth, in players and seconds. */
-export function worthOf({ site, play }: Pick<Round, 'site' | 'play'>, bought: number, call: number): string {
-  const who = COUNT[play.crowd]!
-  if (call < 0) return `Your call left ${seconds(bought)}. ${who} players need ${seconds(play.need)} to be at ${site}.`
-  const last = play.last === play.you ? 'you are' : `${play.agents[play.last]} is`
-  return `With your call, ${who.toLowerCase()} players could be at ${site} ${seconds(call)} before the hit. ${last[0]!.toUpperCase()}${last.slice(1)} the last to arrive.`
+/** What a call was worth, or would have been, in players and seconds. */
+export function worthOf({ site, play }: Pick<Round, 'site' | 'play'>, bought: number, sent: Runner[], made = true): string {
+  const last = sent.at(-1)
+  if (!last) return `Your call left ${seconds(bought)}, with nobody alive to send.`
+  const who = `${COUNT[sent.length]} ${sent.length === 1 ? 'player' : 'players'}`
+  const spare = Math.round((bought - last.seconds) * 10) / 10
+  if (made && spare < 0) return `Your call left ${seconds(bought)}. ${who} ${sent.length === 1 ? 'needs' : 'need'} ${seconds(last.seconds)} to be at ${site}.`
+  if (!made) return `Called when the clues were enough, ${who.toLowerCase()} could have been there ${seconds(Math.max(0, spare))} before the hit.`
+  const name = last.slot === play.you ? 'You are' : `${play.agents[last.slot]} is`
+  return `With your call, ${who.toLowerCase()} could be at ${site} ${seconds(spare)} before the hit.${sent.length > 1 ? ` ${name} the last to arrive.` : ''}`
 }
