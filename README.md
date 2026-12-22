@@ -18,13 +18,13 @@ that opponent's real attacks, with the attackers hidden, and makes the call. The
 | Track | Sky's The Limit 2026, Category 1: VALORANT |
 | Try it | [marc-dvci.github.io/could-be-b](https://marc-dvci.github.io/could-be-b/), or [run it](#run-it) in two commands. No account and no key |
 | Data | Official GRID match data, 857 series from January 2025 to September 2026 |
-| Built with | TypeScript, React, Vite, Python, NumPy, SciPy; checked with [JetBrains Junie and PyCharm](AI_SHOWCASE.md) |
+| Built with | TypeScript, React, Vite, Python, NumPy, SciPy; checked with [JetBrains Junie, PyCharm and Qodana](AI_SHOWCASE.md) |
 
 ## For judges
 
 | Criterion | Where to look |
 |---|---|
-| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts). [What Junie and PyCharm did](AI_SHOWCASE.md), session by session |
+| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts). [What Junie, PyCharm and Qodana did](AI_SHOWCASE.md), session by session |
 | Design | Play one round: one key says "Could be B", the same key again says "It's B" |
 | Potential impact | [The gap](docs/gap.png): Cloud9 GC had most of its team there in time in 23 of 57 attacks that the clues gave away. [Scouting](#scouting-the-opponent): what 64 teams repeat, Cloud9 GC included |
 | Quality of the idea | [How it works](#how-it-works): the opponent's own rounds become the exercise |
@@ -71,7 +71,7 @@ The Scout page is for the coach. It counts every round of 64 teams from May to S
 | Where is the Operator? | SEN Otters held it in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35. All teams: 59%, then 41% |
 | Who carries it? | On defence, `oasis` in 18 rounds, `battison` and `invert` in 8 each |
 | What do they use before a hit? | Before 14 attacks on Haven's A site, Omen cast Dark Cover from A Lobby in 6 |
-| What gives them away? | Running steps in 12 of 39 clear attacks, smokes in 9 more. One click practises that clue |
+| What gives them away? | Running steps in 12 of 39 clear attacks, smokes in 9 more. One click opens a set on running steps |
 
 Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can count about you.
 

@@ -16,6 +16,7 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
 | [Review of the Scout page](docs/junie/6-review-of-the-scout-page.md) | Junie | 7.8 min | USD 0.75 | 6 findings, all fixed |
 | [Review of the scouting totals](docs/junie/7-review-of-the-scouting-totals.md) | Junie | 15.0 min | USD 0.93 | 7 findings, all acted on, 2 properties, 3 of 3 planted bugs caught |
 | Inspections of the Python pipeline | PyCharm 2026.3 | | | Naming and shadowing findings from 17 to 0 |
+| [Every push](qodana.yaml) | Qodana for Python 2026.3 | | | 25 findings on the first run, 0 now |
 | **Seven Junie sessions** | | **55.9 min** | **USD 3.76** | |
 
 ## The setup
@@ -69,6 +70,9 @@ properties. It is the module the app ships.
 PyCharm reported 17 names in the pipeline that hid another name or broke Python's naming rules. Junie renamed them and changed no
 calculation. I ran the inspections again: 17 before, none after, and the same accuracy on the same attacks. PyCharm run this way does not
 see the project's interpreter, so I left its import findings aside.
+
+Qodana runs the same profile on every push, with the interpreter and every dependency installed. Its first run listed 25 typing and import
+findings that PyCharm alone could not see. I fixed them, and the build now fails on the first new one.
 
 ## What worked
 
