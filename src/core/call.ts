@@ -46,8 +46,8 @@ export function judge(round: Round, calls: Call[]): Outcome {
 export const ahead = (round: Round, outcome: Outcome): boolean =>
   round.tell !== null && (outcome.verdict === 'in time' || outcome.verdict === 'late') && round.hit - outcome.bought < round.tell - 1
 
-/** Seconds between the clues being enough and the player saying it. Zero when the player was ahead of them. */
+/** Seconds between the clues being enough and the player saying it. Zero when the player was ahead of them, or they never were enough. */
 export function behindClues(round: Round, outcome: Outcome): number | null {
-  if (round.tell === null || outcome.verdict === 'wrong' || outcome.verdict === 'no call') return null
-  return Math.max(0, round.hit - outcome.bought - round.tell)
+  if (outcome.verdict === 'wrong' || outcome.verdict === 'no call') return null
+  return round.tell === null ? 0 : Math.max(0, round.hit - outcome.bought - round.tell)
 }

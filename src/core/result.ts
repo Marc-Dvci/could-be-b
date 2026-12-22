@@ -104,6 +104,9 @@ export function encode(result: Result): string {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
+/** The first characters of a text, never half an emoji. */
+const cut = (text: string, length: number): string => [...text].slice(0, length).join('')
+
 /** Reads a result link, or the bare code. Returns null for anything that is not a result. */
 export function decode(text: string): Result | null {
   const code = /(?:[#&?]r=)?([A-Za-z0-9_-]{20,})\s*$/.exec(text.trim())?.[1]
@@ -115,7 +118,7 @@ export function decode(text: string): Result | null {
     const [, player, team, day, rows] = body as [number, unknown, unknown, unknown, unknown[]]
     if (typeof player !== 'string' || typeof team !== 'string' || typeof day !== 'string') return null
     const reps = rows.map(readRep)
-    return reps.every((r) => r !== null) ? { player: player.slice(0, 40), team: team.slice(0, 60), day: day.slice(0, 10), reps } : null
+    return reps.every((r) => r !== null) ? { player: cut(player, 40), team: cut(team, 60), day: day.slice(0, 10), reps } : null
   } catch {
     return null
   }
