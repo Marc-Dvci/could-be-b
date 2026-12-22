@@ -162,6 +162,7 @@ class Seat:
     crowd: int  # three defenders, or two when a third could not make it
     need: float  # seconds until that many can be at the site
     last: int  # the last of them to arrive
+    first: tuple[tuple[int, float], ...] = ()  # each of them with the seconds they need, the quickest first
 
 
 def seat(r: Round, m: Map, ground: Ground, alive: np.ndarray, at: float, hit: float, site: str, wants_stay: bool) -> Seat | None:
@@ -180,7 +181,17 @@ def seat(r: Round, m: Map, ground: Ground, alive: np.ndarray, at: float, hit: fl
     home = [d for _, d, here in runs if here]
     away = [last, *(d for _, d, here in runs if not here)] if last not in home else [d for _, d, here in runs if not here]
     you = home[0] if home and (wants_stay or not away) else away[0]
-    return Seat(you, you in home, defenders_needed, round(need, 1), last)
+    return Seat(you, you in home, defenders_needed, round(need, 1), last, tuple((d, round(s, 1)) for s, d, _ in runs[:defenders_needed]))
+
+
+def rotation(r: Round, m: Map, router: Router, chosen: Seat, at: float, site: str) -> list[list[Any]]:
+    """The way of each player a good call would send: slot, seconds, and the corners from where they stood to the site."""
+    row = max(int(np.searchsorted([x.t for x in r.moments], at, side="right")) - 1, 0)
+    out = []
+    for slot, seconds in chosen.first:
+        start = (float(r.positions[row, slot, 0]), float(r.positions[row, slot, 1]))
+        out.append([slot, seconds, [units(m, stop) for stop in (start, *router.between(start, m.sites[site]), m.sites[site])]])
+    return out
 
 
 def arrival(posts: list[tuple[float, int, int]], by: float) -> float | None:
@@ -245,6 +256,7 @@ def build(r: Round, m: Map, ground: Ground, router: Router | None, read: Read) -
         "crowd": chosen.crowd,
         "need": chosen.need,
         "last": chosen.last,
+        "ways": rotation(r, m, router, chosen, clear, hit.site),
         "from": round(max(0.0, key_moment - lead_in, hit.t - LONGEST), 1),
         "agents": [agent_name(p.agent) for p in r.players],
         "operator": [i for i in ATTACKERS if r.players[i].weapon == "operator"],

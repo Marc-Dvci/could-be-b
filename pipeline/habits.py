@@ -91,6 +91,27 @@ def known(rows: list[dict[str, Any]], read: Read, lead: int) -> dict[str, float]
     return {"lead": lead, "clues": round(float(np.mean(right)), 4), "there": round(float(np.mean(there)), 4)}
 
 
+def curve(rows: list[dict[str, Any]], read: Read) -> list[list[float]]:
+    """For every second from ``EARLY`` to the last: how often the clues had the site, and the share of living defenders at it.
+
+    A defender counts when they were seen in the six seconds before, like in the study.
+    """
+    out = []
+    for lead in range(EARLY, 0, -1):
+        right, there = [], []
+        for r in rows:
+            at, t = r["hit"] - lead, r["track"]
+            if at <= 5:
+                continue
+            site = t.sites.index(r["site"])
+            right.append(int(read.chances(t, at).argmax()) == site)
+            row = int(np.searchsorted(t.watch_t, at, side="right")) - 1
+            if row >= 0 and at - t.watch_t[row] <= 6 and r["posts"][row].sum():
+                there.append(r["posts"][row][site] / r["posts"][row].sum())
+        out.append([lead, round(float(np.mean(right)), 4), round(float(np.mean(there)), 4)])
+    return out
+
+
 def main() -> None:
     with gzip.open(HITS, "rb") as f:
         rows: list[dict[str, Any]] = pickle.load(f)
@@ -120,7 +141,7 @@ def main() -> None:
         if value.mean() >= 0.05:
             print(f"  attacks with this clue: {kind:14s}{carries(year, value)[0]:+.2f}   in {value.mean():.0%} of attacks")
     body = {"hits": len(later), "lead": LEAD, "clues": round(float(clues.mean()), 4), "own": round(float(own.mean()), 4),
-            "usual": round(float(plain.mean()), 4), "there": round(float(there), 4), "early": known(later, read, EARLY)}  # fmt: skip
+            "usual": round(float(plain.mean()), 4), "there": round(float(there), 4), "early": known(later, read, EARLY), "curve": curve(later, read)}  # fmt: skip
     TEST_FILE.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 

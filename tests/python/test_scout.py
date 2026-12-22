@@ -90,6 +90,23 @@ def test_a_defence_round_counts_each_habit_once(field: Map, ground: Ground):
     assert team.played["Sova"] == 3
 
 
+def test_each_site_counts_rounds_with_a_set_up_near_it_attacks_on_it_and_rounds_won_after_one(field: Map, ground: Ground):
+    hit_b = {a: (5900.0, 0.0) for a in (0, 1, 2)}
+    moments = [
+        (1.0, "cast", 5, -1, "trapwire"),
+        (2.0, "cast", 6, -1, "trapwire"),
+        (3.0, "cast", 6, -1, "turret"),
+        (30.0, "cast", 9, -1, "flash"),
+    ]
+    start = {a: (2000.0, 0.0) for a in (0, 1, 2)} | {5: (0, 0), 6: (300, 0)}
+    team = Team()
+    for attack_won in (False, True, True):
+        r = make_round(moments, start, {3: hit_b})
+        r.attack_won = attack_won
+        defend(team, r, field, ground, alive_by_row(r), spread(ground, (0.0, 0.0)))
+    assert (dict(team.wired), dict(team.faced), dict(team.kept)) == ({"A": 3}, {"B": 3}, {"B": 1})
+
+
 def test_what_happened_in_one_round_only_is_no_habit(field: Map, ground: Ground):
     r = make_round([(1.0, "cast", 5, -1, "trapwire")], {5: (6000, 0)})
     team = Team()

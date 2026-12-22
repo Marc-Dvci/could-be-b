@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import json
 import pickle
 import time
 from collections import Counter, defaultdict
@@ -16,6 +17,7 @@ from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from functools import cache
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -42,6 +44,7 @@ WINDOWS = ((0, 20), (20, 40))
 AHEAD = 5.0  # metres closer to the attackers' spawn than the site is
 BOTH_SIDES = {"fracture"}  # attackers reach the sites from two sides: nothing is in front
 TWICE = 2  # a habit needs two rounds to be listed
+REPEATS_FILE = Path(__file__).parent / "data" / "repeats.json"  # written by pipeline.repeats
 
 
 def carried_by(t: Track, read: Read, at: float, site: str) -> str:
@@ -148,6 +151,9 @@ class Team:
     held_rounds: int = 0
     spots: list[dict[str, Habit]] = field(default_factory=lambda: [defaultdict(Habit) for _ in WINDOWS])
     in_front: list[list[int]] = field(default_factory=lambda: [[0, 0] for _ in WINDOWS])
+    wired: Counter[str] = field(default_factory=Counter)  # defence rounds with a set-up nearest to each site
+    faced: Counter[str] = field(default_factory=Counter)  # attacks on each site they defended
+    kept: Counter[str] = field(default_factory=Counter)  # and the rounds they won after one
 
 
 def note(into: dict[Any, Habit], found: Iterable[tuple[Any, Point]]) -> None:
@@ -183,7 +189,13 @@ def attack(team: Team, r: Round, m: Map, ground: Ground, alive: np.ndarray, read
 def defend(team: Team, r: Round, m: Map, ground: Ground, alive: np.ndarray, far: np.ndarray) -> None:
     team.defences += 1
     team.played.update({agent_name(r.players[i].agent) for i in DEFENDERS})
-    note(team.placed, (((agent_name(r.players[who].agent), what, place(m, at)), at) for who, what, at in set_ups(r)))
+    set_up = set_ups(r)
+    note(team.placed, (((agent_name(r.players[who].agent), what, place(m, at)), at) for who, what, at in set_up))
+    team.wired.update({min(m.sites, key=lambda s: ground.walk(at, s)) for _, _, at in set_up})
+    hit = find_hit(r, m, alive)
+    if hit is not None and hit.t >= 15:
+        team.faced[hit.site] += 1
+        team.kept[hit.site] += not r.attack_won
     on = [i for i in DEFENDERS if r.players[i].weapon == "operator"]
     team.held_rounds += bool(on)
     team.held.update((r.players[i].name, agent_name(r.players[i].agent)) for i in on)
@@ -254,6 +266,7 @@ def team_file(name: str, by_map: dict[str, Team]) -> dict[str, Any]:
                     for (site, agent, what, where), h in listed(t.casts)
                 ],
                 "defences": t.defences,
+                "sites": {s: [t.wired[s], t.faced[s], t.kept[s]] for s in sorted(maps()[k].sites)},
                 "placed": [
                     [agent, ability_name(what), ability_type(what), where, *units(maps()[k], middle(h.at)), h.rounds, t.played[agent]]
                     for (agent, what, where), h in listed(t.placed)
@@ -288,7 +301,8 @@ def main() -> None:
                 by_team[team][key] = counts
     teams = {t: team_file(t, m) for t, m in sorted(by_team.items(), key=lambda x: x[0].lower())}
     everyone = [[sum(t["defence"]["ahead"][w][i] for t in teams.values()) for i in (0, 1)] for w in range(len(WINDOWS))]
-    body = {"since": min(dates), "until": max(dates), "ahead": everyone, "teams": teams}
+    repeats = json.loads(REPEATS_FILE.read_text(encoding="utf-8"))
+    body = {"since": min(dates), "until": max(dates), "ahead": everyone, "repeats": repeats, "teams": teams}
     size = write(FULL / "scout.json", body)
     write(DEMO / "scout.json", body)
     hits, clear = (sum(t["attack"][k] for t in teams.values()) for k in ("hits", "clear"))
