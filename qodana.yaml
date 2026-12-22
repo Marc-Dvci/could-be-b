@@ -1,0 +1,35 @@
+# Qodana inspects the Python pipeline on every push, with the inspection profile PyCharm uses
+# (.idea/inspectionProfiles/CouldBeB.xml). The app has its own checks (tsc, vitest, Playwright) and the
+# pipeline's tests run under pytest in CI, so Qodana's scope is pipeline/.
+version: "1.0"
+linter: jetbrains/qodana-python-community:2026.3
+profile:
+  path: .idea/inspectionProfiles/CouldBeB.xml
+bootstrap: pip install -r requirements-dev.txt
+exclude:
+  - name: All
+    paths:
+      - .github
+      - docs
+      - node_modules
+      - dist
+      - public
+      - scripts
+      - src
+      - tests
+      - AI_SHOWCASE.md
+      - README.md
+      - LICENSE
+      - compose.yaml
+      - Dockerfile
+      - index.html
+      - package.json
+      - package-lock.json
+  # Versions are pinned on purpose: CI and the pipeline reproduce with these exact versions.
+  - name: DependenciesInspection
+  # The project type-checks with mypy (CI), which needs no stub packages for scipy.
+  - name: PyStubPackagesAdvertiser
+  # Prose style checks: the docs use British spelling.
+  - name: GrazieInspection
+  - name: GrazieStyle
+failThreshold: 0
