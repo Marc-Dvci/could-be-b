@@ -121,6 +121,9 @@ export class Ears {
   private readonly out: DynamicsCompressorNode
   private readonly room: ConvolverNode
   private readonly noise: AudioBuffer
+  private readonly master: GainNode
+  /** Held so that the browser loads its direction tables at the first key, before the first clue needs them. */
+  readonly ready: PannerNode
 
   constructor(ctx: Ctx, to: AudioNode = ctx.destination) {
     this.ctx = ctx
@@ -133,9 +136,17 @@ export class Ears {
     this.room = ctx.createConvolver()
     this.room.buffer = hall(ctx)
     this.room.connect(this.out)
-    const master = ctx.createGain()
-    master.gain.value = MASTER // a browser's compressor makes up for what it takes away
-    this.out.connect(master).connect(to)
+    this.ready = ctx.createPanner()
+    this.ready.panningModel = 'HRTF'
+    this.master = ctx.createGain()
+    this.master.gain.value = MASTER // a browser's compressor makes up for what it takes away
+    this.out.connect(this.master).connect(to)
+  }
+
+  /** Fades out everything already started or planned, echo included. These ears stay deaf afterwards. */
+  stop(): void {
+    this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02)
+    setTimeout(() => this.master.disconnect(), 200)
   }
 
   play(sound: Sound, at = this.ctx.currentTime): void {
@@ -176,32 +187,39 @@ export class Ears {
   }
 }
 
-let live: { ctx: AudioContext; ears: Ears } | null = null
+let live: { ctx: AudioContext; ears: Ears | null } | null = null
 
 /** The page's ears, made at the first key or click because browsers keep a page silent before one. */
 export function ears(): Ears | null {
   if (typeof AudioContext === 'undefined') return null
-  if (!live) {
-    const ctx = new AudioContext()
-    live = { ctx, ears: new Ears(ctx) }
-  }
+  live ??= { ctx: new AudioContext(), ears: null }
   if (live.ctx.state === 'suspended') void live.ctx.resume()
-  return live.ears
+  return (live.ears ??= new Ears(live.ctx))
+}
+
+/** Silence now, whatever was still sounding. The next clue starts afresh. */
+export function hush(): void {
+  live?.ears?.stop()
+  if (live) live.ears = null
 }
 
 const MUTED = 'could-be-b/muted'
+let muted: boolean | null = null
 
 export function isMuted(): boolean {
-  try {
-    return localStorage.getItem(MUTED) === '1'
-  } catch {
-    return false
-  }
+  if (muted === null)
+    try {
+      muted = localStorage.getItem(MUTED) === '1'
+    } catch {
+      muted = false
+    }
+  return muted
 }
 
-export function setMuted(muted: boolean): void {
+export function setMuted(to: boolean): void {
+  muted = to
   try {
-    if (muted) localStorage.setItem(MUTED, '1')
+    if (to) localStorage.setItem(MUTED, '1')
     else localStorage.removeItem(MUTED)
   } catch {
     // private windows may refuse storage: the choice then lasts as long as the page

@@ -40,6 +40,12 @@ test.describe('the sounds', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('about:blank')
     await page.addScriptTag({ content: code })
+    // the direction tables load on a thread of their own: rendering starts once they are there, as a round does
+    await page.evaluate(async () => {
+      const { Ears } = (window as unknown as { sound: typeof import('../../src/sound.ts') }).sound
+      ;(window as unknown as { warm: unknown }).warm = new Ears(new OfflineAudioContext(2, 128, 44100))
+      await new Promise((done) => setTimeout(done, 400))
+    })
   })
 
   test('every kind of clue has a sound that can be heard, stays below the ceiling and ends', async ({ page }) => {
@@ -101,10 +107,11 @@ test('the round is heard as it plays, and M turns the sound off and on', async (
   await page.goto(ROUND)
   await expect(page.getByRole('button', { name: 'Play the round' })).toBeVisible()
   expect(await near()).toBe(0)
+  const tables = 1 // the panner that loads the direction tables, made with each pair of ears
   await page.keyboard.press('Enter')
   await page.clock.runFor(14_000)
   const heard = await near()
-  expect(heard).toBeGreaterThan(2)
+  expect(heard - tables).toBeGreaterThan(2)
   await expect(page.locator('.from-there').first()).toBeVisible()
   await page.keyboard.press('m')
   await expect(page.getByRole('button', { name: 'Sound off' })).toBeVisible()
@@ -113,5 +120,51 @@ test('the round is heard as it plays, and M turns the sound off and on', async (
   expect(await near()).toBe(heard)
   await page.keyboard.press('m')
   await page.locator('.worth button').first().click()
-  expect(await near()).toBe(heard + 1)
+  expect(await near()).toBe(heard + tables + 1)
+})
+
+test.describe('what is still sounding stops', () => {
+  const stops: [string, (page: Page) => Promise<void>][] = [
+    ['with the sound off', (page) => page.keyboard.press('m')],
+    ['after “It’s”', async (page) => { await page.keyboard.press('a'); await page.keyboard.press('a') }],
+    ['on another page', (page) => page.getByRole('link', { name: 'Scout', exact: true }).click()],
+  ]
+  for (const [name, stop] of stops)
+    test(name, async ({ page }) => {
+      await page.addInitScript(() => {
+        const seen = window as unknown as { tap?: AnalyserNode }
+        const connect = AudioNode.prototype.connect as (this: AudioNode, ...to: unknown[]) => AudioNode
+        // everything that goes to the loudspeaker also goes to an analyser, kept running by a silent source
+        AudioNode.prototype.connect = function (this: AudioNode, ...to: unknown[]) {
+          if (to[0] === this.context.destination) {
+            if (!seen.tap) {
+              seen.tap = this.context.createAnalyser()
+              const silence = this.context.createConstantSource()
+              silence.offset.value = 0
+              connect.call(silence, seen.tap)
+              silence.start()
+            }
+            connect.call(this, seen.tap)
+          }
+          return connect.apply(this, to)
+        } as typeof AudioNode.prototype.connect
+      })
+      const loud = () => page.evaluate(() => {
+        const d = new Float32Array(2048)
+        ;(window as unknown as { tap?: AnalyserNode }).tap?.getFloatTimeDomainData(d)
+        return Math.max(...d.map(Math.abs))
+      })
+      // the page clock stops the round just after a run of seven steps has begun; the sound itself goes on in real time
+      await page.clock.install({ time: new Date('2026-12-22T10:00:00Z') })
+      await page.goto('/#/practice?team=roso-gc&round=6f7daba1')
+      await page.getByRole('button', { name: 'Play the round' }).click()
+      await page.clock.runFor(15_750)
+      await expect.poll(loud, { timeout: 3000, intervals: [30] }).toBeGreaterThan(0.001)
+      await stop(page)
+      await page.clock.runFor(250)
+      await page.waitForTimeout(150)
+      const after: number[] = []
+      for (let i = 0; i < 8; i++) { after.push(await loud()); await page.waitForTimeout(50) }
+      expect(Math.max(...after)).toBeLessThan(0.0005)
+    })
 })
