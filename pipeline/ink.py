@@ -114,7 +114,7 @@ def shade(count: np.ndarray, width: float = FINE, under: np.ndarray | None = Non
     if inked.any():
         depth = np.log(wet[inked])
         low, high = depth.min(), np.quantile(depth, 0.997)
-        tone[inked] = np.clip((depth - low) / max(high - low, 1e-6), 0, 1) ** 1.35 * 0.88 + 0.12
+        tone[inked] = np.power(np.clip((depth - low) / max(high - low, 1e-6), 0, 1), 1.35) * 0.88 + 0.12
     if only is not None:
         tone = tone * only
     if under is not None:
