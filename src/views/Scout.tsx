@@ -115,7 +115,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
         </p>
       </figure>
       <div className="held-by">
-        <h2>The Operator</h2>
+        <h2>The Operator, on every map</h2>
         {side === 'attack'
           ? <p>{carried(team.attack.operator, team.attack.rounds, 'round on attack', 'rounds on attack')}</p>
           : <><p>{carried(team.defence.operator, team.defence.rounds, 'round on defence', 'rounds on defence')}</p>{team.defence.ahead[0][1] > 0 && <Stretches ahead={team.defence.ahead} league={all.ahead} />}</>}

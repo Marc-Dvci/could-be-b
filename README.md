@@ -127,7 +127,7 @@ rounds from 64 opponents.
 ```sh
 pip install -r requirements.txt
 export STL_DATA_DIR=/path/to/stl-hackathon-2026-grid-starter
-python -m pipeline.grid && python -m pipeline.ground && python -m pipeline.study --save && python -m pipeline.repeats
+python -m pipeline.grid && python -m pipeline.ground && python -m pipeline.study --save && python -m pipeline.habits && python -m pipeline.repeats
 python -m pipeline.pack && python -m pipeline.scout && python -m pipeline.ink
 npm run dev:full
 ```
@@ -147,7 +147,7 @@ coverage, and the pipeline's modules that decide what a player or a coach sees h
 |---|---|
 | Set-ups come back in 40% of the next match's rounds, 22% for the league's spot | `is a team’s own trap spot in 40% of the next match’s rounds` |
 | The match that is counted never names the spot | `test_the_match_that_is_counted_never_names_the_spot` |
-| No single player's way can be read from a map | `test_a_place_needs_three_different_players_however_often_one_of_them_ran_there` |
+| A place on a map shows only where three different players ran | `test_a_place_needs_three_different_players_however_often_one_of_them_ran_there` |
 | A near sound comes from its direction | `a sound on the right is louder in the right ear, and one on the left in the left` |
 | Every clue is heard exactly once | `plays every sound exactly once for random steps in every shipped round` |
 | No call to make once the spike is down | `test_a_hit_after_the_plant_is_no_hit` |

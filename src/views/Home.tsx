@@ -169,7 +169,7 @@ function Cloud9({ pack }: { pack: Pack }) {
         <p className="gap-read" aria-live="polite">
           {hovered
             ? `${hovered[2]} on ${place(hovered)}: clear ${seconds(hovered[3])} ahead, ${hovered[4] === null ? 'most of the team not there in time' : `team there ${seconds(hovered[4])} ahead`}. Round ${hovered[5] ? 'held' : 'lost'}.${hovered[6] ? ' Click to play it.' : ''}`
-            : `One line for each attack that was clear seven seconds ahead. In time means three seconds before the hit.${playable ? ` The ${playable} dark lines open the round.` : ''}`}
+            : `One line for each attack that was clear seven seconds ahead. There in time means most of the team was there three seconds before the hit.${playable ? ` The ${playable} dark lines open the round.` : ''}`}
         </p>
       </figure>
       <div className="gap-facts">
