@@ -15,9 +15,11 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
 | [PyCharm's naming findings](docs/junie/5-pycharm-findings.md) | Junie | 1.6 min | USD 0.09 | 17 fixed, every result unchanged |
 | [Review of the Scout page](docs/junie/6-review-of-the-scout-page.md) | Junie | 7.8 min | USD 0.75 | 6 findings, all fixed |
 | [Review of the scouting totals](docs/junie/7-review-of-the-scouting-totals.md) | Junie | 15.0 min | USD 0.93 | 7 findings, all acted on, 2 properties, 3 of 3 planted bugs caught |
+| [What a player hears](docs/junie/8-what-a-player-hears.md) | Junie | 3.0 min | USD 0.13 | A new module, 12 tests, 4 of 4 planted bugs caught |
+| [Review of the sound, the race and the maps](docs/junie/9-review-of-sound-race-and-maps.md) | Junie | 10.5 min | USD 1.24 | 6 findings, all acted on |
 | Inspections of the Python pipeline | PyCharm 2026.3 | | | Naming and shadowing findings from 17 to 0 |
 | [Every push](qodana.yaml) | Qodana for Python 2026.3 | | | 25 findings on the first run, 0 now |
-| **Seven Junie sessions** | | **55.9 min** | **USD 3.76** | |
+| **Nine Junie sessions** | | **69.4 min** | **USD 5.13** | |
 
 ## The setup
 
@@ -39,11 +41,31 @@ Each tab now puts back what it filed if another tab writes over it, and the same
 The seventh session went after that fix. When one player sent two sets, the page took either set as proof that the other one was there. Now it
 compares the rounds as well, and that case has its own test.
 
+## The review that changed the race
+
+The reveal compares your call with the defence that really played the round. In the ninth session I asked Junie whether "ahead of" was fair. It
+wasn't. A team that arrived two seconds before the hit was filed as never there, because the page looked three seconds before it. In 367 of the
+1,982 practice rounds the real defence came in those last three seconds. The same review found a round where a late call would have sent two
+players who were already dead: the three runners were chosen when the clues were enough, and never again.
+
+Both sides are now timed up to the hit, and the runners are the quickest living defenders at the moment of the call
+([`rotation.ts`](src/core/rotation.ts)). A second, slower count checks them on every shipped round, second by second.
+
+## The fight you die in
+
+Junie wrote [`hear.ts`](src/core/hear.ts), which decides what a player hears from their seat, from one page of rules. One rule says that a
+player who dies in a fight still hears that fight. Junie's code compared the two times exactly, and its tests passed. The pack stores a death to
+the tenth of a second and a clue to the hundredth, so on the real rounds the rule held for 217 deaths out of 2,047. Junie's independent check had
+made the same assumption. I added a test that takes every death in the shipped rounds, and a tolerance.
+
 ## A word that said too much
 
 The match feed records where an ability was cast from. It does not record where it landed. The new Scout page wrote "set a Shear at C Site",
 and Junie compared the sentence with the data behind it: Vyse stood at C Site when she cast it, and nothing says where the Shear went. Every
 line of the app now says "from". A coach plans an attack around that word.
+
+The ninth session caught the same slip in new clothes. The page called a site "the least guarded" when few set-ups were cast near it. It now
+says exactly that: the fewest set-ups are near A.
 
 ## Tests that could prove me wrong
 
@@ -52,7 +74,7 @@ out a second way. Four of the 14 failed on my code. Two were bugs: a right call 
 long name could be cut through the middle of an emoji. One was the order of two names that look the same and are spelled with different
 characters, which I fixed too. The last was a length limit that is meant to be there.
 
-Three briefs also asked Junie to plant bugs and confirm that a test turned red. All twelve were caught.
+Four briefs also asked Junie to plant bugs and confirm that a test turned red. All sixteen were caught.
 
 In the pipeline, five properties failed because the brief and [the method](docs/METHOD.md) defined things slightly differently, such as "from
 ten seconds" against "after ten seconds". I aligned the tests with the method. Junie also asked what happens when a defender's position is

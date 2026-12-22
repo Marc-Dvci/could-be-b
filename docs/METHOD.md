@@ -26,6 +26,14 @@ The live board shows clues and nothing else. Attackers appear at the reveal. A t
 kill last placed them. Their real movement would give the site away: on the 1,982 practice rounds, the direction in which the four teammates
 moved pointed to the right site 73.8% of the time at the last moment a call is in time. As drawn, that figure is 49.7%, and chance is 44.8%.
 
+## What the player hears
+
+Each clue makes one sound, at its own time. A clue within 30 metres of the player's seat is played through a head-related filter from its
+direction, with the player facing the top of the map: it gets quieter and duller with distance. The others come over the radio, the same in both
+ears. The seat is where the board draws the player, so the sound tells no more than the picture. After "It's", the rest of the round runs five
+times faster and stays silent. Every sound is built in the browser from noise and tones. Code: [`src/core/hear.ts`](../src/core/hear.ts) and
+[`src/sound.ts`](../src/sound.ts).
+
 ## What counts as a hit
 
 The first moment, after the first ten seconds, when three living attackers stand within 18 m of the same site centre. Site centres are the
@@ -46,6 +54,8 @@ rounds all come from the test period.
 | Right site from the clues | 56.5% | 65.1% | **72.7%** | 78.0% | 83.1% |
 | The map's usual site | 47.1% | 46.7% | **46.8%** | 46.8% | 46.8% |
 | Living defenders at that site | 37.6% | 38.1% | **39.0%** | 40.8% | 42.9% |
+
+A living defender counts as at a site when that site is the closest one to them on foot.
 
 At seven seconds the 95% interval is 71.1% to 74.3%, resampling whole series. The defenders' share is measured on the 3,723 attacks with a
 recent position for them. On those attacks the clues are right 76.4% of the time.
@@ -80,8 +90,27 @@ favourite sites, and practises reading the round instead.
 Being easy to read does not last either. For the 22 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
 September. The share of a team's attacks that were clear seven seconds ahead has a correlation of 0.12 between the two. By kind of clue, flashes
 (0.51), movement abilities (0.47) and walls (0.35) carried over best; running steps (0.00), fights (0.03), scouting (-0.14) and smokes (-0.17)
-did not. With 22 teams, a correlation under 0.4 cannot be told from zero. The Scout page therefore counts what happened and makes no forecast.
+did not. With 22 teams, a correlation under 0.4 cannot be told from zero. So the page on attacks counts what happened and makes no forecast.
 Code: [`pipeline/habits.py`](../pipeline/habits.py).
+
+## Do set-ups repeat?
+
+A Scout page is worth reading only if what it counts comes back. [`pipeline/repeats.py`](../pipeline/repeats.py) tests that on 14,713 defence
+rounds since January 2026. A case is one team, one match since May and one agent's placed ability on that map. The team's own spot is the place
+it used in most of its earlier rounds, from earlier days only. The spot to beat is the one all other teams had used most before that day. A case
+needs 10 earlier rounds with the agent, 8 in the match and 30 in the league.
+
+| Share of the match's rounds in which the spot was used | The team's own spot | The league's usual spot | Gain, 95% interval |
+|---|---:|---:|---:|
+| All 972 cases, 53 teams | 49.9% | 41.2% | 5.6 to 11.9 points |
+| **The 475 cases where the two spots differ** | **39.6%** | **21.9%** | 11.7 to 23.6 points |
+
+Each figure is the average of the cases, and the intervals resample whole teams. Two choices could have made the result, so I ran it without
+them. With the game's own callouts only, where no plant of a later match can move a name, the gain in the second row is 18.6 points instead of
+17.7. With every team weighing the same in the league's spot, it is 16.8.
+
+The Operator repeats too: in 197 matches of 46 teams, the player who had carried it in most rounds before had it in 66.8% of the rounds with one
+that they played (57.5% to 76.0%). A match counts when that player played three such rounds, after ten in earlier matches.
 
 ## What an opponent repeats
 
@@ -92,6 +121,9 @@ The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,41
 - **Utility before a hit.** An ability the defence could notice, counted once for each attack on that site, whatever the number of casts.
 - **Set-ups.** Trapwires, turrets, sensors, walls and other placed utility, cast by the defence before the twentieth second. The count is over
   the rounds in which that agent played on defence.
+- **If you attack them.** A site is set up in a round when a placed ability was cast nearer to it, on foot, than to any other site before the
+  twentieth second. The last figure is the rounds the defence won after a hit on that site. The page names the site with the fewest set-ups near
+  it when that is a third of the rounds or less, over at least ten rounds.
 - **The Operator.** Whoever holds one when the barriers drop. Their place in the first twenty seconds, and in the next twenty, is the callout
   where they spent the most seconds. It is in front of the site when it is at least five metres nearer, on foot, to the attackers' spawn than
   the closest site is. Fracture is left out of this figure, because attackers come from both sides.
@@ -111,8 +143,14 @@ seconds ahead.
 
 ## The verdict on a call
 
-A call is in time when it leaves enough seconds for three defenders to reach the site at 6.75 m/s, from where they stood when the round became
-clear. When a third could not have made it, two are enough. The seconds count from the first right call that was never taken back.
+A call is in time when it leaves enough seconds for the players it sends to reach the site at 6.75 m/s. It sends the three quickest living
+defenders, from where they stand at that moment. In a round where a third could not have made it when the clues were enough, it sends two. The
+seconds count from the first right call that was never taken back. Code: [`src/core/rotation.ts`](../src/core/rotation.ts).
+
+The dotted lines of the reveal are those players' ways along the ground. After a wrong call or none, they show what a call at the moment the
+clues were enough would have sent. A call is ahead of the real defence when its players would be at the site before most of the living defenders
+were. Both are timed up to the hit. The call has the harder test: its players run all the way to the centre of the site, and a real defender counts
+as there once that site is the closest one on foot.
 
 ## The ground
 
@@ -123,6 +161,13 @@ shortcut of seven metres. Where at least three players ran across a gap in the k
 
 I checked the distances against real movement in 2026, for agents without a dash or a teleport of their own. On each of the twelve maps played,
 97% to 100% of their moves over five to nine seconds fit a running speed of 6.75 m/s along this ground. Code: [`pipeline/ground.py`](../pipeline/ground.py).
+
+## The maps
+
+The drawings come from the feed alone. Two sightings of a living player less than 1.6 seconds and 7 metres apart make one short stroke. The
+strokes of two seasons, 3.1 million, are laid over each other, and the tone follows the logarithm of their number. A place stays white until
+three strokes of three different players met there, so no single player's way can be read. Maps with fewer strokes get a broader pen, and the newest one, Summit, a pale
+wash of its known ground. Code: [`pipeline/ink.py`](../pipeline/ink.py).
 
 ## Game values
 
@@ -145,7 +190,9 @@ pip install -r requirements.txt
 python -m pipeline.grid                       # every feed to compact rounds, about 4 minutes on 7 cores
 python -m pipeline.ground                     # ground and site centres
 python -m pipeline.study --save               # fit, test and save the read
-python -m pipeline.habits                     # the opponent's favourite site against the clues
+python -m pipeline.habits                     # the opponent's favourite site against the clues, and the curve of the first page
+python -m pipeline.repeats                    # do set-ups and the Operator's carrier come back?
+python -m pipeline.ink                        # the maps
 python -m pipeline.study --earshot 20         # the same test with shorter hearing
 python -m pipeline.study --black-box          # gradient boosting on the same features
 python -m pipeline.pack                       # the full practice pack, kept in .cache/

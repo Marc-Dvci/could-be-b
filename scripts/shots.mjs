@@ -9,29 +9,40 @@ const open = async (hash, height = 860) => {
   await page.goto(`${base}/#/${hash}`)
   await page.getByRole('heading', { level: 1 }).waitFor()
   await page.evaluate(() => document.fonts.ready)
+  await page.waitForLoadState('networkidle')
   return page
 }
-const gap = await open('gap')
-await gap.screenshot({ path: 'docs/gap.png' })
+/** The marker circles are drawn by CSS, outside the page clock. */
+const settle = () => new Promise((done) => setTimeout(done, 1200))
 
-const drill = await open('practice?team=sen-otters&round=2d264934')
-await drill.keyboard.press('Enter')
-await drill.clock.runFor(15000)
-await drill.keyboard.press('c')
-await drill.clock.runFor(700)
-await drill.screenshot({ path: 'docs/practice.png' })
-await drill.keyboard.press('c')
-await drill.clock.runFor(8000)
-await drill.locator('.reveal').waitFor()
-await drill.mouse.click(1420, 700)
-await drill.clock.runFor(1500)
-await new Promise((done) => setTimeout(done, 1200)) // the marker circles are drawn by CSS, outside the page clock
-await drill.screenshot({ path: 'docs/reveal.png' })
-
-const scout = await open('scout?team=sen-otters&side=defence&map=haven')
-await scout.screenshot({ path: 'docs/scout.png' })
-
-const team = await open('team', 1180)
-await team.getByRole('button', { name: 'See it with example results' }).click()
-await team.screenshot({ path: 'docs/team.png' })
+const gap = async () => {
+  const page = await open('gap')
+  const box = await page.locator('.arriving').boundingBox()
+  await page.screenshot({ path: 'docs/gap.png', fullPage: true, clip: { x: 0, y: box.y - 30, width: 1440, height: box.height + 60 } })
+}
+const drill = async () => {
+  const page = await open('practice?team=sen-otters&round=2d264934')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(15000)
+  await page.keyboard.press('c')
+  await page.clock.runFor(700)
+  await page.screenshot({ path: 'docs/practice.png' })
+  await page.keyboard.press('c')
+  await page.clock.runFor(8000)
+  await page.locator('.reveal').waitFor()
+  await page.mouse.click(1420, 700)
+  await page.clock.runFor(1500)
+  await settle()
+  await page.screenshot({ path: 'docs/reveal.png' })
+}
+const scout = async () => {
+  const page = await open('scout?team=sen-otters&side=defence&map=haven', 1290)
+  await page.screenshot({ path: 'docs/scout.png' })
+}
+const team = async () => {
+  const page = await open('team', 1180)
+  await page.locator('.example-note').waitFor()
+  await page.screenshot({ path: 'docs/team.png' })
+}
+await Promise.all([gap(), drill(), scout(), team()])
 await browser.close()

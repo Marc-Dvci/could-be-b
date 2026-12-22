@@ -8,11 +8,12 @@ in time. A Python pipeline turns GRID event feeds into rounds; a static React ap
 
 | Path | What |
 |---|---|
-| `pipeline/` | Python 3.12: feed reader (`grid.py`), walkable ground (`ground.py`), clues (`clues.py`), the read (`read.py`), its test (`study.py`), figures (`value.py`), the pack (`pack.py`), what every team repeats (`scout.py`) |
-| `src/core/` | TypeScript, no React and no DOM: the read (`read.ts`), a round at a moment (`round.ts`), calls and verdicts (`call.ts`), a practice set (`set.ts`), results and links (`result.ts`), the coach's view (`team.ts`), the first page's figures (`gap.ts`), an opponent's totals (`scout.ts`), wording (`words.ts`) |
+| `pipeline/` | Python 3.12: feed reader (`grid.py`), walkable ground (`ground.py`), clues (`clues.py`), the read (`read.py`), its test (`study.py`), figures (`value.py`), the pack (`pack.py`), what every team repeats (`scout.py`) and whether it comes back (`repeats.py`), the drawn maps (`ink.py`) |
+| `src/core/` | TypeScript, no React and no DOM: the read (`read.ts`), a round at a moment (`round.ts`), calls and verdicts (`call.ts`), a practice set (`set.ts`), results and links (`result.ts`), the coach's view (`team.ts`), the first page's figures (`gap.ts`), an opponent's totals (`scout.ts`), the players a call sends (`rotation.ts`), a call against the real defence (`race.ts`), what the player hears (`hear.ts`), wording (`words.ts`) |
+| `src/sound.ts` | Web Audio: one sound for each kind of clue, near or over the radio |
 | `src/board/`, `src/views/` | The SVG board and the pages |
 | `tests/unit/` | vitest; `tests/browser/` Playwright with axe; `tests/python/` pytest on hand-made rounds |
-| `public/data/` | The 20-round excerpt and `scout.json`, totals over every round. Generated: never edit by hand |
+| `public/data/`, `public/ink/` | The 20-round excerpt, `scout.json` with totals over every round, and the maps. Generated: never edit by hand |
 
 ## Commands
 

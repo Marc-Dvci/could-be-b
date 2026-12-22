@@ -2,52 +2,61 @@
 
 [![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
 
-**VALORANT practice on the next opponent's real rounds: hear what the defence could hear, call the site, see the clue you missed.**
+**VALORANT scouting and practice on the next opponent's real rounds. The coach sees what repeats, and the players train on what doesn't.**
 
-[![The reveal after a round: three clues gave C away 15.5 seconds before the hit](docs/reveal.png)](docs/reveal.png)
+[![The reveal after a round: the attack in red, the rotation the call made possible in blue, and the clues that gave C away](docs/reveal.png)](docs/reveal.png)
 
-"Could be B" is what a team says on comms when it is not sure. I took 4,417 attacks from professional matches and kept only what a living
-defender could notice: abilities and running steps within 30 metres, fights and kills. Between fifteen and seven seconds before the attack
-arrived, those clues went from 56% right to **73%** right. The share of living defenders at that site went from 38% to **39%**.
+"Could be B" is what a team says on comms when the signs point to a site and nobody has seen the attack yet. I tested which parts of an
+opponent come back from one match to the next, and built the app on the answer:
 
-Could Be B trains that gap. A coach scouts the next opponent, then sends the team one link. Each player sits in a defender's chair in ten of
-that opponent's real attacks, with the attackers hidden, and makes the call. The coach sees who misses what.
+- **Set-ups repeat.** Where a team has its own spot for a trap, turret or wall, it used it again in **40%** of its next match's rounds. The
+  league's usual spot came up in 22%. The **Scout** page counts these.
+- **Attacks don't.** An opponent's favourite site was right 47% of the time, the same as the map's usual site. So the **Practice** page puts
+  each player in a defender's seat in that opponent's real attacks, with the attackers hidden, and trains the read.
 
 | | |
 |---|---|
 | Track | Sky's The Limit 2026, Category 1: VALORANT |
 | Try it | [marc-dvci.github.io/could-be-b](https://marc-dvci.github.io/could-be-b/), or [run it](#run-it) in two commands. No account and no key |
 | Data | Official GRID match data, 857 series from January 2025 to September 2026 |
-| Built with | TypeScript, React, Vite, Python, NumPy, SciPy; checked with [JetBrains Junie, PyCharm and Qodana](AI_SHOWCASE.md) |
+| Built with | TypeScript, React, Web Audio, Vite, Python, NumPy, SciPy; built and checked with [JetBrains Junie, PyCharm and Qodana](AI_SHOWCASE.md) |
+
+[For judges](#for-judges) · [Scout](#scout-what-repeats) · [Practice](#practise-what-doesnt) · [How good is the read?](#how-good-is-the-read) · [Run it](#run-it) · [Tests](#tests)
 
 ## For judges
 
 | Criterion | Where to look |
 |---|---|
-| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts). [What Junie, PyCharm and Qodana did](AI_SHOWCASE.md), session by session |
-| Design | Play one round: one key says "Could be B", the same key again says "It's B" |
-| Potential impact | [The gap](docs/gap.png): Cloud9 GC had most of its team there in time in 23 of 57 attacks that the clues gave away. [Scouting](#scouting-the-opponent): what 64 teams repeat, Cloud9 GC included |
-| Quality of the idea | [How it works](#how-it-works): the opponent's own rounds become the exercise |
-| Presentation | The first page opens on the finding, and every playable line of its chart opens the round behind it |
+| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts); [the maps](pipeline/ink.py), drawn from three million runs; [the sound](src/sound.ts). [What Junie, PyCharm and Qodana did](AI_SHOWCASE.md), session by session |
+| Design | Play one round with headphones: one key says "Could be C", the same key again says "It's C" |
+| Potential impact | [The gap](#the-gap-it-trains): the clues had the site 73% of the time while 39% of the defenders were there. Cloud9 GC's own 57 attacks are on the first page |
+| Quality of the idea | The opponent's own rounds become the exercise, and a [test](docs/METHOD.md#do-set-ups-repeat) decides what is scouted and what is practised |
+| Presentation | The first page plays a whole attack before you click anything |
 
-## The finding
+## Scout what repeats
 
-![57 attacks on Cloud9 GC: when the clues were enough, and when most of the team was there](docs/gap.png)
+![SEN Otters on Haven: a Cypher Trapwire from C Site in 57% of rounds, and what an attack on each site would meet](docs/scout.png)
 
-Each line is one attack on Cloud9 GC. It starts when the clues were enough and ends when most of the living defenders were at the site.
+The Scout page counts every round of 64 teams from May to September 2026. Every share comes with the rounds behind it.
 
-- **Every team leaves time on the table.** Three seconds before the hit, most of the team was there in 40% of these attacks for Cloud9 GC, 43%
-  across all teams and 65% for the best team.
-- **Being there goes with holding the round.** With all ten players alive, defences held 23 of 85 rounds with at most one player at the site
-  and 159 of 307 with three or more. This is an association, measured three seconds before the hit.
+| Question | Example from the page |
+|---|---|
+| Where do they set up? | On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of the 46 rounds their Cypher played: 57% |
+| What would an attack meet? | On Lotus, SEN Otters had a set-up near A in 4 of 28 rounds. They won none of the 7 rounds in which A was attacked |
+| Where is the Operator? | SEN Otters held it in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35. All teams: 59%, then 41% |
+| Who carries it? | On defence, `oasis` in 18 rounds, `battison` and `invert` in 8 each. Across the league, the usual player had it again in 67% of the next match's Operator rounds |
+| What gives their attacks away? | Running steps in 12 of 39 clear attacks, smokes in 9 more. One click opens a set on running steps |
 
-## How it works
+Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can count about you.
 
-1. **Listen.** The round plays in real time on the map. Clues appear where they happened and fade like ink half wiped off a whiteboard. A
-   teammate is drawn where a clue last placed them, so nobody can follow a rotation to the answer.
+## Practise what doesn't
+
+1. **Listen.** The round plays in real time. What happens within 30 metres of your seat, you hear from its direction. The rest your teammates
+   call over the radio. Every clue also appears on the map where it happened, and fades.
 2. **Call it.** Press a site once for "Could be B" and twice for "It's B".
 3. **See it.** The attack is drawn in red. The app lists the clues that gave the site away, with the points each one added.
-4. **Was it in time?** A call is in time when three defenders could still reach the site, at running speed, from where they stood.
+4. **Race the real defence.** Dotted lines show the three players your call would have sent, from where they stood at that moment. The app
+   compares their arrival with the moment the real team was there.
 5. **Send it to the coach.** The result travels inside a link. The team page shows who misses which clue, and how often each player's "could
    be" and "it's" turn out right. One click builds the next set around the clue the team misses most.
 
@@ -55,29 +64,31 @@ Each line is one attack on Cloud9 GC. It starts when the clues were enough and e
 
 ![The team page: who misses which clue, and the rounds to go over together](docs/team.png)
 
-A set mixes rounds where moving was right, rounds where staying was right and rounds that first pointed to the wrong site. No site gets more
-than its share: calling A in every round of the demo set is right 4 times in 10. A call made before the clues counts as a guess, and the
-coach sees it as one.
+A set mixes rounds where moving was right, rounds where staying was right and rounds that first pointed to the wrong site. Calling A in every
+round of the demo set is right 4 times in 10. A call made before the clues counts as a guess, and the coach sees it as one. A teammate is drawn
+where a clue last placed them, so nobody can follow a rotation to the answer.
 
-## Scouting the opponent
+## The gap it trains
 
-![SEN Otters on Haven: a Cypher Trapwire set from C Site in 26 of 46 rounds](docs/scout.png)
+![From fifteen seconds to one second before the attack: the clues rise from 56% to 88% right, the defenders at the site from 38% to 45%](docs/gap.png)
 
-The Scout page is for the coach. It counts every round of 64 teams from May to September 2026, and every count shows the rounds behind it.
+I took 4,417 attacks from professional matches and kept only what a living defender could notice: abilities and running steps within 30 metres,
+fights and kills. Between fifteen and seven seconds before the attack arrived, those clues went from 56% right to **73%** right. The share of
+living defenders at that site, meaning closer to it on foot than to any other, went from 38% to **39%**.
 
-| Question | Example from the page |
-|---|---|
-| Where do they set up? | On Haven, SEN Otters set a Cypher Trapwire from C Site in 26 of the 46 rounds their Cypher played |
-| Where is the Operator? | SEN Otters held it in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35. All teams: 59%, then 41% |
-| Who carries it? | On defence, `oasis` in 18 rounds, `battison` and `invert` in 8 each |
-| What do they use before a hit? | Before 14 attacks on Haven's A site, Omen cast Dark Cover from A Lobby in 6 |
-| What gives them away? | Running steps in 12 of 39 clear attacks, smokes in 9 more. One click opens a set on running steps |
+- **Cloud9 GC.** The clues gave the site away 57 times at least seven seconds early. Most of the team was there in time for 23. The first page
+  draws all 57, and the dark lines open the round behind them.
+- **Every team leaves time on the table.** Most of the team was there in 40% of these attacks for Cloud9 GC, 43% across all teams and 65% for
+  the best team.
+- **Being there goes with holding the round.** With all ten players alive, defences held 23 of 85 rounds with at most one player at the site
+  and 159 of 307 with three or more. This is an association, measured three seconds before the hit.
 
-Choose Cloud9 GC and the page becomes a self-scout: what the next opponent can count about you.
+## The maps
 
-The page counts and makes no forecast. Guessing the opponent's favourite site on the map was right 46.7% of the time, against 46.8% for the
-map's usual site. How easy a team was to read from January to April 2026 also told little about May to September.
-[The method](docs/METHOD.md#does-knowing-the-opponents-habits-help) has both tests.
+![Haven after 10, 124, 6,575 and 614,309 runs](docs/map.png)
+
+No game artwork is used. Each map is the sum of the short runs players made on it in two seasons, 3.1 million in all. The lanes, the doorways and
+the boxes nobody can stand in appear on their own. In the app, a place shows once three different players ran there. Code: [`pipeline/ink.py`](pipeline/ink.py).
 
 ## How good is the read?
 
@@ -110,46 +121,52 @@ rounds from 64 opponents.
 ```sh
 pip install -r requirements.txt
 export STL_DATA_DIR=/path/to/stl-hackathon-2026-grid-starter
-python -m pipeline.grid && python -m pipeline.ground && python -m pipeline.study --save && python -m pipeline.pack && python -m pipeline.scout
+python -m pipeline.grid && python -m pipeline.ground && python -m pipeline.study --save && python -m pipeline.repeats
+python -m pipeline.pack && python -m pipeline.scout && python -m pipeline.ink
 npm run dev:full
 ```
 
 ## Architecture
 
 ```text
-GRID feeds ─ grid.py ─ compact rounds ┬ ground.py ─ walkable ground, distances, map outlines
-                                      ├ clues.py ── what a living defender could notice
-                                      ├ read.py ─── chance of each site ── study.py, value.py (tests and figures)
-                                      ├ scout.py ── what every team repeats, as totals
-                                      └ pack.py ─── practice rounds as JSON
+GRID feeds ─ grid.py ─ compact rounds ┬ ground.py ── walkable ground, distances
+                                      ├ ink.py ───── the maps, from the ways players took
+                                      ├ clues.py ─── what a living defender could notice
+                                      ├ read.py ──── chance of each site ── study.py, habits.py (tests and figures)
+                                      ├ scout.py ─── what every team repeats, as totals ── repeats.py (does it come back?)
+                                      └ pack.py ──── practice rounds as JSON
                                                           │
-                   browser: src/core (read, call, set, result, team, agenda, scout) ─ src/board (SVG) ─ src/views
+                   browser: src/core (read, call, rotation, race, hear, set, result, team, scout) ─ src/sound.ts ─ src/board (SVG) ─ src/views
 ```
 
 There is no server. The app is static files, and results stay in the browser or in the link a player sends.
 
 ## Tests
 
-333 tests: 188 unit tests and 37 browser tests for the app, 108 tests for the pipeline. The app's decision core has 100% line and 94% branch
-coverage, and the pipeline's modules that decide what a player or a coach sees have 92%.
+417 tests: 235 unit tests and 48 browser tests for the app, 134 tests for the pipeline. The app's decision core has 100% line and 94% branch
+coverage, and the pipeline's modules that decide what a player or a coach sees have 91%.
 
 | Claim | Test that fails if it stops being true |
 |---|---|
+| Set-ups come back in 40% of the next match's rounds, 22% for the league's spot | `is a team’s own trap spot in 40% of the next match’s rounds` |
+| The match that is counted never names the spot | `test_the_match_that_is_counted_never_names_the_spot` |
+| No single player's way can be read from a map | `test_a_place_needs_three_different_players_however_often_one_of_them_ran_there` |
+| A near sound comes from its direction | `a sound on the right is louder in the right ear, and one on the left in the left` |
+| Every clue is heard exactly once | `plays every sound exactly once for random steps in every shipped round` |
 | No call to make once the spike is down | `test_a_hit_after_the_plant_is_no_hit` |
 | Teleporters and the passages players use count as routes | `test_a_teleporter_is_a_one_way_shortcut`, `test_a_gap_opens_once_three_players_ran_across_it` |
 | A clue needs a living defender within 30 m | `test_an_ability_is_a_clue_only_within_earshot_of_a_defender`, `test_a_dead_defender_hears_nothing` |
-| Walking is not heard | `test_running_is_heard_and_walking_or_dashing_is_not` |
 | Browser and pipeline give the same chances | `gives the same chances as the Python pipeline on every shipped round` |
 | Attackers stay hidden during the round | `attackers stay hidden until the round is over` |
 | Teammates give nothing away | `teammates do not move on the live board until a clue places them` |
+| A call sends the three quickest living players | `agree with a slow count on every shipped round, second by second` |
+| "Ahead of" the real defence counts the run to the site | `counts the run to the site, not only the call` |
+| Sound stops when it is muted, after "It's" and on another page | `what is still sounding stops` |
 | 56% to 73%, 38% to 39%, 23 of 57, 43%, 27% and 52% | `the figures on the first page` |
-| A set mixes moving, staying and false leads | `mixes moving, staying and rounds that first pointed elsewhere` |
 | One answer for every round does not pay | `the same call every round is right four times in ten at most` |
 | The link carries the whole result | `brings back exactly what was sent, whatever the name` |
 | Scouting counts match the attacks the read was tested on | `the shipped totals` |
-| A habit counts once for each round | `test_a_defence_round_counts_each_habit_once` |
-| Two players with one name stay two players | `two players with the same name stay two players` |
-| Results opened together are all kept | `result links opened all at once are all kept` |
+| Result links opened together are all kept | `result links opened all at once are all kept` |
 | Every page passes axe | `has no accessibility violations` |
 
 ```sh
