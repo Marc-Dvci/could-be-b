@@ -75,6 +75,7 @@ Built the opponent game-plan module and its tests.
 
 # What I changed
 
-- The module and its tests ship as Junie wrote them: [`src/core/plan.ts`](../../src/core/plan.ts) and [`tests/unit/plan.test.ts`](../../tests/unit/plan.test.ts).
+- The module and its tests ship as Junie wrote them, with one rule added after [session 11](11-review-of-the-plan-and-the-window.md): a site is open only when the
+  team sets it up no more often than all teams do. See [`src/core/plan.ts`](../../src/core/plan.ts) and [`tests/unit/plan.test.ts`](../../tests/unit/plan.test.ts).
 - The page follows the notes. It says "from" for every set-up, gives the Operator's rounds "on every map", and says "no set-up there came back three
   times" when the list is empty.

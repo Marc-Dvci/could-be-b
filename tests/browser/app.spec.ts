@@ -227,6 +227,7 @@ test('every Operator carrier is named, and the page says how two in one round co
 test('the scout page shows where an opponent sets up and holds the Operator', async ({ page }) => {
   await page.goto('/#/scout?team=sen-otters&side=attack')
   await page.getByRole('button', { name: 'When they defend' }).click()
+  await expect(page.getByRole('button', { name: 'When they defend' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel('Map').selectOption('haven')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('On Haven, go A. SEN Otters had a set-up near it in 6 of 58 rounds.')
   await page.locator('.ways .pick button').nth(1).click()

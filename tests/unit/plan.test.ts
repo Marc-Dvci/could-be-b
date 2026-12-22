@@ -50,7 +50,7 @@ function oracle(m: ScoutMap, l: League, op: [number, Carrier[]]): Plan | null {
   for (const c of op[1]) if (!carrier || c[1] > carrier[1] || (c[1] === carrier[1] && dictionary(c[0], carrier[0]) < 0)) carrier = c
   return {
     go,
-    open: 3 * m.sites[go]! <= m.defences,
+    open: 3 * m.sites[go]! <= m.defences && m.sites[go]! / m.defences <= l.sites[go]! / l.defences,
     wired: [m.sites[go]!, m.defences],
     league: [l.sites[go]!, l.defences],
     first: spotted(go).slice(0, 2),
@@ -78,6 +78,12 @@ describe('a game plan', () => {
   it('calls a site open at exactly one third but not above it', () => {
     expect(gamePlan({ ...map, sites: { A: 4, B: 8 } }, league, [0, []])?.open).toBe(true)
     expect(gamePlan({ ...map, sites: { A: 5, B: 8 } }, league, [0, []])?.open).toBe(false)
+  })
+
+  it('calls a site open only when the team sets it up no more often than all teams do', () => {
+    const quarter = { ...map, sites: { A: 3, B: 8 } }
+    expect(gamePlan(quarter, { defences: 100, sites: { A: 25, B: 40 } }, [0, []])?.open).toBe(true)
+    expect(gamePlan(quarter, { defences: 100, sites: { A: 24, B: 40 } }, [0, []])?.open).toBe(false)
   })
 
   it('uses the last field for the site, lists three rounds but not two, and ignores empty sites for go and both lists', () => {

@@ -57,12 +57,12 @@ function Repeats({ gaps: { all: { test } } }: { gaps: Gaps }) {
       <div>
         <h2>Set-ups repeat</h2>
         <Bars rows={[['A team’s own spot for a trap, turret or wall, used again in its next match', own.again, 'us'], ['The spot other teams use most, in that same match', own.league, '']]} />
-        <p>Average share of the match’s rounds, over {own.cases} cases from {own.teams} teams. The Operator comes back too: the usual player had it in {pc(operator.share)} of the next match’s rounds with one that they played.</p>
+        <p>Average share of the match’s rounds, over the {own.cases} cases from {own.teams} teams in which the two spots differ. The Operator comes back too: the usual player had it in {pc(operator.share)} of the next match’s rounds with one that they played.</p>
       </div>
       <div>
         <h2>Attacks don’t</h2>
         <Bars rows={[['A team’s own favourite site, attacked again in its next match', attacks.again, 'them'], ['The site other teams attack most, in that same match', attacks.league, '']]} />
-        <p>The same test, over {attacks.cases} cases from {attacks.teams} teams. Across all {test.hits.toLocaleString('en-GB')} attacks, the favourite site was no better a guess on pistols, ecos or full buys, in either half, ahead or behind. So the players practise the read.</p>
+        <p>The same test, over {attacks.cases} cases from {attacks.teams} teams. Over all {test.hits.toLocaleString('en-GB')} attacks, the favourite site was right as often as the map’s usual one, {pc(test.own)}. No kind of round gave it a clear edge: pistols, ecos or full buys, either half, ahead or behind.</p>
       </div>
     </section>
   )

@@ -155,6 +155,7 @@ def fought(team: str, day: str, near: str, hit: str | None, won: bool, held: tup
         frozenset(),
         frozenset(),
         near=frozenset(near),
+        met=hit is not None and hit in near,
         sites=("A", "B"),
         attack="Them",
         hit=hit,
@@ -203,6 +204,12 @@ def test_a_share_that_stays_above_or_below_the_league_lasts():
     found = guarded(season({"T0": (2, 3), "T1": (8, 9), "T2": (14, 13), "T3": (19, 18)}, hit=False))
     assert (found["pairs"], found["teams"]) == (8, 4)  # each team on A and on B
     assert found["r"] > 0.9
+
+
+def test_a_change_of_the_whole_league_is_no_change_of_a_team():
+    """Everybody sets A up twice as often from May on: against the others of the same months, each team stays where it was."""
+    found = guarded([r for r in season({"T0": (2, 4), "T1": (4, 8), "T2": (6, 12), "T3": (8, 16)}, hit=False)])
+    assert found["r"] > 0.95
 
 
 def test_a_share_that_turns_round_does_not_last():

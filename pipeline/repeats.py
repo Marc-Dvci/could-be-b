@@ -50,6 +50,7 @@ class Defence:
     operator: frozenset[str] = frozenset()
     held: tuple[str, ...] = ()  # where each Operator spent most of the first twenty seconds
     near: frozenset[str] = frozenset()  # sites with a set-up near them
+    met: bool = False  # one of them was near the site that was hit, and there before the attack
     sites: tuple[str, ...] = ()
     attack: str = ""  # the other team
     hit: str | None = None  # the site it attacked
@@ -151,17 +152,19 @@ def choice_cases(choices: list[Choice], what: str, split: str = SPLIT) -> list[C
 def lasts(lines: list[tuple[str, tuple[str, ...], str, float]], least: int, split: str = SPLIT) -> dict[str, Any]:
     """Whether a team's share stays above or below the other teams': the correlation between January to April and May onwards.
 
+    Each half of the season has its own baseline, without the team itself.
+
     A line is the day, the pair (a team, then the map and the site), the place the league is compared on, and one round's 0 or 1.
     """
-    league: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
-    own: dict[tuple[str, str], list[float]] = defaultdict(lambda: [0.0, 0.0])
-    for _, pair, where, v in lines:
-        for total in (league[where], own[pair[0], where]):
+    league: dict[tuple[bool, str], list[float]] = defaultdict(lambda: [0.0, 0.0])
+    own: dict[tuple[bool, str, str], list[float]] = defaultdict(lambda: [0.0, 0.0])
+    for day, pair, where, v in lines:
+        for total in (league[day >= split, where], own[day >= split, pair[0], where]):
             total[0] += v
             total[1] += 1
     sides: tuple[dict[tuple[str, ...], list[float]], ...] = (defaultdict(list), defaultdict(list))
     for day, pair, where, v in lines:
-        (all_sum, all_n), (sum_, n) = league[where], own[pair[0], where]
+        (all_sum, all_n), (sum_, n) = league[day >= split, where], own[day >= split, pair[0], where]
         if all_n > n:
             sides[day >= split][pair].append(v - (all_sum - sum_) / (all_n - n))
     pairs = sorted(p for p in sides[0] if min(len(sides[0][p]), len(sides[1].get(p, []))) >= least)
@@ -192,11 +195,11 @@ def kept(rounds: list[Defence]) -> dict[str, Any]:
 
 
 def attackers_won(rounds: list[Defence]) -> dict[str, list[int]]:
-    """Rounds the attackers won, and rounds, by whether the site they hit had a set-up near it."""
+    """Rounds the attackers won, and rounds, by whether the site they hit had a set-up near it when they came."""
     out = {"open": [0, 0], "set up": [0, 0]}
     for r in rounds:
         if r.hit:
-            line = out["set up" if r.hit in r.near else "open"]
+            line = out["set up" if r.met else "open"]
             line[0] += not r.won
             line[1] += 1
     return out
@@ -207,7 +210,7 @@ def same_site(rounds: list[Defence]) -> float:
     sites: dict[tuple[str, str], tuple[list[bool], list[bool]]] = defaultdict(lambda: ([], []))
     for r in rounds:
         if r.hit:
-            sites[r.map, r.hit][r.hit in r.near].append(not r.won)
+            sites[r.map, r.hit][r.met].append(not r.won)
     thin = {k: min(map(len, v)) for k, v in sites.items()}
     return round(
         float(
@@ -250,12 +253,14 @@ def defence_of(r: Round) -> Defence | None:
     start, end = WINDOWS[0]
     stood = [held_from(r, m, alive, i, start, end) for i in DEFENDERS if r.players[i].weapon == "operator"]
     on = [r.players[i] for i in DEFENDERS]
+    before = [] if hit is None else [near_site(m, ground_of(r.map), at) for _, _, at in set_ups(r, hit.t)]
     return Defence(
         day=r.date[:10], match=r.series, team=short_name(r.defence), map=r.map, agents=frozenset(p.agent for p in on),
         placed=frozenset((r.players[who].agent, what, place(m, at)) for who, what, at in found),
         players=frozenset(p.id for p in on), operator=frozenset(p.id for p in on if p.weapon == "operator"),
         held=tuple(place(m, at) for at in stood if at is not None),
         near=frozenset(s for _, _, at in found if (s := near_site(m, ground_of(r.map), at)) is not None), sites=tuple(sorted(m.sites)),
+        met=hit is not None and hit.site in before,
         attack=short_name(r.attack), hit=hit.site if hit is not None and hit.t >= 15 else None, won=not r.attack_won,
     )  # fmt: skip
 

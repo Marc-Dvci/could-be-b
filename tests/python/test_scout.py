@@ -68,6 +68,8 @@ def test_a_set_up_is_placed_utility_of_a_defender_before_the_twentieth_second():
     ]
     r = make_round(moments, {0: (0, 0), 5: (100, 0), 6: (6000, 0)})
     assert set_ups(r) == [(5, "trapwire", (100.0, 0.0)), (6, "turret", (6000.0, 0.0))]
+    assert set_ups(r, until=16.0) == [(5, "trapwire", (100.0, 0.0))]  # the attack came before the turret
+    assert set_ups(r, until=60.0) == set_ups(r)
 
 
 def test_a_player_is_held_from_the_place_they_spent_most_seconds_in(field: Map):

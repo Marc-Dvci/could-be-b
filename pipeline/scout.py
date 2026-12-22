@@ -61,12 +61,16 @@ def carried_by(t: Track, read: Read, at: float, site: str) -> str:
     return kind
 
 
-def set_ups(r: Round) -> list[tuple[int, str, Point]]:
-    """Utility the defence had placed by the twentieth second: who, what and from where."""
+def set_ups(r: Round, until: float = SET_UP) -> list[tuple[int, str, Point]]:
+    """Utility the defence had placed by the twentieth second, or by ``until`` when that is earlier: who, what and from where."""
     return [
         (m.actor, m.what, (float(r.positions[row, m.actor, 0]), float(r.positions[row, m.actor, 1])))
         for row, m in enumerate(r.moments)
-        if m.kind == "cast" and m.actor in DEFENDERS and m.what in PLACED and m.t < SET_UP and r.positions[row, m.actor, 0] != NO_POSITION
+        if m.kind == "cast"
+        and m.actor in DEFENDERS
+        and m.what in PLACED
+        and m.t < min(until, SET_UP)
+        and r.positions[row, m.actor, 0] != NO_POSITION
     ]
 
 

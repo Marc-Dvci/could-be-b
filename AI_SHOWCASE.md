@@ -18,11 +18,12 @@ JetBrains tools on this project: what I asked for, what came back, and how I che
 | [What a player hears](docs/junie/8-what-a-player-hears.md) | Junie | 3.0 min | USD 0.13 | A new module, 12 tests, 4 of 4 planted bugs caught |
 | [Review of the sound, the race and the maps](docs/junie/9-review-of-sound-race-and-maps.md) | Junie | 10.5 min | USD 1.24 | 6 findings, all acted on |
 | [The game plan](docs/junie/10-the-game-plan.md) | Junie | 8.1 min | USD 0.38 | A new module, 13 tests, 5 of 5 planted bugs caught |
+| [Review of the new measure and the plan](docs/junie/11-review-of-the-plan-and-the-window.md) | Junie | 8.2 min | USD 1.02 | 5 findings, all acted on |
 | Inspections of the Python pipeline | PyCharm 2026.3 | | | Naming and shadowing findings from 17 to 0 |
 | [Every push](qodana.yaml) | Qodana for Python 2026.3 | | | 25 findings on the first run, 0 now |
-| **Nine Junie sessions** | | **69.4 min** | **USD 5.13** | |
+| **Eleven Junie sessions** | | **85.7 min** | **USD 6.53** | |
 
-Costs are rounded to the cent. Their exact sum is USD 5.13.
+Costs are rounded to the cent. Their exact sum is USD 6.53.
 
 ## The setup
 
@@ -90,7 +91,7 @@ out a second way. Four of the 14 failed on my code. Two were bugs: a right call 
 long name could be cut through the middle of an emoji. One was the order of two names that look the same and are spelled with different
 characters, which I fixed too. The last was a length limit that is meant to be there.
 
-Four briefs also asked Junie to plant bugs and confirm that a test turned red. All sixteen were caught.
+Five briefs also asked Junie to plant bugs and confirm that a test turned red. All 21 were caught.
 
 In the pipeline, five properties failed because the brief and [the method](docs/METHOD.md) defined things slightly differently, such as "from
 ten seconds" against "after ten seconds". I aligned the tests with the method. Junie also asked what happens when a defender's position is
@@ -111,6 +112,9 @@ ran both on every team and map of the shipped totals: 327 pairs. It then planted
 
 I also asked it to read five of the plans as a coach would. Its notes were about words: a trapwire "from C Garage" says where Cypher stood, and an
 Operator player's 12 of 16 rounds cover every map. The page says both.
+
+The eleventh session read the finished plans again and found advice the numbers did not carry. Five teams were told that a site was open although they set
+it up more often than other teams do. A site now counts as open only when the opponent sets it up no more often than the league.
 
 ## PyCharm, then Junie
 

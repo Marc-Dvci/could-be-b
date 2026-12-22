@@ -56,7 +56,8 @@ rounds all come from the test period.
 | Living defenders who could still get there | 84.5% | 58.6% | **42.7%** | 32.5% | 21.4% |
 | Living defenders on the site | 19.7% | 19.8% | **19.5%** | 19.6% | 20.1% |
 
-At seven seconds the 95% interval of the clues is 71.1% to 74.3%, resampling whole series.
+At seven seconds the 95% interval of the clues is 71.1% to 74.3%, resampling whole series. At fifteen seconds the table counts 3,828 attacks, because the
+others arrived within the first twenty seconds of the round.
 
 ## Who is on the site, and who could still get there
 
@@ -72,7 +73,8 @@ Positions come with events, so a defender counts at a given second only when the
 on the site at seven seconds from 19.5% to 19.9%.
 
 The clues and the defenders who can still move cross about eleven seconds before the attack: 63.1% right, 62.9% still able to get there. A call at
-that moment is a "could be".
+that moment is a "could be". The clues are counted on every attack. On the attacks with a recent position for the defenders alone, they do a little
+better, 59.8% right at fifteen seconds and 76.4% at seven, and the two lines cross between twelve and eleven seconds.
 
 | Seven seconds before the hit | Right site |
 |---|---:|
@@ -114,7 +116,7 @@ rounds.
 | Behind | 1,807 | 48.4% | 47.9% | -1.7 to +2.5 |
 | Level | 620 | 46.0% | 46.9% | -4.0 to +1.8 |
 
-Every interval holds zero. An eco is under 10,000 credits of gear for the team and a full buy starts at 20,000. So the app makes no forecast from the
+Every interval holds zero, so no kind of round gave the favourite a clear edge. An eco is under 10,000 credits of gear for the team and a full buy starts at 20,000. So the app makes no forecast from the
 favourite site, and practises reading the round instead.
 
 Being easy to read does not last either. For the 22 teams with at least 40 attacks in both periods, I compared January to April 2026 with May to
@@ -155,21 +157,21 @@ that they played (57.5% to 76.0%). A match counts when that player played three 
 ## What the game plan may use
 
 The plan on the Scout page keeps to what lasts. For two more figures I compared January to April 2026 with May to September, each against the other teams on
-the same map and site.
+the same map and site in the same months.
 
 | A team's own figure | Pairs of team and site | Correlation, 95% interval | In the plan |
 |---|---:|---:|---|
-| How often a site is set up | 117 | 0.40 (0.25 to 0.56) | Yes: where to attack |
+| How often a site is set up | 117 | 0.38 (0.23 to 0.54) | Yes: where to attack |
 | Its set-up spots | see above | 40% against 22% | Yes: what to clear first |
 | Who carries the Operator | see above | 67% of the rounds | Yes: whom to watch |
-| How often it holds a site once attacked | 83 | -0.09 (-0.30 to 0.18) | No |
+| How often it holds a site once attacked | 83 | -0.10 (-0.30 to 0.18) | No |
 | Where the Operator stands, and which site it attacks | see above | below the league's usual choice | No: read them live |
 
-Attacking where nothing is set up also paid. Since January 2026 the attackers won 2,667 of 4,074 rounds (65%) after a hit on a site with nothing set up
-near it, and 2,434 of 4,151 (59%) otherwise. Comparing each site of each map only with itself, the difference is 6.3 points. This is an association.
+Attacking where nothing is set up also paid. Since January 2026 the attackers won 2,667 of 4,076 rounds (65%) after a hit on a site with nothing set up
+near it when they came, and 2,434 of 4,149 (59%) otherwise. Comparing each site of each map only with itself, the difference is 6.2 points. This is an association.
 
 The rules, in [`src/core/plan.ts`](../src/core/plan.ts): attack the site with a set-up near it in the fewest rounds, over at least ten rounds on defence.
-It is called open when that is a third of the rounds or fewer. A set-up is listed from three rounds up.
+It is called open when that is a third of the rounds or fewer, and no more often than all teams have one there. A set-up is listed from three rounds up.
 
 ## What an opponent repeats
 
@@ -211,7 +213,8 @@ The strip under the reveal marks the last moment at which a call would still hav
 The dotted lines of the reveal are those players' ways along the ground. After a wrong call or none, they show what a call at the moment the
 clues were enough would have sent. The reveal also says how many players the real defence had on the site when the attack arrived. A call is ahead of the
 real defence when it is in time for more players than that. The call has the harder test: its players run all the way to the centre of the site, and a
-real defender counts from 18 m.
+real defender counts from 18 m. It says what the call made possible: the players it sends are alive at the moment of the call, and nobody can know how the
+fight would have gone with them there.
 
 ## The ground
 

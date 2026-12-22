@@ -11,6 +11,7 @@ export interface Guard {
 
 export interface Plan {
   go: Site
+  /** a set-up near it in a third of the rounds or fewer, and no more often than all teams have one there */
   open: boolean
   wired: Share
   league: Share
@@ -36,7 +37,7 @@ export function gamePlan(map: ScoutMap, league: League, operator: [number, Carri
   const top = [...operator[1]].sort((a, b) => b[1] - a[1] || alphabetically(a[0], b[0]))[0]
   return {
     go,
-    open: map.sites[go]! * 3 <= map.defences,
+    open: map.sites[go]! * 3 <= map.defences && map.sites[go]! * league.defences <= (league.sites[go] ?? 0) * map.defences,
     wired: [map.sites[go]!, map.defences],
     league: [league.sites[go] ?? 0, league.defences],
     first: on(go).slice(0, 2),

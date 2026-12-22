@@ -1,6 +1,6 @@
 # Could Be B
 
-[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![496 tests](https://img.shields.io/badge/tests-496-1d55f0)](#tests) [![Decision core: 100% of lines](https://img.shields.io/badge/decision%20core-100%25%20lines-1d55f0)](#tests) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
+[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![498 tests](https://img.shields.io/badge/tests-498-1d55f0)](#tests) [![Decision core: 100% of lines](https://img.shields.io/badge/decision%20core-100%25%20lines-1d55f0)](#tests) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
 
 **VALORANT scouting and practice on the next opponent's real rounds. The coach sees what repeats, and the players train on what doesn't.**
 
@@ -10,7 +10,7 @@
 opponent come back from one match to the next, and built the app on the answer:
 
 - **Set-ups repeat.** Where a team has its own spot for a trap, turret or wall, it used it again in **40%** of its next match's rounds. The
-  league's usual spot came up in 22%. The **Scout** page counts them and turns them into a game plan: where to attack, what to clear first, whom to
+  league's usual spot came up in 22% (475 cases; over all 972, it is 50% against 41%). The **Scout** page counts them and turns them into a game plan: where to attack, what to clear first, whom to
   watch.
 - **Attacks don't.** By the same test, a team's own favourite site came back in 39% of its next match's attacks, against 45% for the site everybody
   attacks most. So the **Practice** page puts each player in a defender's seat in that opponent's real attacks, with the attackers hidden, and trains
@@ -32,7 +32,7 @@ opponent come back from one match to the next, and built the app on the answer:
 |---|---|
 | Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts); [the maps](pipeline/ink.py), drawn from three million runs; [the sound](src/sound.ts). [What Junie, PyCharm and Qodana did](AI_SHOWCASE.md), session by session |
 | Design | Play one round with headphones: one key says "Could be C", the same key again says "It's C" |
-| Potential impact | [The window](#the-window-it-trains): the surer the clues, the fewer defenders can still get there. Cloud9 GC's own 57 attacks are on the first page, and every opponent has a [game plan](#scout-what-repeats) |
+| Potential impact | [The window](#the-window-it-trains): the surer the clues, the fewer defenders can still get there. 57 attacks on Cloud9 GC are on the first page, and every opponent has a [game plan](#scout-what-repeats) |
 | Quality of the idea | The opponent's own rounds become the exercise, and [one test](docs/METHOD.md#what-comes-back-in-the-next-match) decides what goes in the plan and what is practised |
 | Presentation | The first page plays a whole attack before you click anything |
 
@@ -49,7 +49,7 @@ behind it.
 | What to clear first | A Cypher Trapwire from A Site, in 5 of the 46 rounds their Cypher played |
 | What to expect elsewhere | B is set up in 42 of 58 rounds, C in 28. From C Site, the Trapwire came in 26 of 46 |
 | Whom to watch | `oasis` had the Operator in 18 of their 33 rounds with one |
-| What to read live | Which site they attack and where their Operator stands: in the test, neither came back in the next match |
+| What to read live | Which site they attack and where their Operator stands: a team's past says no more about either than the league's |
 
 A line is in the plan only if it [came back in the next match](docs/METHOD.md#what-the-game-plan-may-use). How often a team holds a site once it is
 attacked did not, so the plan leaves it out. Going where nothing is set up also pays: since January 2026 the attackers won 65% of those rounds, and 59%
@@ -119,7 +119,7 @@ The weights were fitted on 20,231 attacks up to April 2026 and tested on 4,417 l
 | The map's usual site | 46.8% |
 | Gradient boosting on the same clues | 74.7% |
 
-The favourite site was no better in any kind of round: pistols, ecos, half and full buys, either half, ahead, behind or level.
+No kind of round gave the favourite site a clear edge: pistols, ecos, half and full buys, either half, ahead, behind or level.
 
 The read is a sum of points per clue, which is what lets the app show the worth of each one. [Method](docs/METHOD.md) covers every
 definition, every game value and its source, the other lead times and how to rebuild the figures.
@@ -156,7 +156,7 @@ There is no server. The app is static files, and results stay in the browser or 
 
 ## Tests
 
-496 tests: 269 unit tests and 53 browser tests for the app, 174 tests for the pipeline. The app's decision core has 100% line and 94% branch
+498 tests: 270 unit tests and 53 browser tests for the app, 175 tests for the pipeline. The app's decision core has 100% line and 94% branch
 coverage, and the pipeline's modules that decide what a player or a coach sees have 92%.
 
 | Claim | Test that fails if it stops being true |
@@ -179,7 +179,7 @@ coverage, and the pipeline's modules that decide what a player or a coach sees h
 | On the site is the circle that says an attack has arrived | `test_on_the_site_is_the_circle_that_says_an_attack_has_arrived` |
 | Sound stops when it is muted, after "It's" and on another page | `what is still sounding stops` |
 | 56%, 73% and 88% right; 84%, 43% and 21% can still get there; 3.2 and 0.8; 38% and 51% | `the figures on the first page` |
-| Attacks don't come back: 39% against 45%, and no better in any kind of round | `is not the site a team attacks`, `the favourite site is no better a guess in any kind of round` |
+| Attacks don't come back: 39% against 45%, and no clear edge in any kind of round | `is not the site a team attacks`, `the favourite site is no better a guess in any kind of round` |
 | The game plan uses only what comes back | `is how often a site is set up, and not how often it is held once attacked` |
 | The plan agrees with a slow second version on every team and map | `agrees on every shipped team and map, with each site exactly once and bounded counts` |
 | One answer for every round does not pay | `the same call every round is right four times in ten at most` |

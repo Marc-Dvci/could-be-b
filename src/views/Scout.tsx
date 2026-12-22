@@ -149,7 +149,7 @@ function attackLine(name: string, team: ScoutTeam): string {
   return first ? `${first}${second ? ` and ${second.toLowerCase()}` : ''} gave ${name} away most.` : `What gave ${name} away`
 }
 
-/** The decision first, when a site is left open. */
+/** The decision first, when a site is left open more than other teams leave it. */
 function planLine(name: string, map: string, { go, open, wired: [n, of] }: Plan): string {
   return open ? `On ${map}, go ${go}. ${name} had a set-up near it in ${n} of ${plural(of, 'round')}.`
     : `On ${map}, ${name} leaves no site open. Even ${go} had a set-up near it in ${n} of ${plural(of, 'round')}.`
@@ -210,7 +210,7 @@ function GamePlan({ plan, map, home, won, play, onPick }: { plan: Plan; map: str
             <h3>{open ? `Attack ${go}` : `No site is left open: ${go} is set up least`}</h3>
             <p>A set-up near it in <b>{wired[0]} of {wired[1]}</b> rounds, {percent(...wired)}. All teams: {percent(...league)}.</p>
             {first.length
-              ? <ul>{first.map((m, i) => <li key={m.key}>{i ? 'Then: ' : 'Clear first: '}{seen(m)} {times(m)}</li>)}</ul>
+              ? <ul>{first.map((m, i) => <li key={m.key}>{i ? 'Then: ' : m.kind === 'trap' ? 'Clear first: ' : 'On the way in: '}{seen(m)} {times(m)}</li>)}</ul>
               : <p>No set-up there came back three times.</p>}
           </div>
         </li>
@@ -237,7 +237,7 @@ function GamePlan({ plan, map, home, won, play, onPick }: { plan: Plan; map: str
           <MarkIcon kind="steps" />
           <div>
             <h3>Read the rest live</h3>
-            <p>Which site a team attacks and where its Operator stands did not come back in the next match.{play && <> <a href={play}>Practise their attacks</a></>}</p>
+            <p>A team’s past says no more than the league’s about which site it attacks and where its Operator stands.{play && <> <a href={play}>Practise their attacks</a></>}</p>
           </div>
         </li>
       </ol>
