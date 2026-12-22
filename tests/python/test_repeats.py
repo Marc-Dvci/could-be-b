@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from pipeline.repeats import (
     Choice,
     Defence,
+    attacked,
     attackers_won,
     attacks,
-    carriers,
     cases,
     choice_cases,
     differs,
     favourite,
     group,
     guarded,
+    holders,
     kept,
     operator_spots,
     same_site,
@@ -28,9 +31,9 @@ WIRE = ("cypher", "trapwire")
 
 def defences(team: str, day: str, spots: list[str | None], operator: str = "") -> list[Defence]:
     """One round for each spot, all in one match on one map. ``None`` is a round without a trapwire."""
-    agents, players = frozenset({"cypher"}), frozenset({"ann", "bob"})
+    agents, seats = frozenset({"cypher"}), frozenset({("ann", "jett"), ("bob", "chamber")})
     return [
-        Defence(day, f"{team}-{day}", team, "haven", agents, frozenset({(*WIRE, s)} if s else set()), players, frozenset({operator} - {""}))
+        Defence(day, f"{team}-{day}", team, "haven", agents, frozenset({(*WIRE, s)} if s else set()), seats, frozenset({operator} - {""}))
         for s in spots
     ]
 
@@ -84,17 +87,38 @@ def test_a_share_counts_rounds_without_the_set_up_too():
     assert share(defences("Us", "2026-04-01", ["C Site", None, None, None]), WIRE, "C Site") == 0.25
 
 
-def test_the_usual_operator_player_is_counted_over_the_rounds_with_one():
-    rounds = [
-        *defences("Us", "2026-04-01", [None] * 10, "ann"),
-        *defences("Us", "2026-06-01", [None] * 3, "ann"),
-        *[
-            Defence(r.day, "Us-2026-06-01", r.team, r.map, r.agents, r.placed, r.players, frozenset({"bob"}))
-            for r in defences("Us", "2026-06-01", [None])
-        ],
-        *[Defence(r.day, "Us-2026-06-01", r.team, r.map, r.agents, r.placed, r.players) for r in defences("Us", "2026-06-01", [None] * 5)],
+def armed(team: str, day: str, given: str, rounds: int, seats: str = "ann jett, bob chamber") -> list[Defence]:
+    """Rounds of one match in which the players of ``given`` had an Operator, one round after the other."""
+    five = frozenset((who, agent) for who, agent in (seat.split() for seat in seats.split(", ")))
+    return [
+        Defence(day, f"{team}-{day}", team, "haven", frozenset(), frozenset(), five, frozenset({who} - {"nobody"}))
+        for who in given.split()
+        for _ in range(rounds)
     ]
-    assert carriers(rounds) == [("Us", 0.75)]
+
+
+def test_the_agent_other_teams_give_the_operator_to_is_set_against_the_player_who_had_it():
+    """Elsewhere it goes to Chamber. Ours went to Ann until Bob took Chamber: the agent names Bob, the past names Ann."""
+    rounds = [
+        *armed("Others", "2026-02-01", "eve", 30, "dan jett, eve chamber"),
+        *armed("Us", "2026-04-01", "ann", 10, "ann jett, bob omen"),
+        *armed("Us", "2026-06-01", "bob", 3),
+        *armed("Us", "2026-06-01", "ann", 1),
+        *armed("Us", "2026-06-01", "nobody", 9),
+    ]
+    assert holders(rounds) == [("Us", 0.75, 0.25)]
+
+
+def test_who_holds_the_operator_is_guessed_from_earlier_days_and_other_teams_only():
+    """Without a round of the other teams before that day no agent is ahead, and the first player by name is the guess."""
+    ours = [*armed("Us", "2026-04-01", "bob", 10), *armed("Us", "2026-06-01", "bob", 3)]
+    late = armed("Others", "2026-06-01", "eve", 30, "dan jett, eve chamber")
+    assert holders([*ours, *late]) == [("Us", 0, 1)]
+
+
+@pytest.mark.parametrize(("before", "now"), [(9, 3), (10, 2)], ids=["too few earlier rounds", "too few in the match"])
+def test_a_holder_needs_enough_rounds_with_an_operator(before: int, now: int):
+    assert holders([*armed("Us", "2026-04-01", "ann", before), *armed("Us", "2026-06-01", "ann", now)]) == []
 
 
 def test_the_interval_holds_the_average_and_resamples_teams():
@@ -217,3 +241,23 @@ def test_a_share_that_turns_round_does_not_last():
     assert (found["pairs"], found["teams"]) == (4, 4)
     assert found["r"] < -0.9
     assert found["from"] <= found["r"] <= found["to"]
+
+
+def test_a_site_a_team_attacks_more_than_others_in_both_halves_lasts():
+    """The mirror of the set-ups: the same sites, seen from the attack."""
+
+    def hits(lean: dict[str, tuple[int, int]]) -> list[Defence]:
+        return [
+            replace(fought("Us", day, "", "A" if i < n else "B", False), attack=team)
+            for team, both in lean.items()
+            for day, n in zip(("2026-02-01", "2026-06-01"), both, strict=True)
+            for i in range(20)
+        ]
+
+    steady, turned = (
+        attacked(hits({"T0": (2, 3), "T1": (8, 9), "T2": (14, 13)})),
+        attacked(hits({"T0": (2, 18), "T1": (10, 10), "T2": (18, 2)})),
+    )
+    assert (steady["pairs"], steady["teams"]) == (6, 3)
+    assert steady["r"] > 0.9
+    assert turned["r"] < -0.9

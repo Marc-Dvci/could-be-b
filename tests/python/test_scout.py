@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from pipeline.clues import alive_by_row
-from pipeline.geometry import Map
+from pipeline.geometry import Callout, Map
 from pipeline.ground import Ground
 from pipeline.read import KINDS, N_FEATURES, Read, Track
 from pipeline.scout import (
@@ -103,6 +103,7 @@ def test_a_defence_round_counts_each_habit_once(field: Map, ground: Ground):
     assert team.defences == 3
     assert [(k, h.rounds) for k, h in listed(team.placed)] == [(("Sova", "trapwire", "B Site"), 3)]
     assert (team.held_rounds, team.held) == (3, {("p6", "Sova"): 3})
+    assert team.beside == {(f"p{i}", "Sova"): 3 for i in range(5, 10)}  # who played while there was one
     assert [(k, h.rounds) for k, h in team.spots[0].items()] == [("Mid Top", 3)]
     assert team.played["Sova"] == 3
 
@@ -126,6 +127,14 @@ def test_a_set_up_belongs_to_the_closest_site_within_thirty_metres(field: Map, g
     assert near_site(field, ground, (float(x), 0.0)) == site
     alone = Map("field", "Field", field.callouts, field.transform, {"A": field.sites["A"]})
     assert near_site(alone, ground, (float(x), 0.0)) == ("A" if x <= 3000 else None)
+
+
+def test_the_callouts_own_letter_decides_before_the_way_on_foot(field: Map, ground: Ground):
+    """A window of B that is nearer to A on foot is still B's, as long as B's centre is within thirty metres."""
+    named = Map("field", "Field", (*field.callouts, Callout("B", "Window", (2800.0, 0.0))), field.transform, dict(field.sites))
+    assert near_site(named, ground, (2800.0, 0.0)) is None  # 32 m from B: too far for B, and not A's
+    closer = Map("field", "Field", named.callouts, field.transform, {"A": field.sites["A"], "B": (5700.0, 0.0)})
+    assert near_site(closer, ground, (2800.0, 0.0)) == "B"
 
 
 def test_all_teams_on_a_map_are_the_sum_of_the_teams(monkeypatch: pytest.MonkeyPatch, field: Map, ground: Ground):
@@ -192,6 +201,7 @@ def test_a_team_file_adds_its_maps_up(monkeypatch: pytest.MonkeyPatch, field: Ma
     assert body["file"] == "sen-otters"
     assert body["defence"]["rounds"] == 5
     assert body["defence"]["operator"] == [5, [["p6", 5, ["Sova"]]]]
+    assert body["defence"]["holders"] == [["p6", "Sova", 5, 5]]
     assert list(body["maps"]) == ["other", "field"]
     assert body["maps"]["field"]["placed"][0][:4] == ["Sova", "Trapwire", "trap", "B Site"]
     assert body["maps"]["field"]["placed"][0][6:] == [2, 2, "B"]

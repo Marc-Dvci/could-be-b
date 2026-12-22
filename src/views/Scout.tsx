@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Ground, view } from '../board/Board.tsx'
 import { Mark, MarkIcon } from '../board/marks.tsx'
 import { gamePlan, type Plan } from '../core/plan.ts'
@@ -55,7 +55,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
     setPicked(null)
   }
   const inPlay = side === 'attack' && chosen ? roundWith(rounds, key, on, chosen) : undefined
-  const plan = gamePlan(here, all.maps[key]!, team.defence.operator)
+  const plan = gamePlan(here, all.maps[key]!, team.defence.holders)
   const names = Object.entries(all.teams).filter(([n]) => n !== HOME)
   const period = between(all.since, all.until)
 
@@ -124,7 +124,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
       </div>
       <p className="note">{side === 'attack'
         ? 'These counts show the answers, so let your players practise first.'
-        : `Will it happen again? Where a team had a set-up spot of its own, it came back in ${share(all.repeats.own.again)} of the next match’s rounds on average, against ${share(all.repeats.own.league)} for the league’s usual spot. The usual Operator player had it again in ${share(all.repeats.operator.share)} of the rounds with one that they played.`}</p>
+        : `Will it happen again? Where a team had a set-up spot of its own, it came back in ${share(all.repeats.own.again)} of the next match’s rounds on average, against ${share(all.repeats.own.league)} for the league’s usual spot. The Operator goes with the agent: the one other teams give it to most had it in ${share(all.repeats.operator.agent)} of the next match’s rounds with one, the player who had it most before in ${share(all.repeats.operator.player)}.`}</p>
      </div>
     </section>
   )
@@ -171,7 +171,8 @@ function carried([rounds, who]: [number, Carrier[]], of: number, one: string, ma
   const named = who.length > 4 ? who.slice(0, 3) : who
   const others = who.slice(named.length)
   const rest = others.length ? `, ${others.length} others ${others.reduce((s, [, n]) => s + n, 0)}` : ''
-  return `Carried in ${rounds} of ${plural(of, one, many)}: ${named.map(([player, n, agents]) => `${player} ${n} (${agents.join(', ')})`).join(', ')}${rest}.`
+  const twice = who.reduce((s, [, n]) => s + n, 0) > rounds ? ' A round with two counts for both players.' : ''
+  return `Carried in ${rounds} of ${plural(of, one, many)}: ${named.map(([player, n, agents]) => `${player} ${n} (${agents.join(', ')})`).join(', ')}${rest}.${twice}`
 }
 
 function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Round[] }) {
@@ -224,12 +225,12 @@ function GamePlan({ plan, map, home, won, play, onPick }: { plan: Plan; map: str
             </div>
           </li>
         ))}
-        {operator && (
+        {operator.length > 0 && (
           <li>
             <MarkIcon kind="operator" />
             <div>
-              <h3>Watch {operator.player}</h3>
-              <p>Had the Operator in <b>{operator.n} of {operator.of}</b> rounds with one, on every map.</p>
+              <h3>Watch their {operator.map((o) => o.agent).join(' and ')}</h3>
+              <p>In the rounds with an Operator, on every map: {operator.map((o, i) => <Fragment key={`${o.player} ${o.agent}`}>{i ? ', ' : ''}{o.player} on {o.agent} had it in <b>{`${o.n} of ${o.of}`.replaceAll(' ', '\u00a0')}</b></Fragment>)}.</p>
             </div>
           </li>
         )}

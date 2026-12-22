@@ -19,8 +19,8 @@ export function Home({ pack }: { pack: Pack }) {
         <div className="hero-head">
           <h1>Scout what repeats. Practise what doesn’t.</h1>
           <p className="lead">
-            A VALORANT team goes back to its own set-up spots and its own Operator player. Where it attacks has to be read again every round.
-            Could Be B turns the first into a game plan for the coach, and trains the team on the second with the next opponent’s real rounds.
+            A VALORANT team goes back to its own set-up spots. Where it attacks has to be read again every round. Could Be B turns the first
+            into a game plan for the coach, and trains the team on the second with the next opponent’s real rounds.
           </p>
           <p className="cta">
             <a className="primary" href={link('practice', { team: next.file, seed: 'first' })}>Practise {next.name}</a>
@@ -57,7 +57,7 @@ function Repeats({ gaps: { all: { test } } }: { gaps: Gaps }) {
       <div>
         <h2>Set-ups repeat</h2>
         <Bars rows={[['A team’s own spot for a trap, turret or wall, used again in its next match', own.again, 'us'], ['The spot other teams use most, in that same match', own.league, '']]} />
-        <p>Average share of the match’s rounds, over the {own.cases} cases from {own.teams} teams in which the two spots differ. The Operator comes back too: the usual player had it in {pc(operator.share)} of the next match’s rounds with one that they played.</p>
+        <p>Average share of the match’s rounds, over the {own.cases} cases from {own.teams} teams in which the two spots differ. The Operator goes with the agent: the one other teams give it to most had it in {pc(operator.agent)} of the next match’s rounds with one, the player who had it most before in {pc(operator.player)}.</p>
       </div>
       <div>
         <h2>Attacks don’t</h2>
@@ -103,7 +103,7 @@ function Arriving({ gaps: { all: { test } } }: { gaps: Gaps }) {
         <path d={path(3)} className="on-it" />
         <path d={path(2)} className="us" />
         <path d={path(1)} className="clue" />
-        {([[first, 1, 46], [first, 2, 46], [at, 1, -20], [at, 2, -20], [end, 1, -20], [end, 2, -20]] as const).map(([c, i, down]) => (
+        {([[first, 1, 46], [first, 2, -20], [at, 1, -20], [at, 2, -20], [end, 1, -20], [end, 2, -20]] as const).map(([c, i, down]) => (
           <g key={`${c[0]} ${i}`}>
             <circle cx={x(c[0])} cy={y(c[i])} r="8" className={i === 1 ? 'clue' : 'us'} />
             <text x={c === first ? LEFT : x(c[0])} y={y(c[i]) + down} textAnchor={c === first ? 'start' : 'middle'} className={`value ${i === 1 ? 'clue' : 'us'}`}>{pc(c[i])}</text>

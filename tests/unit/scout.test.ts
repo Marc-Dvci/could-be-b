@@ -22,6 +22,8 @@ describe('the shipped totals', () => {
     for (const t of teams) {
       expect(sum(Object.values(t.maps).map((m) => m.defences))).toBe(t.defence.rounds)
       expect(sum(Object.values(t.maps).map((m) => m.operator[0]))).toBe(t.defence.operator[0])
+      expect(sum(t.defence.holders.map((h) => h[2]))).toBe(sum(t.defence.operator[1].map((c) => c[1])))
+      for (const [, , n, of] of t.defence.holders) { expect(n).toBeLessThanOrEqual(of); expect(of).toBeLessThanOrEqual(t.defence.operator[0]) }
       for (const m of Object.values(t.maps)) {
         for (const c of m.casts) expect(c[7]).toBeLessThanOrEqual(m.hits[c[0]]!)
         for (const p of m.placed) { expect(p[6]).toBeLessThanOrEqual(p[7]); expect(p[7]).toBeLessThanOrEqual(m.defences) }
@@ -79,9 +81,11 @@ describe('set-ups near a site', () => {
       for (const [site, n] of Object.entries(league.sites)) expect(sum(played.map((m) => m.sites[site]!)), `${key} ${site}`).toBe(n)
     }
   })
-  it('name a site only within 30 m of its centre, and only one of the map', () => {
-    for (const t of teams) for (const [key, m] of Object.entries(t.maps)) for (const [, , , , x, y, , , near] of m.placed) {
+  it('name a site only within 30 m of its centre, only one of the map, and never another one than the callout does', () => {
+    for (const t of teams) for (const [key, m] of Object.entries(t.maps)) for (const [, , , from, x, y, , , near] of m.placed) {
       const map = maps[key]!
+      const named = from.split(' ')[0]!
+      if (near && named in map.sites) expect(near, `${key} ${from}`).toBe(named)
       if (near) expect(Math.hypot(x - map.sites[near]![0], y - map.sites[near]![1]) / map.metre).toBeLessThan(30.5)
       else expect(near).toBe('')
     }
@@ -89,13 +93,20 @@ describe('set-ups near a site', () => {
 })
 
 describe('what repeats', () => {
-  const { own, operator, attacks, spots, guarded, kept, won } = all.repeats
+  const { own, operator, attacks, spots, guarded, attacked, kept, won } = all.repeats
   it('is a team’s own trap spot in 40% of the next match’s rounds against 22% for the league’s, as the texts say', () => {
     expect([own.again, own.league].map((v) => Math.round(v * 100))).toEqual([40, 22])
     expect([own.cases, own.teams]).toEqual([475, 53])
     expect(own.gain[1]).toBeGreaterThan(0)
   })
-  it('is the player who carries the Operator, in 67% of the rounds with one', () => expect(Math.round(operator.share * 100)).toBe(67))
+  it('is the agent the Operator goes with: right in 89% of the next match’s rounds with one, 66% for the player who had it most, as the texts say', () => {
+    expect([operator.agent, operator.player].map((v) => Math.round(v * 100))).toEqual([89, 66])
+    expect(operator.gain[1]).toBeGreaterThan(0)
+  })
+  it('is how often a team sets up a site, and not how often it attacks one, on the same sites and by the same rule', () => {
+    expect(guarded.from).toBeGreaterThan(0)
+    expect(attacked.from < 0 && attacked.to > 0).toBe(true)
+  })
   it('is not the site a team attacks: by the same test 39% against 45% for the league’s, as the texts say', () => {
     expect([attacks.again, attacks.league].map((v) => Math.round(v * 100))).toEqual([39, 45])
     expect([attacks.cases, attacks.teams]).toEqual([122, 35])
@@ -105,8 +116,7 @@ describe('what repeats', () => {
     expect([spots.again, spots.league].map((v) => Math.round(v * 100))).toEqual([15, 20])
     expect(spots.gain[0]).toBeLessThan(0)
   })
-  it('is how often a site is set up, and not how often it is held once attacked', () => {
-    expect(guarded.from).toBeGreaterThan(0)
+  it('is not how often a site is held once attacked', () => {
     expect(kept.from < 0 && kept.to > 0).toBe(true)
   })
   it('pays: attackers won 65% of attacks on a site with nothing set up near it, 59% otherwise', () => {

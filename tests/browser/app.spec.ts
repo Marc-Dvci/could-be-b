@@ -220,7 +220,7 @@ test('every way an attack gave itself away is listed, so the counts add up to th
 
 test('every Operator carrier is named, and the page says how two in one round count', async ({ page }) => {
   await page.goto('/#/scout?team=sen-otters&side=defence&map=haven')
-  await expect(page.getByText('Carried in 33 of 171 rounds on defence: oasis 18 (Jett), battison 8 (Neon, Raze, Phoenix), invert 8 (Chamber), may2 1 (Omen).')).toBeVisible()
+  await expect(page.getByText('Carried in 33 of 171 rounds on defence: oasis 18 (Jett), battison 8 (Neon, Raze, Phoenix), invert 8 (Chamber), may2 1 (Omen). A round with two counts for both players.')).toBeVisible()
   await expect(page.locator('.stretch + .note')).toContainText('Each Operator counts, so a round with two counts twice.')
 })
 
@@ -244,9 +244,10 @@ test('the game plan says where to attack, what to clear first, what to expect el
   const lines = plan.locator('ol > li')
   await expect(lines).toHaveCount(5)
   await expect(lines.nth(0)).toContainText('Attack AA set-up near it in 6 of 58 rounds, 10%. All teams: 24%.Clear first: Cypher Trapwire from A Site 5 of 46 rounds')
-  await expect(lines.nth(1)).toContainText('Expect a set-up at BIn 42 of 58 rounds, 72%.')
-  await expect(lines.nth(2)).toContainText('Most often: Cypher Trapwire from C Site 26 of 46 rounds')
-  await expect(lines.nth(3)).toContainText('Watch oasisHad the Operator in 18 of 33 rounds with one')
+  await expect(lines.nth(1)).toContainText('Expect a set-up at CIn 36 of 58 rounds, 62%.')
+  await expect(lines.nth(1)).toContainText('Most often: Cypher Trapwire from C Site 26 of 46 rounds')
+  await expect(lines.nth(2)).toContainText('B is set up oftenIn 20 of 58 rounds, 34%.Most often: Chamber Trademark from B Site 12 of 12 rounds')
+  await expect(lines.nth(3)).toContainText('Watch their Jett and ChamberIn the rounds with an Operator, on every map: oasis on Jett had it in 18\u00a0of\u00a018, invert on Chamber had it in 8\u00a0of\u00a08.')
   await expect(page.locator('.site-letter.go')).toHaveText('A')
   await plan.getByRole('button', { name: 'Cypher Trapwire from C Site' }).click()
   await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Site: 26 of 46 rounds.')

@@ -5,9 +5,11 @@ import { KIND_NAMES } from './words.ts'
 
 /** player, rounds, the agents they carried it on */
 export type Carrier = [string, number, string[]]
+/** player, agent, rounds with the Operator, rounds in which the team had one and they played that agent */
+export type Holder = [string, string, number, number]
 /** site hit, agent, ability, kind, cast from, x, y, attacks it was noticed in */
 export type CastRow = [Site, string, string, string, string, number, number, number]
-/** agent, ability, kind, cast from, x, y, rounds, rounds on defence with that agent, the site it is near (within 30 m) or "" */
+/** agent, ability, kind, cast from, x, y, rounds, rounds on defence with that agent, the site it belongs to (within 30 m) or "" */
 export type PlacedRow = [string, string, string, string, number, number, number, number, Site]
 /** callout, x, y, rounds */
 export type Spot = [string, number, number, number]
@@ -54,7 +56,7 @@ export interface ScoutMap {
 export interface ScoutTeam {
   file: string
   attack: { rounds: number; hits: number; clear: number; ways: [string, number, number][]; operator: [number, Carrier[]] }
-  defence: { rounds: number; operator: [number, Carrier[]]; ahead: [Share, Share] }
+  defence: { rounds: number; operator: [number, Carrier[]]; holders: Holder[]; ahead: [Share, Share] }
   maps: Record<string, ScoutMap>
 }
 
@@ -70,8 +72,11 @@ export interface Scouting {
     own: Repeat
     attacks: Repeat
     spots: Repeat
-    operator: { matches: number; teams: number; share: number; from: number; to: number }
+    /** who had the Operator in the next match: the player on the agent other teams give it to most, or the one who had it most before */
+    operator: { matches: number; teams: number; agent: number; player: number; gain: [number, number, number] }
+    /** how often a team sets up each site, attacks each site, and holds it once attacked */
     guarded: Lasting
+    attacked: Lasting
     kept: Lasting
     /** rounds the attackers won, of all, by whether the site they hit had a set-up near it */
     won: { open: Share; 'set up': Share; 'same site': number }

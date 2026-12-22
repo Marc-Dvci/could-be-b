@@ -75,8 +75,12 @@ def set_ups(r: Round, until: float = SET_UP) -> list[tuple[int, str, Point]]:
 
 
 def near_site(m: Map, ground: Ground, at: Point) -> str | None:
-    """The site a set-up belongs to: the closest one on foot, when its centre is within 30 m, as far as a player hears."""
-    site = min(m.sites, key=lambda s: ground.walk(at, s))
+    """The site a set-up belongs to, when its centre is within 30 m, as far as a player hears.
+
+    The callout's own letter decides, as it does for players: C Window belongs to C. A callout without one goes to the closest site on foot.
+    """
+    region = m.callout(at).region
+    site = region if region in m.sites else min(m.sites, key=lambda s: ground.walk(at, s))
     far = float(np.hypot(at[0] - m.sites[site][0], at[1] - m.sites[site][1])) / METRE
     return site if far <= EARSHOT else None
 
@@ -160,6 +164,7 @@ class Team:
     placed: dict[Key, Habit] = field(default_factory=lambda: defaultdict(Habit))
     held: Counter[Key] = field(default_factory=Counter)  # defence rounds with an Operator, by player and agent
     held_rounds: int = 0
+    beside: Counter[Key] = field(default_factory=Counter)  # the same rounds, by every player and the agent they played
     spots: list[dict[str, Habit]] = field(default_factory=lambda: [defaultdict(Habit) for _ in WINDOWS])
     in_front: list[list[int]] = field(default_factory=lambda: [[0, 0] for _ in WINDOWS])
     wired: Counter[str] = field(default_factory=Counter)  # defence rounds with a set-up near each site
@@ -204,6 +209,7 @@ def defend(team: Team, r: Round, m: Map, ground: Ground, alive: np.ndarray, far:
     on = [i for i in DEFENDERS if r.players[i].weapon == "operator"]
     team.held_rounds += bool(on)
     team.held.update((r.players[i].name, agent_name(r.players[i].agent)) for i in on)
+    team.beside.update((r.players[i].name, agent_name(r.players[i].agent)) for i in DEFENDERS if on)
     for w, (start, end) in enumerate(WINDOWS):
         stood = [at for at in (held_from(r, m, alive, i, start, end) for i in on) if at is not None]
         note(team.spots[w], ((place(m, at), at) for at in stood))
@@ -248,6 +254,7 @@ def team_file(name: str, by_map: dict[str, Team]) -> dict[str, Any]:
         for kind, leads in t.ways.items():
             ways[kind] += leads
     total: Counter[Key] = sum((t.held for t in teams), Counter())
+    beside: Counter[Key] = sum((t.beside for t in teams), Counter())
     carried: Counter[Key] = sum((t.carried for t in teams), Counter())
     return {
         "file": file_name(name),
@@ -261,6 +268,7 @@ def team_file(name: str, by_map: dict[str, Team]) -> dict[str, Any]:
         "defence": {
             "rounds": sum(t.defences for t in teams),
             "operator": [sum(t.held_rounds for t in teams), people(total)],
+            "holders": [[*who, n, beside[who]] for who, n in sorted(total.items(), key=lambda x: (-x[1], x[0]))],
             "ahead": [[sum(t.in_front[w][i] for t in teams) for i in (0, 1)] for w in range(len(WINDOWS))],
         },
         "maps": {

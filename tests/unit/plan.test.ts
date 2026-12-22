@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { gamePlan, type Plan } from '../../src/core/plan.ts'
-import { setUps, type Carrier, type League, type PlacedRow, type ScoutMap, type Scouting, type Spotted } from '../../src/core/scout.ts'
+import { setUps, type Holder, type League, type PlacedRow, type ScoutMap, type Scouting, type Spotted } from '../../src/core/scout.ts'
 
 const options = { seed: 20261222, numRuns: 500 }
 const all = JSON.parse(readFileSync(join(import.meta.dirname, '../../public/data/scout.json'), 'utf8')) as Scouting
@@ -24,7 +24,7 @@ function bestFirst<T>(items: T[], before: (a: T, b: T) => boolean): T[] {
   return out
 }
 
-function oracle(m: ScoutMap, l: League, op: [number, Carrier[]]): Plan | null {
+function oracle(m: ScoutMap, l: League, op: Holder[]): Plan | null {
   if (m.defences < 10) return null
   const sites = Object.keys(m.sites)
   const ordered = bestFirst(sites, (a, b) => {
@@ -46,8 +46,11 @@ function oracle(m: ScoutMap, l: League, op: [number, Carrier[]]): Plan | null {
   }
   const others = bestFirst(sites.filter((s) => s !== go), (a, b) =>
     m.sites[a] === m.sites[b] ? dictionary(a, b) < 0 : m.sites[a]! > m.sites[b]!)
-  let carrier: Carrier | undefined
-  for (const c of op[1]) if (!carrier || c[1] > carrier[1] || (c[1] === carrier[1] && dictionary(c[0], carrier[0]) < 0)) carrier = c
+  const armed = bestFirst(op.filter((h) => h[2] >= 3 && h[2] >= h[3] - h[2]), (a, b) => {
+    if (a[2] !== b[2]) return a[2] > b[2]
+    if (a[3] !== b[3]) return a[3] < b[3]
+    return a[0] === b[0] ? dictionary(a[1], b[1]) < 0 : dictionary(a[0], b[0]) < 0
+  })
   return {
     go,
     open: 3 * m.sites[go]! <= m.defences && m.sites[go]! / m.defences <= l.sites[go]! / l.defences,
@@ -55,40 +58,40 @@ function oracle(m: ScoutMap, l: League, op: [number, Carrier[]]): Plan | null {
     league: [l.sites[go]!, l.defences],
     first: spotted(go).slice(0, 2),
     elsewhere: others.map((site) => ({ site, wired: [m.sites[site]!, m.defences], expect: spotted(site)[0] ?? null })),
-    operator: carrier && carrier[1] >= 3 ? { player: carrier[0], n: carrier[1], of: op[0] } : null,
+    operator: armed.filter((_, i) => i < 2).map((h) => ({ player: h[0], agent: h[1], n: h[2], of: h[3] })),
   }
 }
 
 describe('a game plan', () => {
   it('needs ten defence rounds, including exactly ten', () => {
-    expect(gamePlan({ ...map, defences: 9, sites: { A: 2, B: 8 } }, league, [0, []])).toBeNull()
-    expect(gamePlan({ ...map, defences: 10 }, league, [0, []])).not.toBeNull()
+    expect(gamePlan({ ...map, defences: 9, sites: { A: 2, B: 8 } }, league, [])).toBeNull()
+    expect(gamePlan({ ...map, defences: 10 }, league, [])).not.toBeNull()
   })
 
   it('chooses the least wired site and reports its team and league shares', () => {
-    expect(gamePlan(map, league, [0, []])).toMatchObject({ go: 'A', wired: [2, 12], league: [50, 100] })
+    expect(gamePlan(map, league, [])).toMatchObject({ go: 'A', wired: [2, 12], league: [50, 100] })
   })
 
   it('breaks a team tie by the league share before the site letter, then by letter', () => {
     const tied = { ...map, sites: { A: 4, B: 4 } }
-    expect(gamePlan(tied, league, [0, []])?.go).toBe('B')
-    expect(gamePlan(tied, { ...league, sites: { A: 40, B: 40 } }, [0, []])?.go).toBe('A')
+    expect(gamePlan(tied, league, [])?.go).toBe('B')
+    expect(gamePlan(tied, { ...league, sites: { A: 40, B: 40 } }, [])?.go).toBe('A')
   })
 
   it('calls a site open at exactly one third but not above it', () => {
-    expect(gamePlan({ ...map, sites: { A: 4, B: 8 } }, league, [0, []])?.open).toBe(true)
-    expect(gamePlan({ ...map, sites: { A: 5, B: 8 } }, league, [0, []])?.open).toBe(false)
+    expect(gamePlan({ ...map, sites: { A: 4, B: 8 } }, league, [])?.open).toBe(true)
+    expect(gamePlan({ ...map, sites: { A: 5, B: 8 } }, league, [])?.open).toBe(false)
   })
 
   it('calls a site open only when the team sets it up no more often than all teams do', () => {
     const quarter = { ...map, sites: { A: 3, B: 8 } }
-    expect(gamePlan(quarter, { defences: 100, sites: { A: 25, B: 40 } }, [0, []])?.open).toBe(true)
-    expect(gamePlan(quarter, { defences: 100, sites: { A: 24, B: 40 } }, [0, []])?.open).toBe(false)
+    expect(gamePlan(quarter, { defences: 100, sites: { A: 25, B: 40 } }, [])?.open).toBe(true)
+    expect(gamePlan(quarter, { defences: 100, sites: { A: 24, B: 40 } }, [])?.open).toBe(false)
   })
 
   it('uses the last field for the site, lists three rounds but not two, and ignores empty sites for go and both lists', () => {
     const placed = [row('Empty', 10, 12, '', 'A Site'), row('Twice', 2, 12, 'A'), row('Third', 3, 12, 'A', 'B Site'), row('Else', 4, 12, 'B', 'A Site')]
-    const plan = gamePlan({ ...map, sites: { A: 3, B: 4 }, placed }, league, [0, []])!
+    const plan = gamePlan({ ...map, sites: { A: 3, B: 4 }, placed }, league, [])!
     expect(plan.go).toBe('A')
     expect(plan.wired).toEqual([3, 12])
     expect(plan.first.map((s) => s.what)).toEqual(['Third Trapwire'])
@@ -97,36 +100,45 @@ describe('a game plan', () => {
 
   it('orders first by rounds, then agent share, then dictionary key, and keeps at most two', () => {
     const placed = [row('Zulu', 5, 10, 'A'), row('Bravo', 5, 8, 'A'), row('Alpha', 5, 8, 'A'), row('More', 6, 12, 'A')]
-    const plan = gamePlan({ ...map, sites: { A: 6, B: 8 }, placed }, league, [0, []])!
+    const plan = gamePlan({ ...map, sites: { A: 6, B: 8 }, placed }, league, [])!
     expect(plan.first.map((s) => s.what)).toEqual(['More Trapwire', 'Alpha Trapwire'])
-    expect(gamePlan({ ...map, sites: { A: 5, B: 8 }, placed: placed.slice(0, 3) }, league, [0, []])?.first.map((s) => s.what)).toEqual(['Alpha Trapwire', 'Bravo Trapwire'])
-    expect(gamePlan({ ...map, sites: { A: 5, B: 8 }, placed: [row('Alpha', 5, 8, 'A'), row('alpha', 5, 8, 'A')] }, league, [0, []])?.first.map((s) => s.what)).toEqual(['alpha Trapwire', 'Alpha Trapwire'])
+    expect(gamePlan({ ...map, sites: { A: 5, B: 8 }, placed: placed.slice(0, 3) }, league, [])?.first.map((s) => s.what)).toEqual(['Alpha Trapwire', 'Bravo Trapwire'])
+    expect(gamePlan({ ...map, sites: { A: 5, B: 8 }, placed: [row('Alpha', 5, 8, 'A'), row('alpha', 5, 8, 'A')] }, league, [])?.first.map((s) => s.what)).toEqual(['alpha Trapwire', 'Alpha Trapwire'])
   })
 
   it('sorts the other sites by wired rounds then letter and expects their highest ranked set-up or null', () => {
     const three = { ...map, sites: { C: 7, B: 7, A: 1 }, placed: [row('Zulu', 5, 12, 'B'), row('Alpha', 5, 8, 'B'), row('Rare', 2, 12, 'C')] }
     const l = { ...league, sites: { A: 1, B: 60, C: 60 } }
-    const guards = gamePlan(three, l, [0, []])!.elsewhere
+    const guards = gamePlan(three, l, [])!.elsewhere
     expect(guards.map((g) => [g.site, g.wired, g.expect?.what ?? null])).toEqual([['B', [7, 12], 'Alpha Trapwire'], ['C', [7, 12], null]])
     const uneven = { ...three, sites: { A: 1, B: 6, C: 7 } }
-    expect(gamePlan(uneven, l, [0, []])!.elsewhere.map((g) => g.site)).toEqual(['C', 'B'])
+    expect(gamePlan(uneven, l, [])!.elsewhere.map((g) => g.site)).toEqual(['C', 'B'])
   })
 
-  it('chooses the most frequent Operator carrier by name on a tie, over Operator rounds rather than defence rounds', () => {
-    const carriers: Carrier[] = [['Zulu', 4, ['Jett']], ['Alpha', 4, ['Jett']], ['Other', 3, ['Chamber']]]
-    expect(gamePlan(map, league, [7, carriers])?.operator).toEqual({ player: 'Alpha', n: 4, of: 7 })
-    expect(gamePlan(map, league, [7, [['Other', 5, []], ...carriers.slice(0, 2)]])?.operator).toEqual({ player: 'Other', n: 5, of: 7 })
-    expect(gamePlan(map, league, [7, [['Alpha', 4, []], ['alpha', 4, []]]])?.operator?.player).toBe('alpha')
-    expect(gamePlan(map, league, [2, [['Alpha', 2, []]]])?.operator).toBeNull()
-    expect(gamePlan(map, league, [0, []])?.operator).toBeNull()
-    expect(gamePlan(map, league, [3, [['Alpha', 3, []]]])?.operator).toEqual({ player: 'Alpha', n: 3, of: 3 })
+  it('names the two players who had the Operator most, each with the agent they had it on', () => {
+    const holders: Holder[] = [['Zulu', 'Neon', 4, 8], ['Alpha', 'Jett', 9, 9], ['Alpha', 'Chamber', 5, 5]]
+    expect(gamePlan(map, league, holders)?.operator).toEqual([
+      { player: 'Alpha', agent: 'Jett', n: 9, of: 9 }, { player: 'Alpha', agent: 'Chamber', n: 5, of: 5 },
+    ])
+  })
+
+  it('leaves out who had it in fewer than half of the rounds, or in fewer than three', () => {
+    const one = (n: number, of: number) => gamePlan(map, league, [['Alpha', 'Jett', n, of]])!.operator.length
+    expect([one(3, 6), one(3, 7), one(2, 2)]).toEqual([1, 0, 0])
+    expect(gamePlan(map, league, [])?.operator).toEqual([])
+  })
+
+  it('puts the surer holder first on a tie, then goes by name and agent', () => {
+    const names = (holders: Holder[]) => gamePlan(map, league, holders)!.operator.map((o) => `${o.player} ${o.agent}`)
+    expect(names([['Alpha', 'Jett', 4, 6], ['Zulu', 'Jett', 4, 5]])).toEqual(['Zulu Jett', 'Alpha Jett'])
+    expect(names([['Zulu', 'Jett', 4, 5], ['Alpha', 'Neon', 4, 5], ['Alpha', 'Jett', 4, 5]])).toEqual(['Alpha Jett', 'Alpha Neon'])
   })
 
   it('makes the same marks as setUps but also considers rows beyond its fourteen-row limit', () => {
     const placed = Array.from({ length: 14 }, (_, i) => row(`Agent${i}`, 3, 12, 'A'))
     placed.push(row('Late', 7, 10, 'A', 'A Main'))
     const m = { ...map, sites: { A: 7, B: 8 }, placed }
-    const first = gamePlan(m, league, [0, []])!.first
+    const first = gamePlan(m, league, [])!.first
     expect(first[0]).toEqual(setUps({ ...m, placed: [placed[14]!] })[0])
     expect(first[1]).toEqual(setUps(m).find((s) => s.key === first[1]!.key))
   })
@@ -136,7 +148,7 @@ describe('a game plan', () => {
       ['Alpha', 'Trapwire A', 'trap', 'Site', 10, 20, 5, 8, 'A'],
       ['Alpha', 'Trapwire', 'trap', 'A Site', 10, 20, 5, 8, 'A'],
     ]
-    const m = { ...map, placed }, op: [number, Carrier[]] = [4, [['Zulu', 4, []], ['Alpha', 4, []]]]
+    const m = { ...map, placed }, op: Holder[] = [['Zulu', 'Jett', 4, 4], ['Alpha', 'Jett', 4, 4]]
     const before = structuredClone({ m, league, op })
     const result = gamePlan(m, league, op)
     expect(gamePlan({ ...m, placed: [...placed].reverse() }, league, op)).toEqual(result)
@@ -151,9 +163,8 @@ const generated = fc.record({
   leagueExtra: fc.integer({ min: 0, max: 100 }),
   leagueCounts: fc.tuple(fc.nat(160), fc.nat(160), fc.nat(160)),
   rows: fc.array(fc.tuple(fc.integer({ min: -1, max: 2 }), fc.nat(60), fc.nat(60), fc.integer({ min: 0, max: 1000 }), fc.integer({ min: 0, max: 1000 })), { maxLength: 30 }),
-  operator: fc.nat(60),
-  carriers: fc.array(fc.nat(60), { maxLength: 5 }),
-}).map((v): { m: ScoutMap; l: League; op: [number, Carrier[]] } => {
+  holders: fc.array(fc.tuple(fc.nat(12), fc.nat(12)), { maxLength: 6 }),
+}).map((v): { m: ScoutMap; l: League; op: Holder[] } => {
   const sites = v.three ? ['A', 'B', 'C'] : ['A', 'B']
   const counts = sites.map((_, i) => v.counts[i]! % (v.defences + 1))
   const leagueDefences = v.defences + v.leagueExtra
@@ -169,13 +180,10 @@ const generated = fc.record({
     placed.push([`Agent${i % 5}`, 'Ability', 'trap', `Place${i}`, x, y, n, of, near])
   }
   for (const p of placed) p[7] = Math.max(...placed.filter((q) => q[0] === p[0]).map((q) => q[7]))
-  const operatorRounds = v.operator % (v.defences + 1)
-  const carrierCounts = operatorRounds ? (v.carriers.length ? v.carriers : [0]).map((n) => 1 + n % operatorRounds) : []
-  if (carrierCounts.length) carrierCounts[0] = carrierCounts[0]! + Math.max(0, operatorRounds - carrierCounts.reduce((a, b) => a + b, 0))
   return {
-    m: { hits: Object.fromEntries(sites.map((s) => [s, 0])), casts: [], defences: v.defences, sites: siteCounts, placed, operator: [operatorRounds, [], []] },
+    m: { hits: Object.fromEntries(sites.map((s) => [s, 0])), casts: [], defences: v.defences, sites: siteCounts, placed, operator: [0, [], []] },
     l: { defences: leagueDefences, sites: leagueCounts },
-    op: [operatorRounds, carrierCounts.map((n, i) => [`Player${i}`, n, [`Agent${i}`]])],
+    op: v.holders.map(([n, more], i) => [`Player${i % 3}`, `Agent${i}`, 1 + n, 1 + n + more]),
   }
 })
 
@@ -188,7 +196,7 @@ function bounded(plan: Plan): void {
     share(guard.wired)
     if (guard.expect) share([guard.expect.n, guard.expect.of])
   }
-  if (plan.operator) share([plan.operator.n, plan.operator.of])
+  for (const o of plan.operator) share([o.n, o.of])
 }
 
 describe('game plan properties', () => {
@@ -207,7 +215,7 @@ describe('game plan properties', () => {
     let checked = 0
     for (const [name, team] of Object.entries(all.teams)) for (const [key, m] of Object.entries(team.maps)) {
       checked++
-      const l = all.maps[key]!, op = team.defence.operator
+      const l = all.maps[key]!, op = team.defence.holders
       const actual = gamePlan(m, l, op)
       expect(actual, `${name} on ${key}`).toEqual(oracle(m, l, op))
       if (!actual) continue

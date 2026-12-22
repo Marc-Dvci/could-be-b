@@ -2,7 +2,8 @@
 
 A case is one team, one match since May 2026, and one habit on that map: where an agent places an ability, where the Operator is held,
 or which site is attacked. The team's own choice is the one of most of its earlier rounds since January. The one to beat is the choice
-all other teams made most before that day. The game plan of the Scout page uses only what passes.
+all other teams made most before that day. For the player who holds the Operator, the one to beat is the agent other teams give it to.
+The game plan of the Scout page uses only what passes.
 """
 
 from __future__ import annotations
@@ -29,9 +30,10 @@ SINCE = "2026-01"
 EARLIER = 10  # rounds of the agent in the team's earlier matches
 AGAIN = 8  # rounds of the agent in the match that is tested
 LEAGUE = 30  # rounds of the agent in the other teams' earlier matches
-FEW = 4  # attacks on a site, or rounds with an Operator, in the match that is tested: a match has fewer of them
+FEW = 4  # attacks on a site, or rounds with an Operator on one map, in the match that is tested: a match has fewer of them
+ARMED = 3  # rounds with an Operator in the match that is tested, all maps together
+HALF = 10  # rounds on defence, or attacks on a map, in both halves of the season
 PAIRS = 6  # attacks on one site in both halves of the season
-HALF = 20  # rounds on defence in both halves of the season
 
 Thing = tuple[str, str]  # agent, ability
 
@@ -46,7 +48,7 @@ class Defence:
     map: str
     agents: frozenset[str]
     placed: frozenset[tuple[str, str, str]]  # agent, ability, callout
-    players: frozenset[str] = frozenset()
+    seats: frozenset[tuple[str, str]] = frozenset()  # player, agent
     operator: frozenset[str] = frozenset()
     held: tuple[str, ...] = ()  # where each Operator spent most of the first twenty seconds
     near: frozenset[str] = frozenset()  # sites with a set-up near them
@@ -185,8 +187,13 @@ def lasts(lines: list[tuple[str, tuple[str, ...], str, float]], least: int, spli
 
 
 def guarded(rounds: list[Defence]) -> dict[str, Any]:
-    """How often each site is set up, against the league: does it last? And how attacks go where nothing is."""
+    """How often each site is set up, against the league: does it last?"""
     return lasts([(r.day, (r.team, r.map, s), f"{r.map} {s}", float(s in r.near)) for r in rounds for s in r.sites], HALF)
+
+
+def attacked(rounds: list[Defence]) -> dict[str, Any]:
+    """How often a team attacks each site, against the league: does it last? The same question as for set-ups, on the same sites."""
+    return lasts([(r.day, (r.attack, r.map, s), f"{r.map} {s}", float(r.hit == s)) for r in rounds if r.hit for s in r.sites], HALF)
 
 
 def kept(rounds: list[Defence]) -> dict[str, Any]:
@@ -221,26 +228,30 @@ def same_site(rounds: list[Defence]) -> float:
     )
 
 
-def carriers(rounds: list[Defence], split: str = SPLIT) -> list[tuple[str, float]]:
-    """For each match since ``split``: how often the team's usual carrier had the Operator, over the rounds with one that they played.
+def holders(rounds: list[Defence], split: str = SPLIT) -> list[tuple[str, float, float]]:
+    """Who has the Operator in the next match, the agent it goes with or the player who had it before?
 
-    A case needs ten earlier rounds with an Operator, and three such rounds of the usual carrier in the match.
+    For each match since ``split``, over its rounds with one: how often it was held by the player on the agent other teams gave it to
+    most, and how often by the one of the five players who had held it most. Both guesses use earlier days only. A case needs ten
+    earlier rounds with an Operator and three in the match.
     """
+    armed = [r for r in rounds if r.operator]
     matches: dict[str, dict[tuple[str, str], list[Defence]]] = defaultdict(lambda: defaultdict(list))
-    for r in rounds:
-        if r.operator:
-            matches[r.team][r.day, r.match].append(r)
+    for r in armed:
+        matches[r.team][r.day, r.match].append(r)
     out = []
     for team, played in sorted(matches.items()):
         for (day, _), now in sorted(played.items()):
-            earlier = [r for (d, _), part in played.items() if d < day for r in part]
-            if day < split or len(earlier) < EARLIER:
+            before = Counter(p for (d, _), part in played.items() if d < day for r in part for p in r.operator)
+            if day < split or sum(len(part) for (d, _), part in played.items() if d < day) < EARLIER or len(now) < ARMED:
                 continue
-            before = Counter(p for r in earlier for p in r.operator)
-            usual = min(before, key=lambda p: (-before[p], p))
-            on = [r for r in now if usual in r.players]
-            if len(on) >= 3:
-                out.append((team, sum(usual in r.operator for r in on) / len(on)))
+            others = [r for r in armed if r.team != team and r.day < day]
+            seen = Counter(agent for r in others for _, agent in r.seats)
+            had = Counter(agent for r in others for player, agent in r.seats if player in r.operator)
+            rate = {agent: had[agent] / n for agent, n in seen.items() if n >= LEAGUE}
+            by_agent = [min(r.seats, key=lambda s: (-rate.get(s[1], 0), s))[0] in r.operator for r in now]
+            by_player = [min(r.seats, key=lambda s: (-before[s[0]], s))[0] in r.operator for r in now]
+            out.append((team, sum(by_agent) / len(now), sum(by_player) / len(now)))
     return out
 
 
@@ -257,7 +268,7 @@ def defence_of(r: Round) -> Defence | None:
     return Defence(
         day=r.date[:10], match=r.series, team=short_name(r.defence), map=r.map, agents=frozenset(p.agent for p in on),
         placed=frozenset((r.players[who].agent, what, place(m, at)) for who, what, at in found),
-        players=frozenset(p.id for p in on), operator=frozenset(p.id for p in on if p.weapon == "operator"),
+        seats=frozenset((p.id, p.agent) for p in on), operator=frozenset(p.id for p in on if p.weapon == "operator"),
         held=tuple(place(m, at) for at in stood if at is not None),
         near=frozenset(s for _, _, at in found if (s := near_site(m, ground_of(r.map), at)) is not None), sites=tuple(sorted(m.sites)),
         met=hit is not None and hit.site in before,
@@ -294,15 +305,22 @@ def differs(found: list[Case]) -> list[Case]:
 
 def figures(rounds: list[Defence]) -> dict[str, dict[str, Any]]:
     """What the pages quote. ``own`` keeps the cases in which the team's choice is not the league's."""
-    found, carried = cases(rounds), carriers(rounds)
-    share_of, low, high = average([s for _, s in carried], [t for t, _ in carried])
+    found, held = cases(rounds), holders(rounds)
+    teams = [t for t, _, _ in held]
     return {
         "all": group(found),
         "own": group(differs(found)),
-        "operator": {"matches": len(carried), "teams": len({t for t, _ in carried}), "share": share_of, "from": low, "to": high},
+        "operator": {
+            "matches": len(held),
+            "teams": len(set(teams)),
+            "agent": average([a for _, a, _ in held], teams)[0],
+            "player": average([p for _, _, p in held], teams)[0],
+            "gain": list(average([a - p for _, a, p in held], teams)),
+        },
         "attacks": group(differs(choice_cases(attacks(rounds), "attack"))),
         "spots": group(differs(choice_cases(operator_spots(rounds), "operator"))),
         "guarded": guarded(rounds),
+        "attacked": attacked(rounds),
         "kept": kept(rounds),
         "won": {**attackers_won(rounds), "same site": same_site(rounds)},
     }
