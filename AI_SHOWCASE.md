@@ -72,7 +72,8 @@ calculation. I ran the inspections again: 17 before, none after, and the same ac
 see the project's interpreter, so I left its import findings aside.
 
 Qodana runs the same profile on every push, with the interpreter and every dependency installed. Its first run listed 25 typing and import
-findings that PyCharm alone could not see. I fixed them, and the build now fails on the first new one.
+findings that PyCharm alone could not see. I fixed 20 and marked five as intended: modules that import themselves on purpose. The build now
+fails on the first new one.
 
 ## What worked
 
