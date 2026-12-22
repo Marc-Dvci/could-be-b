@@ -260,5 +260,5 @@ button, a { -webkit-tap-highlight-color: transparent; }
   h1 { font-size: 27px; } .lead { font-size: 15px; } .who th, .who td { padding: 6px 22px 6px 0; }
   .agenda { gap: 6px; } .agenda li { padding: 2px 0; } .agenda strong { display: inline; font-size: 15px; margin-right: 8px; } .agenda span { font-size: 13px; }
   .dots i, .mark-icon, .knows i { print-color-adjust: exact; }
-  .grid-wrap { overflow: visible; } .agenda li, .who tr { break-inside: avoid; }
+  .team { zoom: 0.86; } .grid-wrap { overflow: visible; } .agenda li, .who tr { break-inside: avoid; }
 }
