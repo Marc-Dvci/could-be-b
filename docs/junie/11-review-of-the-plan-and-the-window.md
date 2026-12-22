@@ -50,7 +50,7 @@ Reviewed the newest work without changing files. Findings are ordered by impact.
 
 - [The method](../METHOD.md#the-verdict-on-a-call) says that the race shows what a call made possible, and which side has the harder test.
 - Each team is compared with the other teams only, in the same months, and a set-up cast after the attack arrived no longer counts against it. The correlation
-  is 0.38, and the attackers' shares stay at 65% and 59%.
+  is 0.35 over 295 pairs of a team and a site, and the attackers won 65% and 59%.
 - A site is open only when the team sets it up no more often than all teams do. "Clear first" is kept for traps; a wall or a smoke is "on the way in".
 - The first page and the README give the 475 cases as those in which the two spots differ, and say that no kind of round gave the favourite site a clear edge.
 - The method gives the number of attacks behind the fifteen-second figures.

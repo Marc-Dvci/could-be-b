@@ -38,7 +38,8 @@ times faster and stays silent. Every sound is built in the browser from noise an
 
 The first moment, after the first ten seconds, when three living attackers stand within 18 m of the same site centre. Site centres are the
 median plant position on each map. A round where the spike went down before that moment has no hit: once it is planted, everybody knows the
-site.
+site. Every figure on this page counts the hits from fifteen seconds into the round on, so that there was time for a clue. A round hit earlier is left
+out.
 
 ## The read
 
@@ -151,8 +152,32 @@ Each figure is the average of the cases, and the intervals resample whole teams.
 them. With the game's own callouts only, where no plant of a later match can move a name, the gain in the second row is 18.6 points instead of
 17.7. With every team weighing the same in the league's spot, it is 16.8.
 
-The Operator repeats too: in 197 matches of 46 teams, the player who had carried it in most rounds before had it in 66.8% of the rounds with one
-that they played (57.5% to 76.0%). A match counts when that player played three such rounds, after ten in earlier matches.
+### The same sites, seen from both halves
+
+A set-up spot is one callout among many, and a site is one of two or three. So I also asked one question about the same sites on both sides of the ball: when a
+team leans towards a site more than the league does from January to April, does it still from May to September? A pair is one team and one site with ten
+rounds in both periods, set against the other teams of the same months.
+
+| A team's lean towards a site | Pairs, teams | Correlation, 95% interval |
+|---|---:|---:|
+| How often it sets the site up | 295, 43 | 0.35 (0.20 to 0.48) |
+| How often it attacks the site | 139, 27 | 0.09 (-0.14 to 0.32) |
+
+Attacks are fewer than rounds on defence. With twenty attacks in both periods the correlation is 0.37, but only nine teams are left to say so.
+
+### Who has the Operator
+
+The Operator goes with the agent. For each of 214 matches of 50 teams, over all rounds with an Operator on defence, I set two guesses beside each other. One names
+the player on the agent that other teams had given it to most, as a share of the rounds in which it was played: Chamber, then Jett. The other names the player of
+the five who had held it most in the team's earlier matches. Both use earlier days only.
+
+| Who has the Operator in the next match | Right |
+|---|---:|
+| **The player on the agent it goes with** | **89.4%** |
+| The player who had it most before | 66.0% |
+
+The gain is 23.4 points, 14.0 to 32.7. A match counts with three rounds with an Operator, after ten in earlier matches. So the plan names a player together with the
+agent, and the coach reads it once the agents are locked in.
 
 ## What the game plan may use
 
@@ -161,17 +186,18 @@ the same map and site in the same months.
 
 | A team's own figure | Pairs of team and site | Correlation, 95% interval | In the plan |
 |---|---:|---:|---|
-| How often a site is set up | 117 | 0.38 (0.23 to 0.54) | Yes: where to attack |
+| How often a site is set up | 295 | 0.35 (0.20 to 0.48) | Yes: where to attack |
 | Its set-up spots | see above | 40% against 22% | Yes: what to clear first |
-| Who carries the Operator | see above | 67% of the rounds | Yes: whom to watch |
+| The agent the Operator goes with | see above | 89% against 66% | Yes: whom to watch |
 | How often it holds a site once attacked | 83 | -0.10 (-0.30 to 0.18) | No |
 | Where the Operator stands, and which site it attacks | see above | below the league's usual choice | No: read them live |
 
-Attacking where nothing is set up also paid. Since January 2026 the attackers won 2,667 of 4,076 rounds (65%) after a hit on a site with nothing set up
-near it when they came, and 2,434 of 4,149 (59%) otherwise. Comparing each site of each map only with itself, the difference is 6.2 points. This is an association.
+Attacking where nothing is set up also paid. Since January 2026 the attackers won 2,635 of 4,048 rounds (65%) after a hit on a site with nothing set up
+near it when they came, and 2,466 of 4,177 (59%) otherwise. Comparing each site of each map only with itself, the difference is 6.4 points. This is an association.
 
 The rules, in [`src/core/plan.ts`](../src/core/plan.ts): attack the site with a set-up near it in the fewest rounds, over at least ten rounds on defence.
-It is called open when that is a third of the rounds or fewer, and no more often than all teams have one there. A set-up is listed from three rounds up.
+It is called open when that is a third of the rounds or fewer, and no more often than all teams have one there. A set-up is listed from three rounds up. A player
+is listed with an agent on which they had the Operator in at least half of the rounds with one, from three rounds up, two at most.
 
 ## What an opponent repeats
 
@@ -182,8 +208,9 @@ The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,41
 - **Utility before a hit.** An ability the defence could notice, counted once for each attack on that site, whatever the number of casts.
 - **Set-ups.** Trapwires, turrets, sensors, walls and other placed utility, cast by the defence before the twentieth second. The count is over
   the rounds in which that agent played on defence.
-- **Set up near a site.** A placed ability was cast within 30 m of the site's centre before the twentieth second. When two sites are that close, it
-  belongs to the closer one on foot. The page shows the same share for all teams beside it.
+- **Set up near a site.** A placed ability was cast within 30 m of the site's centre before the twentieth second. The callout's own letter names the site, as it
+  does for players: a trapwire from C Window belongs to C. A callout without a letter goes to the closest site on foot. The page shows the same share for all teams
+  beside it.
 - **The Operator.** Whoever holds one when the barriers drop. Their place in the first twenty seconds, and in the next twenty, is the callout
   where they spent the most seconds. It is in front of the site when it is at least five metres nearer, on foot, to the attackers' spawn than
   the closest site is. Fracture is left out of this figure, because attackers come from both sides.

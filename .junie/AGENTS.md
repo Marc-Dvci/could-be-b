@@ -30,7 +30,7 @@ pytest && ruff check pipeline tests/python && ruff format --check pipeline tests
 - A clue is something a living defender could notice. `pipeline/clues.py` is the only place that decides it.
 - On the site means within 18 m of its centre, the circle that also says when an attack has arrived. Could still get there means on the site already, or
   near enough to run to its centre in the time left. `pipeline/presence.py` is the only place that decides both.
-- The game plan uses only what came back in the next match (`pipeline/repeats.py`): set-ups, how often a site is set up, the Operator's carrier.
+- The game plan uses only what came back in the next match (`pipeline/repeats.py`): set-ups, how often a site is set up, the agent the Operator goes with.
 - Attackers stay hidden until the round is over. Nothing on the live screen may tell the player more than the clues do: a teammate is
   drawn where a clue last placed them, never on the move.
 - An ability is placed where it was cast from. The feed does not say where it landed, and no text may suggest it does.

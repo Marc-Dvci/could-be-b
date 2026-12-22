@@ -79,3 +79,7 @@ Built the opponent game-plan module and its tests.
   team sets it up no more often than all teams do. See [`src/core/plan.ts`](../../src/core/plan.ts) and [`tests/unit/plan.test.ts`](../../tests/unit/plan.test.ts).
 - The page follows the notes. It says "from" for every set-up, gives the Operator's rounds "on every map", and says "no set-up there came back three
   times" when the list is empty.
+- The note on C Garage changed the count behind the plan: the callout's own letter now says which site a set-up belongs to, so C Garage and C Window
+  belong to C ([`near_site`](../../pipeline/scout.py)).
+- The Operator line names a player together with the agent. Tested against the league like every other line, the agent names the holder in 89% of the next
+  match's rounds with one, and the usual player in 66% ([the method](../METHOD.md#who-has-the-operator)). The oracle in the test follows the new rule.

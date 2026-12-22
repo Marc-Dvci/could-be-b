@@ -110,8 +110,9 @@ The Scout page counted what an opponent did, and left the coach to decide what t
 what the pipeline had found to come back in the next match. Junie wrote [`plan.ts`](src/core/plan.ts), a slow second version to compare it with, and
 ran both on every team and map of the shipped totals: 327 pairs. It then planted five bugs, and a test caught each one.
 
-I also asked it to read five of the plans as a coach would. Its notes were about words: a trapwire "from C Garage" says where Cypher stood, and an
-Operator player's 12 of 16 rounds cover every map. The page says both.
+I also asked it to read five of the plans as a coach would. One note was about a word: an Operator player's 12 of 16 rounds cover every map, and the page now
+says so. Another was about a place. On Haven, a trapwire from C Garage was filed under B, because B is closer on foot. No player would call it that. The
+callout's own letter now decides, and the plan expects set-ups at C, where the trapwires are.
 
 The eleventh session read the finished plans again and found advice the numbers did not carry. Five teams were told that a site was open although they set
 it up more often than other teams do. A site now counts as open only when the opponent sets it up no more often than the league.
