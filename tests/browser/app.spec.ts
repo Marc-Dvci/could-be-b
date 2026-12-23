@@ -234,7 +234,7 @@ test('the scout page shows where an opponent sets up and holds the Operator', as
   await expect(page.locator('.gap-read')).toHaveText('Cypher Trapwire from C Window: 17 of 46 rounds.')
   await expect(page.locator('.cast.on')).toHaveCount(1)
   await page.getByRole('button', { name: 'Operator 0 to 20 s' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 20 times of 35 in the first 20 seconds, then 12 of 35.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SEN Otters held the Operator in front of the site 20 times out of 35 in the first 20 seconds, then 12 of 35.')
   await expect(page.getByRole('button', { name: 'Held from C Site in 5 of 16' })).toBeVisible()
 })
 
@@ -263,6 +263,19 @@ test('a map with few rounds on defence has no plan, and your own team reads what
   await expect(page.getByRole('heading', { name: 'The plan your opponent can make for Lotus' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'No site is left open: A is set up least' })).toBeVisible()
   await expect(page.locator('.site-letter.go')).toHaveCount(0)
+})
+
+test('a coach can look at one agent’s set-ups, or one player with the Operator', async ({ page }) => {
+  await page.goto('/#/scout?team=sen-otters&map=haven')
+  await page.getByLabel('Agent').selectOption('Chamber')
+  await expect(page.locator('.placed-board .cast')).toHaveCount(1)
+  await expect(page.locator('.placed-board .cast')).toHaveAccessibleName('Chamber Trademark from B Site: 12 of 12 rounds')
+  await page.locator('.plan').getByRole('button', { name: 'oasis' }).click()
+  await expect(page.getByLabel('Player')).toHaveValue('oasis')
+  await expect(page.locator('.scout-head h1')).toHaveText('oasis held the Operator in front of the site 12 times out of 18 in the first 20 seconds, then 8 of 18.')
+  await expect(page.locator('.held-by h2')).toHaveText('oasis with the Operator, on every map')
+  await page.getByLabel('Player').selectOption('')
+  await expect(page.locator('.scout-head h1')).toContainText('SEN Otters held the Operator in front of the site 20 times out of 35')
 })
 
 test('the scout page follows its address, and never leaves an empty view open', async ({ page }) => {

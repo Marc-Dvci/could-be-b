@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
+import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, whoIn, type Scouting, type ScoutMap, type ScoutTeam } from '../../src/core/scout.ts'
 import { givenAwayBy } from '../../src/core/set.ts'
 import { clue, flat, gaps, maps, model, round, shipped } from './helpers.ts'
 
@@ -46,6 +46,27 @@ describe('the shipped totals', () => {
   it('SEN Otters held the Operator in front of the site 20 of 35 times early and 12 of 35 later, as the texts say', () => {
     expect(all.teams['SEN Otters']!.defence.ahead).toEqual([[20, 35], [12, 35]])
   })
+  it('oasis held it in front of the site 12 of 18 times early and 8 of 18 later, as the texts say', () => {
+    expect(all.teams['SEN Otters']!.defence.each['oasis']).toEqual([[12, 18], [8, 18]])
+  })
+  it('each player’s share in front of the site adds up to the team’s', () => {
+    for (const t of teams) for (const w of [0, 1] as const) for (const i of [0, 1] as const)
+      expect(sum(Object.values(t.defence.each).map((e) => e[w][i]))).toBe(t.defence.ahead[w][i])
+  })
+  it('the players’ places on a map cover the team’s, and nobody who never had an Operator is listed', () => {
+    for (const t of teams) {
+      const armed = new Set(t.defence.operator[1].map(([player]) => player))
+      for (const m of Object.values(t.maps)) {
+        for (const player of Object.keys(m.carriers)) expect(armed.has(player)).toBe(true)
+        for (const w of [0, 1] as const) for (const [from, , , n] of m.operator[w === 0 ? 1 : 2]) {
+          const one = Object.values(m.carriers).flatMap((s) => s[w]).filter((s) => s[0] === from).map((s) => s[3])
+          // two players in one place count once for the team and once each
+          expect(sum(one)).toBeGreaterThanOrEqual(n)
+          expect(Math.max(...one)).toBeLessThanOrEqual(n)
+        }
+      }
+    }
+  })
 })
 
 const map: ScoutMap = {
@@ -55,6 +76,7 @@ const map: ScoutMap = {
   sites: { A: 6, B: 15 },
   placed: [['Cypher', 'Trapwire', 'trap', 'B Site', 5, 6, 7, 12, 'B']],
   operator: [4, [['A Site', 1, 1, 3], ['Mid Top', 2, 2, 1]], []],
+  carriers: { ana: [[['A Site', 1, 1, 1], ['Mid Top', 2, 2, 1]], []], bo: [[['A Site', 1, 1, 2]], []] },
 }
 
 describe('what the map shows', () => {
@@ -66,6 +88,19 @@ describe('what the map shows', () => {
   it('counts Operator spots over the rounds it was held', () => {
     expect(held(map, 0).map((s) => [s.from, s.n, s.of])).toEqual([['A Site', 3, 4], ['Mid Top', 1, 4]])
     expect(held(map, 1)).toEqual([])
+  })
+  it('shows one agent’s utility, or one player’s Operator, and counts over what is shown', () => {
+    expect(setUps(map, 'Cypher')).toHaveLength(1)
+    expect(setUps(map, 'Killjoy')).toEqual([])
+    expect(beforeHits(map, 'B', 'Sova')).toEqual([])
+    expect(held(map, 0, 'ana').map((s) => [s.from, s.n, s.of])).toEqual([['A Site', 1, 2], ['Mid Top', 1, 2]])
+    expect(held(map, 0, 'nobody')).toEqual([])
+  })
+  it('offers only names that have something to show, the most frequent first', () => {
+    expect(whoIn(map, 'set-ups')).toEqual(['Cypher'])
+    expect(whoIn(map, { site: 'A' })).toEqual(['Sova'])
+    expect(whoIn(map, 0)).toEqual(['ana', 'bo'])
+    expect(whoIn(map, 1)).toEqual([])
   })
   it('opens on the site they hit most', () => expect(sitesHit(map)).toEqual(['B', 'A']))
 })

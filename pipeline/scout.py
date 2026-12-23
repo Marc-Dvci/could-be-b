@@ -167,6 +167,9 @@ class Team:
     beside: Counter[Key] = field(default_factory=Counter)  # the same rounds, by every player and the agent they played
     spots: list[dict[str, Habit]] = field(default_factory=lambda: [defaultdict(Habit) for _ in WINDOWS])
     in_front: list[list[int]] = field(default_factory=lambda: [[0, 0] for _ in WINDOWS])
+    spots_of: list[dict[Key, Habit]] = field(default_factory=lambda: [defaultdict(Habit) for _ in WINDOWS])  # by player and callout
+    front_of: list[Counter[str]] = field(default_factory=lambda: [Counter() for _ in WINDOWS])  # in front of the site, by player
+    seen_of: list[Counter[str]] = field(default_factory=lambda: [Counter() for _ in WINDOWS])  # of all, by player
     wired: Counter[str] = field(default_factory=Counter)  # defence rounds with a set-up near each site
 
 
@@ -211,10 +214,14 @@ def defend(team: Team, r: Round, m: Map, ground: Ground, alive: np.ndarray, far:
     team.held.update((r.players[i].name, agent_name(r.players[i].agent)) for i in on)
     team.beside.update((r.players[i].name, agent_name(r.players[i].agent)) for i in DEFENDERS if on)
     for w, (start, end) in enumerate(WINDOWS):
-        stood = [at for at in (held_from(r, m, alive, i, start, end) for i in on) if at is not None]
-        note(team.spots[w], ((place(m, at), at) for at in stood))
+        stood = [(r.players[i].name, at) for i in on if (at := held_from(r, m, alive, i, start, end)) is not None]
+        note(team.spots[w], ((place(m, at), at) for _, at in stood))
+        note(team.spots_of[w], (((who, place(m, at)), at) for who, at in stood))
         if m.key not in BOTH_SIDES:
-            team.in_front[w][0] += sum(ahead(m, ground, far, at) for at in stood)
+            front = [who for who, at in stood if ahead(m, ground, far, at)]
+            team.front_of[w].update(front)
+            team.seen_of[w].update(who for who, _ in stood)
+            team.in_front[w][0] += len(front)
             team.in_front[w][1] += len(stood)
 
 
@@ -270,6 +277,8 @@ def team_file(name: str, by_map: dict[str, Team]) -> dict[str, Any]:
             "operator": [sum(t.held_rounds for t in teams), people(total)],
             "holders": [[*who, n, beside[who]] for who, n in sorted(total.items(), key=lambda x: (-x[1], x[0]))],
             "ahead": [[sum(t.in_front[w][i] for t in teams) for i in (0, 1)] for w in range(len(WINDOWS))],
+            "each": {who: [[sum(t.front_of[w][who] for t in teams), sum(t.seen_of[w][who] for t in teams)] for w in range(len(WINDOWS))]
+                     for who, *_ in people(total)},
         },
         "maps": {
             k: {
@@ -287,9 +296,23 @@ def team_file(name: str, by_map: dict[str, Team]) -> dict[str, Any]:
                 ],
                 "operator": [t.held_rounds, *([[where, *units(maps()[k], middle(h.at)), h.rounds] for where, h in
                                                sorted(s.items(), key=lambda x: (-x[1].rounds, x[0]))] for s in t.spots)],
+                "carriers": carriers(k, t),
             }
             for k, t in zip(order, teams, strict=True)
         },
+    }  # fmt: skip
+
+
+def carriers(key: str, t: Team) -> dict[str, list[list[Any]]]:
+    """Where each player held the Operator on one map, in the first twenty seconds and in the next twenty."""
+    names = sorted({who for s in t.spots_of for who, _ in s})
+    return {
+        name: [
+            [[where, *units(maps()[key], middle(h.at)), h.rounds]
+             for (who, where), h in sorted(s.items(), key=lambda x: (-x[1].rounds, x[0])) if who == name]
+            for s in t.spots_of
+        ]
+        for name in names
     }  # fmt: skip
 
 

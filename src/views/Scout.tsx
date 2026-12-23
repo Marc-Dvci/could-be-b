@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Ground, view } from '../board/Board.tsx'
 import { Mark, MarkIcon } from '../board/marks.tsx'
 import { gamePlan, type Plan } from '../core/plan.ts'
-import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, type Carrier, type Scouting, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
+import { apart, beforeHits, held, inside, loudest, practisable, roundWith, setUps, sitesHit, whoIn, type Carrier, type Scouting, type ScoutTeam, type Share, type Spotted } from '../core/scout.ts'
 import { between, KIND_NAMES, percent, plural, seconds, whole } from '../core/words.ts'
 import type { Round } from '../core/types.ts'
 import { loadRounds, loadScouting, type Pack } from '../data.ts'
@@ -31,6 +31,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
   const key = maps.includes(wantedMap) ? wantedMap : maps[0]!
   const [site, setSite] = useState('')
   const [wantedLayer, setLayer] = useState(0)
+  const [wantedWho, setWho] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const [rounds, setRounds] = useState<Round[]>([])
   const line = pack.teams.find((t) => t.file === team.file)
@@ -46,12 +47,17 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
   const on = here.hits[site] ? site : sitesHit(here)[0]!
   // a map where nobody held an Operator shows its set-ups
   const layer = wantedLayer && here.operator[wantedLayer as 1 | 2].length ? wantedLayer : 0
-  const marks = useMemo(() => (side === 'attack' ? beforeHits(here, on) : layer === 0 ? setUps(here) : held(here, layer === 1 ? 0 : 1)), [side, here, on, layer])
+  const stretch = layer === 2 ? 1 : 0
+  const people = useMemo(() => whoIn(here, side === 'attack' ? { site: on } : layer === 0 ? 'set-ups' : stretch), [side, here, on, layer, stretch])
+  const who = people.includes(wantedWho) ? wantedWho : ''
+  const player = side === 'defence' && layer ? who : ''
+  const marks = useMemo(() => (side === 'attack' ? beforeHits(here, on, who) : layer === 0 ? setUps(here, who) : held(here, stretch, who)), [side, here, on, layer, stretch, who])
   const spots = useMemo(() => apart(marks.map((m) => m.at), 60).map((at) => inside(at, map.box)), [marks, map])
   const chosen = marks.find((m) => m.key === picked)
-  const show = (next: { site?: string; layer?: number }) => {
+  const show = (next: { site?: string; layer?: number; who?: string }) => {
     if (next.site) setSite(next.site)
     if (next.layer !== undefined) setLayer(next.layer)
+    if (next.who !== undefined) setWho(next.who)
     setPicked(null)
   }
   const inPlay = side === 'attack' && chosen ? roundWith(rounds, key, on, chosen) : undefined
@@ -63,7 +69,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
     <section className="scout">
      <div className="scout-col">
       <div className="scout-head">
-        <h1>{side === 'attack' ? attackLine(whole(name), team) : layer ? operatorLine(whole(name), team) : plan ? planLine(whole(name), map.name, plan) : defenceLine(whole(name), map.name, setUps(here))}</h1>
+        <h1>{side === 'attack' ? attackLine(whole(name), team) : layer ? operatorLine(player || whole(name), player ? team.defence.each[player]! : team.defence.ahead) : plan ? planLine(whole(name), map.name, plan) : defenceLine(whole(name), map.name, setUps(here))}</h1>
         <p className="lead">
           {side === 'attack'
             ? `${plural(team.attack.hits, 'attack')} on a site, ${period}. The clues gave ${team.attack.clear} of them away at least seven seconds early.`
@@ -84,8 +90,8 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
 
       <div className="ways">
         {side === 'attack' ? <Ways pack={pack} team={team} rounds={rounds} /> : <>
-          {plan && <GamePlan plan={plan} map={map.name} home={name === HOME} won={all.repeats.won} play={line && name !== HOME ? link('practice', { team: team.file, seed: 'plan' }) : ''} onPick={(k) => { setLayer(0); setPicked(k) }} />}
-          <Placed marks={setUps(here)} picked={layer === 0 ? picked : null} onPick={(k) => { setLayer(0); setPicked(k) }} />
+          {plan && <GamePlan plan={plan} map={map.name} home={name === HOME} won={all.repeats.won} play={line && name !== HOME ? link('practice', { team: team.file, seed: 'plan' }) : ''} onPick={(k) => { setLayer(0); setWho(''); setPicked(k) }} onPlayer={(p) => show({ layer: here.carriers[p]?.[0].length ? 1 : 2, who: p })} holds={(p) => !!here.carriers[p]} />}
+          <Placed marks={setUps(here, layer === 0 ? who : '')} picked={layer === 0 ? picked : null} onPick={(k) => { setLayer(0); setPicked(k) }} />
         </>}
       </div>
      </div>
@@ -97,6 +103,7 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
           {side === 'attack' && <span role="group" aria-label="Site they hit" className="sites hand">{sitesHit(here).sort().map((s) => <button key={s} aria-pressed={on === s} onClick={() => show({ site: s })}>{s}</button>)}</span>}
           <label>Map <select value={key} onChange={(e) => { setPicked(null); go(link('scout', { team: team.file, side, map: e.target.value })) }}>{maps.map((k) => <option key={k} value={k}>{pack.maps[k]!.name} ({side === 'attack' ? plural(total(team.maps[k]!.hits), 'attack') : plural(team.maps[k]!.defences, 'round')})</option>)}</select></label>
           {side === 'defence' && <span role="group" aria-label="What to show" className="sites">{['Set-ups', 'Operator 0 to 20 s', '20 to 40 s'].map((s, i) => <button key={s} aria-pressed={layer === i} disabled={i > 0 && !here.operator[i as 1 | 2].length} onClick={() => show({ layer: i })}>{s}</button>)}</span>}
+          {people.length > 1 && <label>{side === 'defence' && layer ? 'Player' : 'Agent'} <select value={who} onChange={(e) => show({ who: e.target.value })}><option value="">All</option>{people.map((p) => <option key={p} value={p}>{p}</option>)}</select></label>}
         </figcaption>
         <svg className="placed-board" viewBox={view(map)} role="group" aria-label={`${map.name} from above, with ${plural(marks.length, 'mark')}`}>
           <Ground map={map} name={key} go={side === 'defence' && layer === 0 && plan?.open ? plan.go : undefined} />
@@ -113,14 +120,14 @@ function Of({ pack, all, name, team, side, wantedMap }: { pack: Pack; all: Scout
         <p className="gap-read" aria-live="polite">
           {chosen
             ? <>{sentence(chosen, side, on)}. {inPlay && <a href={link('practice', { team: team.file, round: inPlay.id })}>Play a round with it</a>}</>
-            : marks.length ? hint(side, layer, on, here.hits[on] ?? 0) : 'Nothing happened twice here.'}
+            : marks.length ? hint(side, layer, on, here.hits[on] ?? 0, player) : 'Nothing happened twice here.'}
         </p>
       </figure>
       <div className="held-by">
-        <h2>The Operator, on every map</h2>
+        <h2>{player ? `${player} with the Operator, on every map` : 'The Operator, on every map'}</h2>
         {side === 'attack'
           ? <p>{carried(team.attack.operator, team.attack.rounds, 'round on attack', 'rounds on attack')}</p>
-          : <><p>{carried(team.defence.operator, team.defence.rounds, 'round on defence', 'rounds on defence')}</p>{team.defence.ahead[0][1] > 0 && <Stretches ahead={team.defence.ahead} league={all.ahead} />}</>}
+          : <><p>{carried(team.defence.operator, team.defence.rounds, 'round on defence', 'rounds on defence')}</p>{(player ? team.defence.each[player]! : team.defence.ahead)[0][1] > 0 && <Stretches ahead={player ? team.defence.each[player]! : team.defence.ahead} league={all.ahead} />}</>}
       </div>
       <p className="note">{side === 'attack'
         ? 'These counts show the answers, so let your players practise first.'
@@ -136,9 +143,9 @@ const weight = (m: Spotted) => 20 + 26 * Math.sqrt(m.n / Math.max(1, m.of))
 
 const total = (hits: Record<string, number>) => Object.values(hits).reduce((a, b) => a + b, 0)
 
-function hint(side: Side, layer: number, site: string, hits: number): string {
+function hint(side: Side, layer: number, site: string, hits: number, player: string): string {
   if (side === 'attack') return `Share of their ${plural(hits, 'attack')} on ${site} that had it, marked where it was cast from. Choose a mark to read it.`
-  return layer === 0 ? 'Share of the rounds that agent played, marked where the player stood. Choose a mark to read it.' : 'Where the player with the Operator spent most of that time, as a share of those rounds.'
+  return layer === 0 ? 'Share of the rounds that agent played, marked where the player stood. Choose a mark to read it.' : `Where ${player || 'the player with the Operator'} spent most of that time, as a share of those rounds.`
 }
 
 const sentence = (m: Spotted, side: Side, site: string): string =>
@@ -162,8 +169,8 @@ function defenceLine(name: string, map: string, marks: Spotted[]): string {
   return `On ${map}, ${name} ${did} from ${top.from} in ${top.n} of ${plural(top.of, 'round')}.`
 }
 
-function operatorLine(name: string, { defence: { ahead: [[early, of], [later, ofLater]] } }: ScoutTeam): string {
-  return `${name} held the Operator in front of the site ${early} times of ${of} in the first 20 seconds, then ${later} of ${ofLater}.`
+function operatorLine(name: string, [[early, of], [later, ofLater]]: [Share, Share]): string {
+  return `${name} held the Operator in front of the site ${early === 1 ? 'once' : `${early} times`} out of ${of} in the first 20 seconds, then ${later} of ${ofLater}.`
 }
 
 function carried([rounds, who]: [number, Carrier[]], of: number, one: string, many: string): string {
@@ -197,7 +204,7 @@ function Ways({ pack, team, rounds }: { pack: Pack; team: ScoutTeam; rounds: Rou
 const often = (site: string, [n, of]: Share): string => (n * 2 >= of ? `Expect a set-up at ${site}` : n * 3 > of ? `${site} is set up often` : `${site} is left open too`)
 
 /** What to do about it, from nothing but what came back in the next match. */
-function GamePlan({ plan, map, home, won, play, onPick }: { plan: Plan; map: string; home: boolean; won: Scouting['repeats']['won']; play: string; onPick: (key: string) => void }) {
+function GamePlan({ plan, map, home, won, play, onPick, onPlayer, holds }: { plan: Plan; map: string; home: boolean; won: Scouting['repeats']['won']; play: string; onPick: (key: string) => void; onPlayer: (player: string) => void; holds: (player: string) => boolean }) {
   const { go, open, wired, league, first, elsewhere, operator } = plan
   const seen = (m: Spotted) => <button className="plain" onClick={() => onPick(m.key)}>{m.what} from {m.from}</button>
   const times = (m: Spotted) => <span className="times">{m.n} of {plural(m.of, 'round')}</span>
@@ -230,7 +237,7 @@ function GamePlan({ plan, map, home, won, play, onPick }: { plan: Plan; map: str
             <MarkIcon kind="operator" />
             <div>
               <h3>Watch their {operator.map((o) => o.agent).join(' and ')}</h3>
-              <p>In the rounds with an Operator, on every map: {operator.map((o, i) => <Fragment key={`${o.player} ${o.agent}`}>{i ? ', ' : ''}{o.player} on {o.agent} had it in <b>{`${o.n} of ${o.of}`.replaceAll(' ', '\u00a0')}</b></Fragment>)}.</p>
+              <p>In the rounds with an Operator, on every map: {operator.map((o, i) => <Fragment key={`${o.player} ${o.agent}`}>{i ? ', ' : ''}{holds(o.player) ? <button className="plain" onClick={() => onPlayer(o.player)}>{o.player}</button> : o.player} on {o.agent} had it in <b>{`${o.n} of ${o.of}`.replaceAll(' ', '\u00a0')}</b></Fragment>)}.</p>
             </div>
           </li>
         )}

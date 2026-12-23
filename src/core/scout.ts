@@ -51,12 +51,15 @@ export interface ScoutMap {
   placed: PlacedRow[]
   /** rounds with an Operator, then where it was held in the first twenty seconds and in the next twenty */
   operator: [number, Spot[], Spot[]]
+  /** the same places, by the player who held it */
+  carriers: Record<string, [Spot[], Spot[]]>
 }
 
 export interface ScoutTeam {
   file: string
   attack: { rounds: number; hits: number; clear: number; ways: [string, number, number][]; operator: [number, Carrier[]] }
-  defence: { rounds: number; operator: [number, Carrier[]]; holders: Holder[]; ahead: [Share, Share] }
+  /** `each`: in front of the site, of all, by player */
+  defence: { rounds: number; operator: [number, Carrier[]]; holders: Holder[]; ahead: [Share, Share]; each: Record<string, [Share, Share]> }
   maps: Record<string, ScoutMap>
 }
 
@@ -98,23 +101,34 @@ export interface Spotted {
 const MOST = 14
 
 /** Utility a defence noticed before the attacks on one site, the most frequent first. */
-export const beforeHits = (map: ScoutMap, site: Site): Spotted[] =>
+export const beforeHits = (map: ScoutMap, site: Site, by = ''): Spotted[] =>
   map.casts
-    .filter((c) => c[0] === site)
+    .filter((c) => c[0] === site && (!by || c[1] === by))
     .slice(0, MOST)
     .map(([, agent, ability, kind, from, x, y, n]) => ({ key: `${agent} ${ability} ${from}`, kind, what: `${agent} ${ability}`, from, at: [x, y], n, of: map.hits[site] ?? 0 }))
 
 /** Utility in place by the twentieth second, counted over the rounds in which its agent played. */
-export const setUps = (map: ScoutMap): Spotted[] =>
+export const setUps = (map: ScoutMap, by = ''): Spotted[] =>
   map.placed
+    .filter((p) => !by || p[0] === by)
     .slice(0, MOST)
     .map(([agent, ability, kind, from, x, y, n, of]) => ({ key: `${agent} ${ability} ${from}`, kind, what: `${agent} ${ability}`, from, at: [x, y], n, of }))
 
-/** Where the Operator was held on defence in one stretch of the round. */
-export function held(map: ScoutMap, stretch: 0 | 1): Spotted[] {
-  const spots = map.operator[stretch === 0 ? 1 : 2]
+/** Where the Operator was held on defence in one stretch of the round, by the whole team or by one player. */
+export function held(map: ScoutMap, stretch: 0 | 1, by = ''): Spotted[] {
+  const spots = by ? (map.carriers[by]?.[stretch] ?? []) : map.operator[stretch === 0 ? 1 : 2]
   const of = spots.reduce((sum, s) => sum + s[3], 0)
   return spots.map(([from, x, y, n]) => ({ key: from, kind: 'operator', what: 'Operator', from, at: [x, y], n, of }))
+}
+
+/** Who can be looked at alone in a view of the map: the agents behind the utility, or the players who held the Operator, the most frequent first. */
+export function whoIn(map: ScoutMap, view: { site: Site } | 'set-ups' | 0 | 1): string[] {
+  const n = new Map<string, number>()
+  const add = (who: string, rounds: number) => n.set(who, (n.get(who) ?? 0) + rounds)
+  if (view === 'set-ups') for (const [agent, , , , , , rounds] of map.placed) add(agent, rounds)
+  else if (typeof view === 'object') for (const [site, agent, , , , , , rounds] of map.casts) { if (site === view.site) add(agent, rounds) }
+  else for (const [who, spots] of Object.entries(map.carriers)) for (const [, , , rounds] of spots[view]) add(who, rounds)
+  return [...n.keys()].sort((a, b) => n.get(b)! - n.get(a)! || a.localeCompare(b))
 }
 
 const FEW = 10

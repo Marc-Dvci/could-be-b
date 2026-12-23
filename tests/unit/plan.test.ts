@@ -8,7 +8,7 @@ import { setUps, type Holder, type League, type PlacedRow, type ScoutMap, type S
 const options = { seed: 20261222, numRuns: 500 }
 const all = JSON.parse(readFileSync(join(import.meta.dirname, '../../public/data/scout.json'), 'utf8')) as Scouting
 const league: League = { defences: 100, sites: { A: 50, B: 40 } }
-const map: ScoutMap = { hits: { A: 4, B: 8 }, casts: [], defences: 12, sites: { A: 2, B: 8 }, placed: [], operator: [0, [], []] }
+const map: ScoutMap = { hits: { A: 4, B: 8 }, casts: [], defences: 12, sites: { A: 2, B: 8 }, placed: [], operator: [0, [], []], carriers: {} }
 const row = (agent: string, n: number, of: number, site: string, from = `${site} Site`): PlacedRow =>
   [agent, 'Trapwire', 'trap', from, 10, 20, n, of, site]
 
@@ -181,7 +181,7 @@ const generated = fc.record({
   }
   for (const p of placed) p[7] = Math.max(...placed.filter((q) => q[0] === p[0]).map((q) => q[7]))
   return {
-    m: { hits: Object.fromEntries(sites.map((s) => [s, 0])), casts: [], defences: v.defences, sites: siteCounts, placed, operator: [0, [], []] },
+    m: { hits: Object.fromEntries(sites.map((s) => [s, 0])), casts: [], defences: v.defences, sites: siteCounts, placed, operator: [0, [], []], carriers: {} },
     l: { defences: leagueDefences, sites: leagueCounts },
     op: v.holders.map(([n, more], i) => [`Player${i % 3}`, `Agent${i}`, 1 + n, 1 + n + more]),
   }

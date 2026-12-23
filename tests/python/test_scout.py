@@ -105,6 +105,9 @@ def test_a_defence_round_counts_each_habit_once(field: Map, ground: Ground):
     assert (team.held_rounds, team.held) == (3, {("p6", "Sova"): 3})
     assert team.beside == {(f"p{i}", "Sova"): 3 for i in range(5, 10)}  # who played while there was one
     assert [(k, h.rounds) for k, h in team.spots[0].items()] == [("Mid Top", 3)]
+    assert [(k, h.rounds) for k, h in team.spots_of[0].items()] == [(("p6", "Mid Top"), 3)]
+    assert team.seen_of[0] == {"p6": 3}
+    assert team.in_front[0] == [team.front_of[0]["p6"], 3]
     assert team.played["Sova"] == 3
 
 
@@ -202,6 +205,9 @@ def test_a_team_file_adds_its_maps_up(monkeypatch: pytest.MonkeyPatch, field: Ma
     assert body["defence"]["rounds"] == 5
     assert body["defence"]["operator"] == [5, [["p6", 5, ["Sova"]]]]
     assert body["defence"]["holders"] == [["p6", "Sova", 5, 5]]
+    assert body["defence"]["each"] == {"p6": body["defence"]["ahead"]}
+    assert [row[0] for row in body["maps"]["field"]["carriers"]["p6"][0]] == ["Mid Top"]
+    assert body["maps"]["field"]["carriers"]["p6"][0][0][3] == 2
     assert list(body["maps"]) == ["other", "field"]
     assert body["maps"]["field"]["placed"][0][:4] == ["Sova", "Trapwire", "trap", "B Site"]
     assert body["maps"]["field"]["placed"][0][6:] == [2, 2, "B"]
