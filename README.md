@@ -119,7 +119,7 @@ The weights were fitted on 20,231 attacks up to April 2026 and tested on 4,417 l
 | Clues within 15 m | 61.6% |
 | The opponent's favourite site on the map, blended with the league's | 46.7% |
 | The map's usual site | 46.8% |
-| Gradient boosting on the same clues | 74.7% |
+| Gradient boosting on the same clues | 74.4% |
 
 No kind of round gave the favourite site a clear edge: pistols, ecos, half and full buys, either half, ahead, behind or level.
 

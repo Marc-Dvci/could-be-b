@@ -84,7 +84,7 @@ better, 59.8% right at fifteen seconds and 76.4% at seven, and the two lines cro
 | **Defenders hear 30 m** | **72.7%** |
 | Defenders hear 40 m | 77.4% |
 | 30 m, running steps left out | 71.2% |
-| 30 m, gradient boosting on the same features | 74.7% |
+| 30 m, gradient boosting on the same features | 74.4% |
 
 The app uses the additive read. It gives up 2.0 points against gradient boosting and can explain every call. It is also cautious: when it gave
 a site 70% to 80%, that site was right 90% of the time (445 hits).
