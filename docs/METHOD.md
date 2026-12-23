@@ -199,6 +199,9 @@ The rules, in [`src/core/plan.ts`](../src/core/plan.ts): attack the site with a 
 It is called open when that is a third of the rounds or fewer, and no more often than all teams have one there. A set-up is listed from three rounds up. A player
 is listed with an agent on which they had the Operator in at least half of the rounds with one, from three rounds up, two at most.
 
+The Scout page also counts one player at a time: where they held the Operator on a map, and how often in front of the site in the first and the next twenty
+seconds. The players' counts in front of the site add up to the team's, and a test checks it for all 64 teams.
+
 ## What an opponent repeats
 
 The Scout page counts every round from 4 May to 2 September 2026: 64 teams, 4,417 attacks on a site.

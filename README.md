@@ -1,6 +1,6 @@
 # Could Be B
 
-[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![506 tests](https://img.shields.io/badge/tests-506-1d55f0)](#tests) [![Decision core: 100% of lines](https://img.shields.io/badge/decision%20core-100%25%20lines-1d55f0)](#tests) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
+[![CI](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/ci.yml) [![CodeQL](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/codeql.yml) [![Qodana](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml/badge.svg)](https://github.com/Marc-Dvci/could-be-b/actions/workflows/qodana.yml) [![512 tests](https://img.shields.io/badge/tests-512-1d55f0)](#tests) [![Decision core: 100% of lines](https://img.shields.io/badge/decision%20core-100%25%20lines-1d55f0)](#tests) [![MIT licence](https://img.shields.io/badge/licence-MIT-16202e)](LICENSE)
 
 **VALORANT scouting and practice on the next opponent's real rounds. The coach sees what repeats, and the players train on what doesn't.**
 
@@ -30,7 +30,7 @@ opponent come back from one match to the next, and built the app on the answer:
 
 | Criterion | Where to look |
 |---|---|
-| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts); [the maps](pipeline/ink.py), drawn from three million runs; [the sound](src/sound.ts). [What Junie, PyCharm and Qodana did](AI_SHOWCASE.md), session by session |
+| Technological implementation | [What counts as a clue](pipeline/clues.py), [the read](pipeline/read.py) and its [browser twin](src/core/read.ts), held to nine decimals by [a parity test](tests/unit/read.test.ts); [the maps](pipeline/ink.py), drawn from 3.1 million runs; [the sound](src/sound.ts). [What Junie, PyCharm and Qodana did](AI_SHOWCASE.md), session by session |
 | Design | Play one round with headphones: one key says "Could be C", the same key again says "It's C" |
 | Potential impact | [The window](#the-window-it-trains): the surer the clues, the fewer defenders can still get there. 57 attacks on Cloud9 GC are on the first page, and every opponent has a [game plan](#scout-what-repeats) |
 | Quality of the idea | The opponent's own rounds become the exercise, and [one test](docs/METHOD.md#what-comes-back-in-the-next-match) decides what goes in the plan and what is practised |
@@ -48,7 +48,7 @@ behind it.
 | Where to attack | A. They had a set-up near it in 6 of 58 rounds, 10%. All teams: 24% |
 | What to clear first | A Cypher Trapwire from A Site, in 5 of the 46 rounds their Cypher played |
 | What to expect elsewhere | C is set up in 36 of 58 rounds, B in 20. From C Site, the Trapwire came in 26 of 46 |
-| Whom to watch | Their Jett and their Chamber. `oasis` on Jett had the Operator in 18 of 18 rounds with one, `invert` on Chamber in 8 of 8 |
+| Whom to watch | Their Jett and Chamber. `oasis` on Jett had the Operator in 18 of 18 rounds with one, `invert` on Chamber in 8 of 8 |
 | What to read live | Which site they attack and where their Operator stands: a team's past says no more about either than the league's |
 
 A line is in the plan only if it [came back in the next match](docs/METHOD.md#what-the-game-plan-may-use). How often a team holds a site once it is
@@ -57,7 +57,8 @@ of the rounds with one, and the player who had it most before in 66%. Going wher
 of the others, over 8,225 attacks.
 
 Below the plan are all the set-ups on the map, the Operator's places in the first and the next twenty seconds, and what gives the team's own attacks
-away. Choose Cloud9 GC and the page becomes a self-scout: the plan your next opponent can make.
+away. Each of these can be narrowed to one agent or one player: `oasis` held the Operator in front of the site 12 times out of 18 in the first twenty
+seconds, then 8 of 18. Choose Cloud9 GC and the page becomes a self-scout: the plan your next opponent can make.
 
 ## Practise what doesn't
 
@@ -157,7 +158,7 @@ There is no server. The app is static files, and results stay in the browser or 
 
 ## Tests
 
-506 tests: 273 unit tests and 53 browser tests for the app, 180 tests for the pipeline. The app's decision core has 100% line and 94% branch
+512 tests: 278 unit tests and 54 browser tests for the app, 180 tests for the pipeline. The app's decision core has 100% line and 94% branch
 coverage, and the pipeline's modules that decide what a player or a coach sees have 92%.
 
 | Claim | Test that fails if it stops being true |
@@ -189,6 +190,7 @@ coverage, and the pipeline's modules that decide what a player or a coach sees h
 | One answer for every round does not pay | `the same call every round is right four times in ten at most` |
 | The link carries the whole result | `brings back exactly what was sent, whatever the name` |
 | Scouting counts match the attacks the read was tested on | `the shipped totals` |
+| One player's Operator adds up to the team's | `each player’s share in front of the site adds up to the team’s` |
 | The Scout page lists every way an attack gave itself away | `every way an attack gave itself away is listed, so the counts add up to the attacks` |
 | Result links opened together are all kept | `result links opened all at once are all kept` |
 | Every page passes axe | `has no accessibility violations` |
